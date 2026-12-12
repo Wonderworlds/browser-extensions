@@ -476,5 +476,17 @@
   },
   "themeDark": {
     "message": "Dark"
+  },
+  "languageLabel": {
+    "message": "Language"
+  },
+  "languageSystem": {
+    "message": "Browser language"
+  },
+  "languageEn": {
+    "message": "English"
+  },
+  "languageFr": {
+    "message": "Français"
   }
 }

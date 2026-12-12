@@ -34,6 +34,10 @@ export const channels = defineValidatedItem("local:channels", {
 
 export const settings = defineValidatedItem("sync:settings", {
   schema: settingsSchema,
-  fallback: { theme: "system" },
-  version: 1,
+  fallback: { theme: "system", language: "system" },
+  version: 2,
+  migrations: {
+    // v2: language preference, defaulting to the browser's language.
+    2: (previous) => ({ ...(previous as object), language: "system" }),
+  },
 });

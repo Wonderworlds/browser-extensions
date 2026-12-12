@@ -184,7 +184,14 @@ export const channelsSchema = z.object({
 export type Channels = z.infer<typeof channelsSchema>;
 
 /** User preferences, synced across browsers. */
+/** Languages shipped in public/_locales; "system" follows the browser. */
+export const LANGUAGES = ["en", "fr"] as const;
+export type Language = (typeof LANGUAGES)[number];
+export const LANGUAGE_PREFERENCES = ["system", ...LANGUAGES] as const;
+export type LanguagePreference = (typeof LANGUAGE_PREFERENCES)[number];
+
 export const settingsSchema = z.object({
   theme: z.enum(THEME_PREFERENCES),
+  language: z.enum(LANGUAGE_PREFERENCES),
 });
 export type Settings = z.infer<typeof settingsSchema>;

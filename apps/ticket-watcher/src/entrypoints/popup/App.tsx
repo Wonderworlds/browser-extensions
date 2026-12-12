@@ -11,11 +11,13 @@ import { initialRuntime } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { runtime, watchers } from "@/lib/storage";
 import { locale, originPattern, sortWatchers } from "@/lib/ui";
+import { useLanguage } from "@/lib/use-language";
 import { useNow } from "@/lib/use-now";
 import { useTheme } from "@/lib/use-theme";
 
 export function App() {
   useTheme();
+  const language = useLanguage();
   const now = useNow();
   const [list] = useStorageItem(watchers);
   const [states] = useStorageItem(runtime);
@@ -48,7 +50,7 @@ export function App() {
   };
 
   return (
-    <main className="flex max-h-[600px] min-h-[420px] flex-col">
+    <main key={language} className="flex max-h-[600px] min-h-[420px] flex-col">
       <header className="flex items-center gap-2 border-b px-4 py-3">
         <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <TicketIcon className="size-4" aria-hidden="true" />

@@ -1,10 +1,10 @@
-import { browser } from "wxt/browser";
+import { currentLanguage } from "./i18n";
 import { MAX_WATCHERS, type Watcher, type WatcherStatus } from "./model";
 
 export { MAX_WATCHERS };
 
 /** UI language, for Intl formatting. */
-export const locale = (): string => browser.i18n.getUILanguage();
+export const locale = (): string => currentLanguage();
 
 const STATUS_ORDER: Record<WatcherStatus, number> = {
   available: 0,

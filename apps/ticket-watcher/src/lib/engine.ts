@@ -1,13 +1,13 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { type Browser, browser } from "wxt/browser";
 import { onBlocked, PASSIVE_WAIT_MS } from "./escalation";
-import { t } from "./i18n";
+import { setLanguage, t } from "./i18n";
 import { blockLabel } from "./labels";
 import type { BlockReason, Delivery, Runtime, Watcher, WatcherPatch } from "./model";
 import { type Alert, type AlertKind, dispatchAlert } from "./notifiers";
 import { type CheckResult, messaging } from "./protocol";
 import { blockRetryDelayMs, nextCheckAt, OBSERVE_INTERVAL_MS } from "./schedule";
-import { channels, initialRuntime, MAX_WATCHERS, runtime, watchers } from "./storage";
+import { channels, initialRuntime, MAX_WATCHERS, runtime, settings, watchers } from "./storage";
 import { classifyTab, pushSample } from "./throttle";
 
 const log = createLogger("engine");
@@ -497,6 +497,10 @@ async function showDesktop(alert: Alert, sound: boolean): Promise<void> {
 }
 
 async function sendAlert(kind: AlertKind, watcher: Watcher | null, detail: string) {
+  // Alerts are written in the language picked in the settings, not only the browser's.
+  await setLanguage((await settings.getValue()).language).catch((error: unknown) =>
+    log.warn("language not loaded", error),
+  );
   const deliveries = await dispatchAlert(
     buildAlert(kind, watcher, detail),
     await channels.getValue(),

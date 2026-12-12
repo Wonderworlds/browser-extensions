@@ -11,11 +11,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import type { ThemePreference } from "@repo/ui/lib/theme";
 import { TicketIcon } from "lucide-react";
+import { useState } from "react";
 import { ChannelsFooter } from "@/components/ChannelsFooter";
 import { t } from "@/lib/i18n";
-import type { Watcher } from "@/lib/model";
+import type { LanguagePreference, Watcher } from "@/lib/model";
 import { channels, settings, watchers } from "@/lib/storage";
 import { sortWatchers } from "@/lib/ui";
+import { useLanguage } from "@/lib/use-language";
 import { useTheme } from "@/lib/use-theme";
 import { ChannelsForm } from "./ChannelsForm";
 import { WatcherForm } from "./WatcherForm";
@@ -25,12 +27,15 @@ const settingsKey = ({ id, title, strategy, mode, intervalSec, rule }: Watcher) 
 
 export function App() {
   useTheme();
+  const language = useLanguage();
+  // Outside the re-keyed <main>: switching language keeps the open tab.
+  const [tab, setTab] = useState("watchers");
   const [list, , watchersLoaded] = useStorageItem(watchers);
   const [config, , channelsLoaded] = useStorageItem(channels);
   const [current, setSettings] = useStorageItem(settings);
 
   return (
-    <main className="mx-auto grid max-w-3xl gap-6 p-6 sm:p-8">
+    <main key={language} className="mx-auto grid max-w-3xl gap-6 p-6 sm:p-8">
       <header className="flex items-center gap-3">
         <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <TicketIcon className="size-4" aria-hidden="true" />
@@ -38,7 +43,7 @@ export function App() {
         <h1 className="font-semibold text-xl">{t("optionsTitle")}</h1>
       </header>
 
-      <Tabs defaultValue="watchers">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="watchers">{t("nav_watchers")}</TabsTrigger>
           <TabsTrigger value="channels">{t("nav_channels")}</TabsTrigger>
@@ -72,21 +77,45 @@ export function App() {
 
         <TabsContent value="appearance" className="pt-4">
           <Card>
-            <CardContent className="flex items-center justify-between gap-4">
-              <Label htmlFor="theme">{t("themeLabel")}</Label>
-              <Select
-                value={current.theme}
-                onValueChange={(theme: ThemePreference) => setSettings({ ...current, theme })}
-              >
-                <SelectTrigger id="theme" className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="system">{t("themeSystem")}</SelectItem>
-                  <SelectItem value="light">{t("themeLight")}</SelectItem>
-                  <SelectItem value="dark">{t("themeDark")}</SelectItem>
-                </SelectContent>
-              </Select>
+            <CardContent className="grid gap-4">
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="theme">{t("themeLabel")}</Label>
+                <Select
+                  value={current.theme}
+                  onValueChange={(theme: ThemePreference) => setSettings({ ...current, theme })}
+                >
+                  <SelectTrigger id="theme" className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="system">{t("themeSystem")}</SelectItem>
+                    <SelectItem value="light">{t("themeLight")}</SelectItem>
+                    <SelectItem value="dark">{t("themeDark")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="language">{t("languageLabel")}</Label>
+                <Select
+                  value={current.language}
+                  onValueChange={(language: LanguagePreference) =>
+                    setSettings({ ...current, language })
+                  }
+                >
+                  <SelectTrigger id="language" className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="system">{t("languageSystem")}</SelectItem>
+                    <SelectItem value="en" lang="en">
+                      {t("languageEn")}
+                    </SelectItem>
+                    <SelectItem value="fr" lang="fr">
+                      {t("languageFr")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
