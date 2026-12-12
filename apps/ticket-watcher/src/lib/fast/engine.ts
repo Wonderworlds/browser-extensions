@@ -3,6 +3,7 @@ import { browser } from "wxt/browser";
 import { ensureInjected, getTab, sendAlert, syncResources, waitForLoad } from "../engine";
 import { blockLabel, fastReasonLabel } from "../labels";
 import { FAST_ID, type FastSettings, type FastState } from "../model";
+import { focusWindow, keepLoaded } from "../platform";
 import { messaging } from "../protocol";
 import { fastRefresh, watchers } from "../storage";
 import { pushSample } from "../throttle";
@@ -80,7 +81,7 @@ export async function startFast(
     error: null,
     block: null,
   });
-  await browser.tabs.update(tab.tabId, { autoDiscardable: false });
+  await keepLoaded(tab.tabId);
   await resync();
   return true;
 }
@@ -112,7 +113,7 @@ export async function focusFast(): Promise<boolean> {
   if (!state || tab?.id === undefined) {
     return false;
   }
-  await browser.windows.update(tab.windowId, { focused: true });
+  await focusWindow(tab.windowId);
   await browser.tabs.update(tab.id, { active: true });
   if (state.highlight) {
     await messaging

@@ -14,6 +14,9 @@ The extension only reads pages: **you** click and pay.
 bun --filter @apps/ticket-watcher dev     # Chrome with hot reload
 bun --filter @apps/ticket-watcher build   # production build in .output/chrome-mv3
 bun --filter @apps/ticket-watcher zip     # store-ready zip in .output
+bun --filter @apps/ticket-watcher dev:firefox    # Firefox with hot reload
+bun --filter @apps/ticket-watcher build:firefox  # Firefox build in .output/firefox-mv2
+bun --filter @apps/ticket-watcher zip:firefox    # Firefox zip (+ sources zip) for addons.mozilla.org
 bun apps/ticket-watcher/scripts/fixture-server.ts   # local ticket page for manual tests
 ```
 
@@ -95,6 +98,34 @@ own browser with your own session, which usually passes. When a check appears an
 
 Waiting rooms (Queue-it) are never reloaded: you are alerted immediately so you keep your place.
 
+## Firefox
+
+The Firefox build is **Manifest V2** (`--mv2`, set by the `*:firefox` scripts): its background
+page is persistent and has a DOM, so it runs the clock and plays the sound itself. Every browser
+difference lives in `src/lib/platform.ts`:
+
+| Chrome (MV3)                                         | Firefox (MV2)                                     |
+| ---------------------------------------------------- | ------------------------------------------------- |
+| Clock and sound in an offscreen document             | Clock and sound in the persistent background page |
+| `power` keeps the computer awake                     | Nothing: disable sleep yourself for long sessions |
+| Watched tabs marked not discardable                  | Nothing: Firefox may unload a tab on low memory   |
+| Notifications stay on screen, with Open / OK buttons | Plain notification: click it to open the page     |
+| `optional_host_permissions`                          | Host patterns in `optional_permissions`           |
+
+Install:
+
+- **To try it** (removed when Firefox closes): `about:debugging#/runtime/this-firefox` →
+  _Load Temporary Add-on…_ → `.output/firefox-mv2/manifest.json`.
+- **To keep it**: sign it as an _unlisted_ add-on on addons.mozilla.org (upload the
+  `zip:firefox` output; it is not published, you get a signed `.xpi`), or, on Firefox Developer
+  Edition / Nightly only, set `xpinstall.signatures.required` to `false` in `about:config` and
+  install the zip. The add-on id (`ticket-watcher@extensions.local`, in `wxt.config.ts`) can be
+  changed before the first signing, not after.
+- Data consent (`data_collection_permissions`, Firefox 140+): nothing is required (desktop
+  alerts stay in the browser); _browsing activity_ and _website content_ are optional and asked
+  when you save ntfy or Telegram, since alerts then send the page URL, title and found text to
+  the server you chose.
+
 ## Permissions
 
 | Permission                                              | Why                                                                                                                                         |
@@ -102,10 +133,10 @@ Waiting rooms (Queue-it) are never reloaded: you are alerted immediately so you 
 | `storage`                                               | Watchers and their state (local), notification channels including the ntfy topic and Telegram token (local only), theme (sync).             |
 | `alarms`                                                | Watchdog every 30 s that revives the clock, and the 30 s reminder after an alert.                                                           |
 | `notifications`                                         | Desktop alert that stays on screen until clicked.                                                                                           |
-| `offscreen`                                             | The one-second clock (not throttled like tab timers) and the alert sound.                                                                   |
+| `offscreen` (Chrome only)                               | The one-second clock (not throttled like tab timers) and the alert sound.                                                                   |
 | `scripting`                                             | Injects the page reader into watched tabs only, when a check runs.                                                                          |
 | `activeTab`                                             | Reads the URL and title of the current tab when you click **Watch this tab**.                                                               |
-| `power`                                                 | Keeps the computer awake while a watcher is running (released as soon as none is).                                                          |
+| `power` (Chrome only)                                   | Keeps the computer awake while a watcher is running (released as soon as none is).                                                          |
 | `https://*/*` (optional, requested per site at runtime) | Asked for one site at a time: the ticket site you choose to watch, and the ntfy server / `api.telegram.org` when you enable those channels. |
 | `http://localhost/*`, `http://127.0.0.1/*` (optional)   | Same, for a self-hosted ntfy server or the local test page.                                                                                 |
 

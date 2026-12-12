@@ -109,7 +109,7 @@ export function RequestEditor({
 
   const lists = preview?.lists ?? [{ path: request.listPath, count: 0 }];
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <RequestPicker
         watcherId={watcherId}
         origin={new URL(pageUrl).origin}

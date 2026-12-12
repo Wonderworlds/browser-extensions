@@ -47,7 +47,10 @@ export function WatchForEditor({
   const choice = easyChoice(draft);
 
   return (
-    <section className="grid gap-4 rounded-md border p-4" aria-labelledby={`${ids}-title`}>
+    <section
+      className="grid grid-cols-1 gap-4 rounded-md border p-4"
+      aria-labelledby={`${ids}-title`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${ids}-title`} className="font-medium">
           {t("section_watchFor")}
@@ -106,7 +109,7 @@ export function WatchForEditor({
           </div>
         )
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div className="grid gap-1.5">
             <Label htmlFor={`${ids}-source`}>{t("field_source")}</Label>
             <Select

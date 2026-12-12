@@ -1,5 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, type UserConfig, type UserManifest } from "wxt";
+import { defineConfig, type UserConfig, type UserManifest, type UserManifestFn } from "wxt";
 import { shadowDomCssFallback } from "./shadow-dom-css";
 
 export { addShadowDomPropertyFallback, shadowDomCssFallback } from "./shadow-dom-css";
@@ -9,8 +9,9 @@ export interface ExtensionConfig extends Omit<UserConfig, "manifest"> {
    * Manifest fields specific to this extension. Name and description default to the
    * `extName` / `extDescription` i18n messages from `public/_locales`.
    * Every permission added here must be justified in the extension's README.
+   * A function receives the target (`browser`, `manifestVersion`) for per-browser manifests.
    */
-  manifest?: UserManifest;
+  manifest?: UserManifest | UserManifestFn;
 }
 
 /**
@@ -35,13 +36,14 @@ export function defineExtensionConfig({
         plugins: [tailwindcss(), shadowDomCssFallback(), ...(extra.plugins ?? [])],
       };
     },
-    manifest: {
+    manifest: async (env) => ({
       name: "__MSG_extName__",
       description: "__MSG_extDescription__",
       default_locale: "en",
-      minimum_chrome_version: "120",
-      ...manifest,
-    },
+      // Chrome-only key: Firefox warns about it, and uses `browser_specific_settings` instead.
+      ...(env.browser === "firefox" ? {} : { minimum_chrome_version: "120" }),
+      ...(typeof manifest === "function" ? await manifest(env) : manifest),
+    }),
     zip: {
       artifactTemplate: "{{name}}-{{version}}-{{browser}}.zip",
     },

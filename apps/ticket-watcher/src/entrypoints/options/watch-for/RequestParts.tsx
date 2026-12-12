@@ -84,7 +84,7 @@ export function RequestPicker({
 
   return (
     <>
-      <div className="grid gap-1.5">
+      <div className="grid grid-cols-1 gap-1.5">
         <Label htmlFor={`${ids}-request`}>{t("field_request")}</Label>
         <div className="flex gap-2">
           <Select value={url || undefined} onValueChange={onPick}>

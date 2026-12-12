@@ -8,6 +8,7 @@ import { browser } from "wxt/browser";
 import { t } from "@/lib/i18n";
 import { type Channels, channelsSchema } from "@/lib/model";
 import { TELEGRAM_API } from "@/lib/notifiers/telegram";
+import { remotePermissions } from "@/lib/platform";
 import { channels } from "@/lib/storage";
 import { originPattern, randomTopic } from "@/lib/ui";
 
@@ -50,7 +51,9 @@ export function ChannelsForm({ initial }: { initial: Channels }) {
     const origins = channelOrigins(parsed.data);
     // First call of the click handler: Chrome requires the user gesture.
     const allowed =
-      origins.length > 0 ? browser.permissions.request({ origins }) : Promise.resolve(true);
+      origins.length > 0
+        ? browser.permissions.request(remotePermissions(origins))
+        : Promise.resolve(true);
     void allowed.then(async (granted) => {
       if (!granted) {
         toast.error(t("permissionDenied"));

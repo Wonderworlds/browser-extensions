@@ -3,6 +3,7 @@ import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { TimeSelect } from "@/components/TimeSelect";
 import { t } from "@/lib/i18n";
 import type { Filters } from "@/lib/model";
 import { locale } from "@/lib/ui";
@@ -75,20 +76,17 @@ export function FiltersEditor({
         <Label htmlFor={`${ids}-from`} className="font-medium text-sm">
           {t("filtersHours")}
         </Label>
-        <Input
+        <TimeSelect
           id={`${ids}-from`}
-          type="time"
-          className="w-28"
-          value={filters.timeFrom ?? ""}
-          onChange={(event) => set("timeFrom", event.target.value || null)}
+          label={t("filtersHours")}
+          value={filters.timeFrom}
+          onChange={(value) => set("timeFrom", value)}
         />
         <span className="text-muted-foreground text-sm">{t("filtersAnd")}</span>
-        <Input
-          aria-label={t("filtersAnd")}
-          type="time"
-          className="w-28"
-          value={filters.timeTo ?? ""}
-          onChange={(event) => set("timeTo", event.target.value || null)}
+        <TimeSelect
+          label={t("filtersAnd")}
+          value={filters.timeTo}
+          onChange={(value) => set("timeTo", value)}
         />
       </div>
 

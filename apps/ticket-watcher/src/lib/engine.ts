@@ -16,6 +16,15 @@ import {
   type WatchSpec,
 } from "./model";
 import { type Alert, type AlertKind, dispatchAlert } from "./notifiers";
+import {
+  focusWindow,
+  keepLoaded,
+  notificationExtras,
+  playSound,
+  setBadge,
+  startClock,
+  stopClock,
+} from "./platform";
 import { type CheckResult, messaging } from "./protocol";
 import { blockRetryDelayMs, nextCheckAt, OBSERVE_INTERVAL_MS } from "./schedule";
 import {
@@ -33,7 +42,6 @@ import { classifyTab, pushSample } from "./throttle";
 const log = createLogger("engine");
 
 const CONTENT_SCRIPT = "/content-scripts/watcher.js";
-const OFFSCREEN_URL = "/offscreen.html";
 const DEFAULT_INTERVAL_SEC = 5;
 /** Time a single-page app gets to render after a reload before the page is judged. */
 const SETTLE_AFTER_RELOAD_MS = 4_000;
@@ -99,55 +107,16 @@ async function getRuntime(id: string): Promise<Runtime> {
 const isActive = (watcher: Watcher) => watcher.status === "running" || watcher.status === "blocked";
 
 // ---------------------------------------------------------------------------------------------
-// Clock: an offscreen document ticks every second; an alarm keeps it alive.
+// Clock: ticks every second (Chrome: offscreen document, Firefox: background page, see
+// `platform.ts`); an alarm keeps it alive.
 // ---------------------------------------------------------------------------------------------
-
-let creatingOffscreen: Promise<void> | null = null;
-
-async function hasOffscreen(): Promise<boolean> {
-  const contexts = await browser.runtime.getContexts({
-    contextTypes: [browser.runtime.ContextType.OFFSCREEN_DOCUMENT],
-  });
-  return contexts.length > 0;
-}
-
-export async function ensureOffscreen(): Promise<void> {
-  if (await hasOffscreen()) {
-    return;
-  }
-  creatingOffscreen ??= browser.offscreen
-    .createDocument({
-      url: browser.runtime.getURL(OFFSCREEN_URL),
-      reasons: [browser.offscreen.Reason.WORKERS, browser.offscreen.Reason.AUDIO_PLAYBACK],
-      justification: "Clock for ticket checks every few seconds, and the alert sound.",
-    })
-    .finally(() => {
-      creatingOffscreen = null;
-    });
-  await creatingOffscreen;
-}
-
-async function closeOffscreen(): Promise<void> {
-  if (await hasOffscreen()) {
-    await browser.offscreen.closeDocument();
-  }
-}
 
 /** Starts or stops the clock, keep-awake and badge to match the watchers. */
 export async function syncResources(list: readonly Watcher[]): Promise<void> {
   const fast = await fastRefresh.getValue();
   const fastActive = fast?.status === "calibrating" || fast?.status === "running";
   const active = list.some(isActive) || fastActive;
-  if (active) {
-    await ensureOffscreen();
-    browser.power.requestKeepAwake("system");
-    await messaging
-      .sendMessage("setTickRate", { ms: fastActive ? FAST_TICK_MS : 1_000 })
-      .catch((error: unknown) => log.debug("tick rate not set", error));
-  } else {
-    browser.power.releaseKeepAwake();
-    await closeOffscreen();
-  }
+  await (active ? startClock(fastActive ? FAST_TICK_MS : 1_000) : stopClock());
   await updateBadge(list);
 }
 
@@ -160,8 +129,7 @@ async function updateBadge(list: readonly Watcher[]): Promise<void> {
     : blocked
       ? ["?", "#b45309"]
       : [running > 0 ? String(running) : "", "#404040"];
-  await browser.action.setBadgeText({ text });
-  await browser.action.setBadgeBackgroundColor({ color });
+  await setBadge(text, color);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -570,14 +538,15 @@ async function showDesktop(alert: Alert, sound: boolean): Promise<void> {
     title: alert.title,
     message: alert.message,
     priority: 2,
-    requireInteraction: alert.kind !== "test",
-    buttons: alert.watcherId ? [{ title: t("alertAction") }, { title: t("dismissAlert") }] : [],
+    ...notificationExtras(
+      alert.watcherId ? [t("alertAction"), t("dismissAlert")] : [],
+      alert.kind !== "test",
+    ),
   });
   if (sound) {
-    await ensureOffscreen();
-    await messaging
-      .sendMessage("playSound", { kind: alert.kind === "blocked" ? "blocked" : "available" })
-      .catch((error: unknown) => log.warn("sound failed", error));
+    await playSound(alert.kind === "blocked" ? "blocked" : "available").catch((error: unknown) =>
+      log.warn("sound failed", error),
+    );
   }
 }
 
@@ -668,8 +637,7 @@ export async function createWatcher(tabId: number, url: string, title: string): 
     return watcher.id;
   });
   await updateRuntime(id, () => initialRuntime(Date.now()));
-  // A discarded tab cannot be read: keep this one in memory.
-  await browser.tabs.update(tabId, { autoDiscardable: false });
+  await keepLoaded(tabId);
   return id;
 }
 
@@ -794,7 +762,7 @@ export async function resume(id: string): Promise<boolean> {
     lastCheckAt: null,
     nextCheckAt: Date.now(),
   }));
-  await browser.tabs.update(watcher.tabId, { autoDiscardable: false });
+  await keepLoaded(watcher.tabId);
   await clearAlerts(id);
   return true;
 }
@@ -828,7 +796,7 @@ export async function focus(id: string): Promise<boolean> {
   if (!watcher || !tab?.id) {
     return false;
   }
-  await browser.windows.update(tab.windowId, { focused: true, state: "normal" });
+  await focusWindow(tab.windowId);
   await browser.tabs.update(tab.id, { active: true });
   const { selector } = await getRuntime(id);
   if (selector) {
