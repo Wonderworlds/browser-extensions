@@ -1,0 +1,480 @@
+{
+  "extName": {
+    "message": "Ticket Watcher"
+  },
+  "extDescription": {
+    "message": "Watches ticket pages and alerts you instantly, on your computer and phone, when a ticket or slot becomes available."
+  },
+  "openOptions": {
+    "message": "Settings"
+  },
+  "watchThisTab": {
+    "message": "Watch this tab"
+  },
+  "alreadyWatched": {
+    "message": "This tab is already watched"
+  },
+  "cannotWatch": {
+    "message": "Open a ticket page (http or https) to watch it"
+  },
+  "permissionDenied": {
+    "message": "Permission refused: the extension cannot read this site"
+  },
+  "noWatchers": {
+    "message": "No watcher yet. Open a ticket page, then click “Watch this tab”."
+  },
+  "activeCount": {
+    "message": "$ARG1$ active",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_running": {
+    "message": "Watching"
+  },
+  "status_paused": {
+    "message": "Paused"
+  },
+  "status_available": {
+    "message": "Available!"
+  },
+  "status_blocked": {
+    "message": "Action required"
+  },
+  "strategy_auto": {
+    "message": "Auto-detect"
+  },
+  "strategy_generic": {
+    "message": "Generic"
+  },
+  "strategy_ticketmaster": {
+    "message": "Ticketmaster"
+  },
+  "strategy_fnac": {
+    "message": "Fnac Spectacles"
+  },
+  "tab_dedicated": {
+    "message": "Dedicated window · optimal"
+  },
+  "tab_shared": {
+    "message": "Tab in front · fine while it stays there"
+  },
+  "tab_background": {
+    "message": "Background tab · throttled"
+  },
+  "tab_minimized": {
+    "message": "Minimized window · throttled"
+  },
+  "tab_unknown": {
+    "message": "Measuring…"
+  },
+  "slowedBy": {
+    "message": "slowed ×$ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "target": {
+    "message": "Target"
+  },
+  "observed": {
+    "message": "Real"
+  },
+  "lastCheck": {
+    "message": "checked $ARG1$ ago",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "neverChecked": {
+    "message": "not checked yet"
+  },
+  "checksCount": {
+    "message": "$ARG1$ checks",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "showTab": {
+    "message": "Show tab"
+  },
+  "moveToWindow": {
+    "message": "Move to a dedicated window"
+  },
+  "deleteWatcher": {
+    "message": "Delete watcher"
+  },
+  "moveHint": {
+    "message": "Chrome slows hidden tabs down. Alone in its own window (even behind others, but not minimized), the page is checked at full speed."
+  },
+  "availableTitle": {
+    "message": "Ticket available!"
+  },
+  "detectedAgo": {
+    "message": "Detected $ARG1$ ago",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "goToTab": {
+    "message": "Go to the tab now"
+  },
+  "dismissAlert": {
+    "message": "Mute alert"
+  },
+  "keepWatching": {
+    "message": "Keep watching"
+  },
+  "deliveries": {
+    "message": "Alerts sent"
+  },
+  "deliveryFailed": {
+    "message": "failed"
+  },
+  "blockedText": {
+    "message": "An anti-bot check or a waiting room is shown and did not clear by itself. Deal with it in the tab: watching resumes automatically."
+  },
+  "openToUnblock": {
+    "message": "Open the tab to unblock"
+  },
+  "blockedSince": {
+    "message": "Blocked for $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "block_challenge": {
+    "message": "anti-bot check"
+  },
+  "block_queue": {
+    "message": "waiting room"
+  },
+  "block_forbidden": {
+    "message": "access refused (403)"
+  },
+  "block_rateLimited": {
+    "message": "too many requests (429)"
+  },
+  "error_tabClosed": {
+    "message": "The tab was closed"
+  },
+  "error_navigated": {
+    "message": "The tab left the watched page"
+  },
+  "lastError": {
+    "message": "Last error: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_actionEnabled": {
+    "message": "Button “$ARG1$” is clickable",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_actionDisabled": {
+    "message": "Button “$ARG1$” is disabled",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_soldOutText": {
+    "message": "Page says “$ARG1$”",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noSignal": {
+    "message": "No sign of availability found"
+  },
+  "reason_selectorFound": {
+    "message": "Element found: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorMissing": {
+    "message": "Element not found: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorDisabled": {
+    "message": "Element disabled: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorGone": {
+    "message": "Element gone: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorStillPresent": {
+    "message": "Element still there: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_textFound": {
+    "message": "Text found: “$ARG1$”",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_textMissing": {
+    "message": "Text not found: “$ARG1$”",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_invalidSelector": {
+    "message": "Invalid CSS selector: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_invalidPattern": {
+    "message": "Invalid pattern: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "channel_desktop": {
+    "message": "Computer"
+  },
+  "channel_ntfy": {
+    "message": "ntfy"
+  },
+  "channel_telegram": {
+    "message": "Telegram"
+  },
+  "testAlert": {
+    "message": "Send a test alert"
+  },
+  "testResult": {
+    "message": "Test alert delivered on $ARG1$ of $ARG2$ channels",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "noChannel": {
+    "message": "No channel is enabled"
+  },
+  "alertAvailableTitle": {
+    "message": "Ticket available!"
+  },
+  "alertAvailableMessage": {
+    "message": "$ARG1$ — $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "alertReminderTitle": {
+    "message": "Reminder: ticket available"
+  },
+  "alertBlockedTitle": {
+    "message": "Action required"
+  },
+  "alertBlockedMessage": {
+    "message": "$ARG1$: $ARG2$. Open the tab to unblock it.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "alertTestTitle": {
+    "message": "Ticket Watcher test"
+  },
+  "alertTestMessage": {
+    "message": "Alerts reach this device."
+  },
+  "alertAction": {
+    "message": "Open the page"
+  },
+  "optionsTitle": {
+    "message": "Ticket Watcher settings"
+  },
+  "nav_watchers": {
+    "message": "Watchers"
+  },
+  "nav_channels": {
+    "message": "Notifications"
+  },
+  "nav_appearance": {
+    "message": "Appearance"
+  },
+  "watchersHelp": {
+    "message": "To add a watcher, open the ticket page and click “Watch this tab” in the toolbar popup."
+  },
+  "field_title": {
+    "message": "Name"
+  },
+  "field_strategy": {
+    "message": "Site strategy"
+  },
+  "field_mode": {
+    "message": "Check mode"
+  },
+  "mode_auto": {
+    "message": "Automatic (recommended)"
+  },
+  "mode_fetch": {
+    "message": "Read a copy in the background"
+  },
+  "mode_reload": {
+    "message": "Reload the page"
+  },
+  "modeHelp": {
+    "message": "Automatic reads a copy of the page without reloading the tab, and reloads it when the copy is not readable."
+  },
+  "field_interval": {
+    "message": "Interval (seconds)"
+  },
+  "intervalRisky": {
+    "message": "Under $ARG1$ s, the site is more likely to block the checks (429, anti-bot check).",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "field_rule": {
+    "message": "Detection rule"
+  },
+  "rule_none": {
+    "message": "Built-in detection for the site"
+  },
+  "rule_selectorPresent": {
+    "message": "Element present (CSS selector)"
+  },
+  "rule_selectorAbsent": {
+    "message": "Element absent (CSS selector)"
+  },
+  "rule_selectorEnabled": {
+    "message": "Element clickable (CSS selector)"
+  },
+  "rule_textPresent": {
+    "message": "Text present (regular expression)"
+  },
+  "rule_textAbsent": {
+    "message": "Text absent (regular expression)"
+  },
+  "field_ruleValue": {
+    "message": "Selector or text"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "invalidForm": {
+    "message": "Some values are invalid"
+  },
+  "channelsHelp": {
+    "message": "Every alert goes to every enabled channel at once."
+  },
+  "enabled": {
+    "message": "Enabled"
+  },
+  "desktopSound": {
+    "message": "Loud alert sound"
+  },
+  "ntfyServer": {
+    "message": "Server"
+  },
+  "ntfyTopic": {
+    "message": "Topic (keep it secret)"
+  },
+  "generateTopic": {
+    "message": "Generate"
+  },
+  "ntfyUrgent": {
+    "message": "Urgent priority (bypasses Do Not Disturb on Android)"
+  },
+  "ntfyHelp": {
+    "message": "Install the ntfy app, subscribe to this topic, then send a test alert."
+  },
+  "telegramToken": {
+    "message": "Bot token"
+  },
+  "telegramChatId": {
+    "message": "Chat ID"
+  },
+  "telegramHelp": {
+    "message": "Create a bot with @BotFather, send it a message, then fill in its token and your chat ID."
+  },
+  "themeLabel": {
+    "message": "Theme"
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  }
+}

@@ -1,0 +1,93 @@
+import { createLogger } from "@repo/extension-kit/logger";
+import { browser } from "wxt/browser";
+import { defineBackground } from "wxt/utils/define-background";
+import {
+  acknowledge,
+  createWatcher,
+  editWatcher,
+  focus,
+  moveToWindow,
+  onTabRemoved,
+  parseNotificationId,
+  pause,
+  REMINDER_PREFIX,
+  remind,
+  remove,
+  resume,
+  syncResources,
+  testAlert,
+  tick,
+  WATCHDOG_ALARM,
+} from "@/lib/engine";
+import { messaging } from "@/lib/protocol";
+import { watchers } from "@/lib/storage";
+
+const log = createLogger("background");
+
+/**
+ * MV3 service worker: it can be stopped at any time, so it keeps no state in memory and
+ * registers every listener synchronously. The logic lives in `lib/engine.ts`.
+ */
+export default defineBackground(() => {
+  messaging.onMessage("tick", async ({ at }) => {
+    await tick(at);
+    return true;
+  });
+  messaging.onMessage("createWatcher", async ({ tabId, url, title }) => ({
+    id: await createWatcher(tabId, url, title),
+  }));
+  messaging.onMessage("updateWatcher", ({ id, patch }) => editWatcher(id, patch));
+  messaging.onMessage("pauseWatcher", ({ id }) => pause(id));
+  messaging.onMessage("resumeWatcher", ({ id }) => resume(id));
+  messaging.onMessage("deleteWatcher", ({ id }) => remove(id));
+  messaging.onMessage("focusWatcher", ({ id }) => focus(id));
+  messaging.onMessage("moveToWindow", ({ id }) => moveToWindow(id));
+  messaging.onMessage("acknowledge", ({ id }) => acknowledge(id));
+  messaging.onMessage("testAlert", () => testAlert());
+
+  watchers.watch((list) => {
+    void syncResources(list).catch((error: unknown) => log.error("sync failed", error));
+  });
+
+  browser.alarms.onAlarm.addListener(({ name }) => {
+    if (name === WATCHDOG_ALARM) {
+      // Fallback clock: revives the offscreen document if Chrome closed it.
+      void watchers
+        .getValue()
+        .then(syncResources)
+        .then(() => tick());
+    } else if (name.startsWith(REMINDER_PREFIX)) {
+      void remind(name.slice(REMINDER_PREFIX.length));
+    }
+  });
+
+  browser.notifications.onClicked.addListener((notificationId) => {
+    const target = parseNotificationId(notificationId);
+    if (target) {
+      void focus(target.watcherId).then(() => acknowledge(target.watcherId));
+    }
+  });
+  browser.notifications.onButtonClicked.addListener((notificationId, buttonIndex) => {
+    const target = parseNotificationId(notificationId);
+    if (!target) {
+      return;
+    }
+    void (buttonIndex === 0 ? focus(target.watcherId) : Promise.resolve(true)).then(() =>
+      acknowledge(target.watcherId),
+    );
+  });
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    void onTabRemoved(tabId);
+  });
+
+  const start = () => {
+    void browser.alarms.create(WATCHDOG_ALARM, { periodInMinutes: 0.5 });
+    void watchers.getValue().then(syncResources);
+  };
+  browser.runtime.onStartup.addListener(start);
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    log.info("installed", reason);
+    start();
+  });
+});

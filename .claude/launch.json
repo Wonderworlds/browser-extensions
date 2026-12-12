@@ -6,6 +6,12 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["--filter", "@repo/ui", "storybook", "--", "--no-open", "--ci"],
       "port": 6006
+    },
+    {
+      "name": "ticket-watcher-fixtures",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["apps/ticket-watcher/scripts/fixture-server.ts", "4321"],
+      "port": 4321
     }
   ]
 }

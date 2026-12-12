@@ -1,0 +1,480 @@
+{
+  "extName": {
+    "message": "Ticket Watcher"
+  },
+  "extDescription": {
+    "message": "Surveille les billetteries et vous alerte instantanément, sur ordinateur et téléphone, dès qu'un billet se libère."
+  },
+  "openOptions": {
+    "message": "Réglages"
+  },
+  "watchThisTab": {
+    "message": "Surveiller cet onglet"
+  },
+  "alreadyWatched": {
+    "message": "Cet onglet est déjà surveillé"
+  },
+  "cannotWatch": {
+    "message": "Ouvrez une page de billetterie (http ou https) pour la surveiller"
+  },
+  "permissionDenied": {
+    "message": "Autorisation refusée : l'extension ne peut pas lire ce site"
+  },
+  "noWatchers": {
+    "message": "Aucun watcher. Ouvrez une page de billetterie, puis cliquez sur « Surveiller cet onglet »."
+  },
+  "activeCount": {
+    "message": "$ARG1$ actif(s)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_running": {
+    "message": "Surveillance"
+  },
+  "status_paused": {
+    "message": "En pause"
+  },
+  "status_available": {
+    "message": "Disponible !"
+  },
+  "status_blocked": {
+    "message": "Action requise"
+  },
+  "strategy_auto": {
+    "message": "Détection automatique"
+  },
+  "strategy_generic": {
+    "message": "Générique"
+  },
+  "strategy_ticketmaster": {
+    "message": "Ticketmaster"
+  },
+  "strategy_fnac": {
+    "message": "Fnac Spectacles"
+  },
+  "tab_dedicated": {
+    "message": "Fenêtre dédiée · optimal"
+  },
+  "tab_shared": {
+    "message": "Onglet au premier plan · bien tant qu'il y reste"
+  },
+  "tab_background": {
+    "message": "Onglet en arrière-plan · ralenti"
+  },
+  "tab_minimized": {
+    "message": "Fenêtre réduite · ralenti"
+  },
+  "tab_unknown": {
+    "message": "Mesure en cours…"
+  },
+  "slowedBy": {
+    "message": "ralenti ×$ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "target": {
+    "message": "Visé"
+  },
+  "observed": {
+    "message": "Réel"
+  },
+  "lastCheck": {
+    "message": "vérifié il y a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "neverChecked": {
+    "message": "pas encore vérifié"
+  },
+  "checksCount": {
+    "message": "$ARG1$ checks",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Reprendre"
+  },
+  "showTab": {
+    "message": "Voir l'onglet"
+  },
+  "moveToWindow": {
+    "message": "Déplacer dans une fenêtre dédiée"
+  },
+  "deleteWatcher": {
+    "message": "Supprimer le watcher"
+  },
+  "moveHint": {
+    "message": "Chrome ralentit les onglets cachés. Seule dans sa fenêtre (même derrière d'autres, mais pas réduite), la page est vérifiée à pleine vitesse."
+  },
+  "availableTitle": {
+    "message": "Billet disponible !"
+  },
+  "detectedAgo": {
+    "message": "Détecté il y a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "goToTab": {
+    "message": "Aller sur l'onglet maintenant"
+  },
+  "dismissAlert": {
+    "message": "Couper l'alerte"
+  },
+  "keepWatching": {
+    "message": "Continuer à surveiller"
+  },
+  "deliveries": {
+    "message": "Alertes envoyées"
+  },
+  "deliveryFailed": {
+    "message": "échec"
+  },
+  "blockedText": {
+    "message": "Une vérification anti-robot ou une file d'attente s'affiche et ne s'est pas levée seule. Traitez-la dans l'onglet : la surveillance reprendra automatiquement."
+  },
+  "openToUnblock": {
+    "message": "Ouvrir l'onglet pour débloquer"
+  },
+  "blockedSince": {
+    "message": "Bloqué depuis $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "block_challenge": {
+    "message": "vérification anti-robot"
+  },
+  "block_queue": {
+    "message": "file d'attente"
+  },
+  "block_forbidden": {
+    "message": "accès refusé (403)"
+  },
+  "block_rateLimited": {
+    "message": "trop de requêtes (429)"
+  },
+  "error_tabClosed": {
+    "message": "L'onglet a été fermé"
+  },
+  "error_navigated": {
+    "message": "L'onglet a quitté la page surveillée"
+  },
+  "lastError": {
+    "message": "Dernière erreur : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_actionEnabled": {
+    "message": "Bouton « $ARG1$ » cliquable",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_actionDisabled": {
+    "message": "Bouton « $ARG1$ » désactivé",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_soldOutText": {
+    "message": "La page indique « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noSignal": {
+    "message": "Aucun signe de disponibilité trouvé"
+  },
+  "reason_selectorFound": {
+    "message": "Élément trouvé : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorMissing": {
+    "message": "Élément introuvable : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorDisabled": {
+    "message": "Élément désactivé : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorGone": {
+    "message": "Élément disparu : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorStillPresent": {
+    "message": "Élément toujours présent : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_textFound": {
+    "message": "Texte trouvé : « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_textMissing": {
+    "message": "Texte absent : « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_invalidSelector": {
+    "message": "Sélecteur CSS invalide : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_invalidPattern": {
+    "message": "Motif invalide : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "channel_desktop": {
+    "message": "Ordinateur"
+  },
+  "channel_ntfy": {
+    "message": "ntfy"
+  },
+  "channel_telegram": {
+    "message": "Telegram"
+  },
+  "testAlert": {
+    "message": "Envoyer une alerte de test"
+  },
+  "testResult": {
+    "message": "Alerte de test reçue sur $ARG1$ canal(aux) sur $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "noChannel": {
+    "message": "Aucun canal n'est activé"
+  },
+  "alertAvailableTitle": {
+    "message": "Billet disponible !"
+  },
+  "alertAvailableMessage": {
+    "message": "$ARG1$ — $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "alertReminderTitle": {
+    "message": "Rappel : billet disponible"
+  },
+  "alertBlockedTitle": {
+    "message": "Action requise"
+  },
+  "alertBlockedMessage": {
+    "message": "$ARG1$ : $ARG2$. Ouvrez l'onglet pour débloquer.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "alertTestTitle": {
+    "message": "Test Ticket Watcher"
+  },
+  "alertTestMessage": {
+    "message": "Les alertes arrivent bien sur cet appareil."
+  },
+  "alertAction": {
+    "message": "Ouvrir la page"
+  },
+  "optionsTitle": {
+    "message": "Réglages de Ticket Watcher"
+  },
+  "nav_watchers": {
+    "message": "Watchers"
+  },
+  "nav_channels": {
+    "message": "Notifications"
+  },
+  "nav_appearance": {
+    "message": "Apparence"
+  },
+  "watchersHelp": {
+    "message": "Pour ajouter un watcher, ouvrez la page de billetterie et cliquez sur « Surveiller cet onglet » dans la popup de la barre d'outils."
+  },
+  "field_title": {
+    "message": "Nom"
+  },
+  "field_strategy": {
+    "message": "Stratégie du site"
+  },
+  "field_mode": {
+    "message": "Mode de vérification"
+  },
+  "mode_auto": {
+    "message": "Automatique (recommandé)"
+  },
+  "mode_fetch": {
+    "message": "Lire une copie en arrière-plan"
+  },
+  "mode_reload": {
+    "message": "Recharger la page"
+  },
+  "modeHelp": {
+    "message": "Automatique lit une copie de la page sans recharger l'onglet, et le recharge quand la copie n'est pas lisible."
+  },
+  "field_interval": {
+    "message": "Intervalle (secondes)"
+  },
+  "intervalRisky": {
+    "message": "Sous $ARG1$ s, le site risque davantage de bloquer les vérifications (429, vérification anti-robot).",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "field_rule": {
+    "message": "Règle de détection"
+  },
+  "rule_none": {
+    "message": "Détection intégrée du site"
+  },
+  "rule_selectorPresent": {
+    "message": "Élément présent (sélecteur CSS)"
+  },
+  "rule_selectorAbsent": {
+    "message": "Élément absent (sélecteur CSS)"
+  },
+  "rule_selectorEnabled": {
+    "message": "Élément cliquable (sélecteur CSS)"
+  },
+  "rule_textPresent": {
+    "message": "Texte présent (expression régulière)"
+  },
+  "rule_textAbsent": {
+    "message": "Texte absent (expression régulière)"
+  },
+  "field_ruleValue": {
+    "message": "Sélecteur ou texte"
+  },
+  "save": {
+    "message": "Enregistrer"
+  },
+  "saved": {
+    "message": "Enregistré"
+  },
+  "invalidForm": {
+    "message": "Certaines valeurs sont invalides"
+  },
+  "channelsHelp": {
+    "message": "Chaque alerte part en même temps sur tous les canaux activés."
+  },
+  "enabled": {
+    "message": "Activé"
+  },
+  "desktopSound": {
+    "message": "Son d'alerte fort"
+  },
+  "ntfyServer": {
+    "message": "Serveur"
+  },
+  "ntfyTopic": {
+    "message": "Topic (à garder secret)"
+  },
+  "generateTopic": {
+    "message": "Générer"
+  },
+  "ntfyUrgent": {
+    "message": "Priorité urgente (passe le Ne pas déranger sur Android)"
+  },
+  "ntfyHelp": {
+    "message": "Installez l'app ntfy, abonnez-vous à ce topic, puis envoyez une alerte de test."
+  },
+  "telegramToken": {
+    "message": "Token du bot"
+  },
+  "telegramChatId": {
+    "message": "Chat ID"
+  },
+  "telegramHelp": {
+    "message": "Créez un bot avec @BotFather, envoyez-lui un message, puis renseignez son token et votre chat ID."
+  },
+  "themeLabel": {
+    "message": "Thème"
+  },
+  "themeSystem": {
+    "message": "Système"
+  },
+  "themeLight": {
+    "message": "Clair"
+  },
+  "themeDark": {
+    "message": "Sombre"
+  }
+}
