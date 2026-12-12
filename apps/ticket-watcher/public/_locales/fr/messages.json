@@ -1,0 +1,934 @@
+{
+  "extName": {
+    "message": "Ticket Watcher"
+  },
+  "extDescription": {
+    "message": "Surveille les billetteries et vous alerte instantanément, sur ordinateur et téléphone, dès qu'un billet se libère."
+  },
+  "openOptions": {
+    "message": "Réglages"
+  },
+  "watchThisTab": {
+    "message": "Surveiller cet onglet"
+  },
+  "alreadyWatched": {
+    "message": "Cet onglet est déjà surveillé"
+  },
+  "cannotWatch": {
+    "message": "Ouvrez une page de billetterie (http ou https) pour la surveiller"
+  },
+  "permissionDenied": {
+    "message": "Autorisation refusée : l'extension ne peut pas lire ce site"
+  },
+  "noWatchers": {
+    "message": "Aucun watcher. Ouvrez une page de billetterie, puis cliquez sur « Surveiller cet onglet »."
+  },
+  "activeCount": {
+    "message": "$ARG1$ actif(s)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_running": {
+    "message": "Surveillance"
+  },
+  "status_paused": {
+    "message": "En pause"
+  },
+  "status_available": {
+    "message": "Disponible !"
+  },
+  "status_blocked": {
+    "message": "Action requise"
+  },
+  "strategy_auto": {
+    "message": "Détection automatique"
+  },
+  "strategy_generic": {
+    "message": "Générique"
+  },
+  "strategy_ticketmaster": {
+    "message": "Ticketmaster"
+  },
+  "strategy_fnac": {
+    "message": "Fnac Spectacles"
+  },
+  "tab_dedicated": {
+    "message": "Fenêtre dédiée · optimal"
+  },
+  "tab_shared": {
+    "message": "Onglet au premier plan · bien tant qu'il y reste"
+  },
+  "tab_background": {
+    "message": "Onglet en arrière-plan · ralenti"
+  },
+  "tab_minimized": {
+    "message": "Fenêtre réduite · ralenti"
+  },
+  "tab_unknown": {
+    "message": "Mesure en cours…"
+  },
+  "slowedBy": {
+    "message": "ralenti ×$ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "target": {
+    "message": "Visé"
+  },
+  "observed": {
+    "message": "Réel"
+  },
+  "lastCheck": {
+    "message": "vérifié il y a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "neverChecked": {
+    "message": "pas encore vérifié"
+  },
+  "checksCount": {
+    "message": "$ARG1$ checks",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Reprendre"
+  },
+  "showTab": {
+    "message": "Voir l'onglet"
+  },
+  "moveToWindow": {
+    "message": "Déplacer dans une fenêtre dédiée"
+  },
+  "deleteWatcher": {
+    "message": "Supprimer le watcher"
+  },
+  "moveHint": {
+    "message": "Chrome ralentit les onglets cachés. Seule dans sa fenêtre (même derrière d'autres, mais pas réduite), la page est vérifiée à pleine vitesse."
+  },
+  "availableTitle": {
+    "message": "Billet disponible !"
+  },
+  "detectedAgo": {
+    "message": "Détecté il y a $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "goToTab": {
+    "message": "Aller sur l'onglet maintenant"
+  },
+  "dismissAlert": {
+    "message": "Couper l'alerte"
+  },
+  "keepWatching": {
+    "message": "Continuer à surveiller"
+  },
+  "deliveries": {
+    "message": "Alertes envoyées"
+  },
+  "deliveryFailed": {
+    "message": "échec"
+  },
+  "blockedText": {
+    "message": "Une vérification anti-robot ou une file d'attente s'affiche et ne s'est pas levée seule. Traitez-la dans l'onglet : la surveillance reprendra automatiquement."
+  },
+  "openToUnblock": {
+    "message": "Ouvrir l'onglet pour débloquer"
+  },
+  "blockedSince": {
+    "message": "Bloqué depuis $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "block_challenge": {
+    "message": "vérification anti-robot"
+  },
+  "block_queue": {
+    "message": "file d'attente"
+  },
+  "block_forbidden": {
+    "message": "accès refusé (403)"
+  },
+  "block_rateLimited": {
+    "message": "trop de requêtes (429)"
+  },
+  "error_tabClosed": {
+    "message": "L'onglet a été fermé"
+  },
+  "error_navigated": {
+    "message": "L'onglet a quitté la page surveillée"
+  },
+  "lastError": {
+    "message": "Dernière erreur : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_actionEnabled": {
+    "message": "Bouton « $ARG1$ » cliquable",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_actionDisabled": {
+    "message": "Bouton « $ARG1$ » désactivé",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_soldOutText": {
+    "message": "La page indique « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noSignal": {
+    "message": "Aucun signe de disponibilité trouvé"
+  },
+  "reason_selectorFound": {
+    "message": "Élément trouvé : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorMissing": {
+    "message": "Élément introuvable : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorDisabled": {
+    "message": "Élément désactivé : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorGone": {
+    "message": "Élément disparu : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_selectorStillPresent": {
+    "message": "Élément toujours présent : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_textFound": {
+    "message": "Texte trouvé : « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_textMissing": {
+    "message": "Texte absent : « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_invalidSelector": {
+    "message": "Sélecteur CSS invalide : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_invalidPattern": {
+    "message": "Motif invalide : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "channel_desktop": {
+    "message": "Ordinateur"
+  },
+  "channel_ntfy": {
+    "message": "ntfy"
+  },
+  "channel_telegram": {
+    "message": "Telegram"
+  },
+  "testAlert": {
+    "message": "Envoyer une alerte de test"
+  },
+  "testResult": {
+    "message": "Alerte de test reçue sur $ARG1$ canal(aux) sur $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "noChannel": {
+    "message": "Aucun canal n'est activé"
+  },
+  "alertAvailableTitle": {
+    "message": "Billet disponible !"
+  },
+  "alertAvailableMessage": {
+    "message": "$ARG1$ — $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "alertReminderTitle": {
+    "message": "Rappel : billet disponible"
+  },
+  "alertBlockedTitle": {
+    "message": "Action requise"
+  },
+  "alertBlockedMessage": {
+    "message": "$ARG1$ : $ARG2$. Ouvrez l'onglet pour débloquer.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "alertTestTitle": {
+    "message": "Test Ticket Watcher"
+  },
+  "alertTestMessage": {
+    "message": "Les alertes arrivent bien sur cet appareil."
+  },
+  "alertAction": {
+    "message": "Ouvrir la page"
+  },
+  "optionsTitle": {
+    "message": "Réglages de Ticket Watcher"
+  },
+  "nav_watchers": {
+    "message": "Watchers"
+  },
+  "nav_channels": {
+    "message": "Notifications"
+  },
+  "nav_appearance": {
+    "message": "Apparence"
+  },
+  "watchersHelp": {
+    "message": "Pour ajouter un watcher, ouvrez la page de billetterie et cliquez sur « Surveiller cet onglet » dans la popup de la barre d'outils."
+  },
+  "field_title": {
+    "message": "Nom"
+  },
+  "field_strategy": {
+    "message": "Stratégie du site"
+  },
+  "field_mode": {
+    "message": "Mode de vérification"
+  },
+  "mode_auto": {
+    "message": "Automatique (recommandé)"
+  },
+  "mode_fetch": {
+    "message": "Lire une copie en arrière-plan"
+  },
+  "mode_reload": {
+    "message": "Recharger la page"
+  },
+  "modeHelp": {
+    "message": "Automatique lit une copie de la page sans recharger l'onglet, et le recharge quand la copie n'est pas lisible."
+  },
+  "field_interval": {
+    "message": "Intervalle (secondes)"
+  },
+  "intervalRisky": {
+    "message": "Sous $ARG1$ s, le site risque davantage de bloquer les vérifications (429, vérification anti-robot).",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "save": {
+    "message": "Enregistrer"
+  },
+  "saved": {
+    "message": "Enregistré"
+  },
+  "invalidForm": {
+    "message": "Certaines valeurs sont invalides"
+  },
+  "channelsHelp": {
+    "message": "Chaque alerte part en même temps sur tous les canaux activés."
+  },
+  "enabled": {
+    "message": "Activé"
+  },
+  "desktopSound": {
+    "message": "Son d'alerte fort"
+  },
+  "ntfyServer": {
+    "message": "Serveur"
+  },
+  "ntfyTopic": {
+    "message": "Topic (à garder secret)"
+  },
+  "generateTopic": {
+    "message": "Générer"
+  },
+  "ntfyUrgent": {
+    "message": "Priorité urgente (passe le Ne pas déranger sur Android)"
+  },
+  "ntfyHelp": {
+    "message": "Installez l'app ntfy, abonnez-vous à ce topic, puis envoyez une alerte de test."
+  },
+  "telegramToken": {
+    "message": "Token du bot"
+  },
+  "telegramChatId": {
+    "message": "Chat ID"
+  },
+  "telegramHelp": {
+    "message": "Créez un bot avec @BotFather, envoyez-lui un message, puis renseignez son token et votre chat ID."
+  },
+  "themeLabel": {
+    "message": "Thème"
+  },
+  "themeSystem": {
+    "message": "Système"
+  },
+  "themeLight": {
+    "message": "Clair"
+  },
+  "themeDark": {
+    "message": "Sombre"
+  },
+  "reason_countReached": {
+    "message": "Nombre atteint : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_countBelow": {
+    "message": "Nombre : $ARG1$, pas encore assez",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_itemsFound": {
+    "message": "Trouvé : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noItems": {
+    "message": "Rien de disponible"
+  },
+  "reason_newItems": {
+    "message": "Nouveau : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noNewItems": {
+    "message": "Rien de nouveau ($ARG1$ déjà signalé)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_fieldMatched": {
+    "message": "Correspond : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_fieldNotMatched": {
+    "message": "Aucun élément ne correspond"
+  },
+  "reason_notJson": {
+    "message": "La réponse n'est pas du JSON"
+  },
+  "reason_listMissing": {
+    "message": "Pas de liste à « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_crossOrigin": {
+    "message": "La requête doit être sur le même site que la page"
+  },
+  "error_noUrl": {
+    "message": "Aucune URL trouvée dans cette commande"
+  },
+  "error_notGet": {
+    "message": "Seules les requêtes GET peuvent être surveillées"
+  },
+  "section_watchFor": {
+    "message": "Ce que j'attends"
+  },
+  "editor_easy": {
+    "message": "Facile"
+  },
+  "editor_expert": {
+    "message": "Expert"
+  },
+  "easy_when": {
+    "message": "M'alerter quand"
+  },
+  "cond_site": {
+    "message": "le site affiche des billets (automatique)"
+  },
+  "cond_textAppears": {
+    "message": "un texte apparaît"
+  },
+  "cond_textDisappears": {
+    "message": "un texte disparaît"
+  },
+  "cond_countAtLeast": {
+    "message": "un nombre atteint au moins…"
+  },
+  "cond_selectorPresent": {
+    "message": "un élément est présent (CSS)"
+  },
+  "cond_selectorAbsent": {
+    "message": "un élément a disparu (CSS)"
+  },
+  "cond_selectorEnabled": {
+    "message": "un élément devient cliquable (CSS)"
+  },
+  "field_text": {
+    "message": "Texte"
+  },
+  "textPlaceholder": {
+    "message": "ex. Disponible"
+  },
+  "textHelp": {
+    "message": "Majuscules ignorées. Cherché dans le texte lisible de la page."
+  },
+  "field_regex": {
+    "message": "Expression régulière"
+  },
+  "count_number": {
+    "message": "le nombre écrit à côté de ce texte (« 3 places »)"
+  },
+  "count_occurrences": {
+    "message": "le nombre de fois où ce texte apparaît"
+  },
+  "field_count": {
+    "message": "Compter"
+  },
+  "field_min": {
+    "message": "Au moins"
+  },
+  "field_selector": {
+    "message": "Sélecteur CSS"
+  },
+  "easyAdvanced": {
+    "message": "Ce watcher utilise un réglage expert."
+  },
+  "openExpert": {
+    "message": "Ouvrir en mode expert"
+  },
+  "field_source": {
+    "message": "Source"
+  },
+  "source_site": {
+    "message": "Détection du site"
+  },
+  "source_page": {
+    "message": "Contenu de la page"
+  },
+  "source_request": {
+    "message": "Une requête de la page (JSON)"
+  },
+  "field_request": {
+    "message": "Requête"
+  },
+  "requestPlaceholder": {
+    "message": "Choisir une requête"
+  },
+  "requestFind": {
+    "message": "Trouver les requêtes"
+  },
+  "requestFindHelp": {
+    "message": "Liste les requêtes faites par la page depuis son chargement. Utilisez la page (changer de semaine, ouvrir le calendrier) puis cherchez à nouveau."
+  },
+  "requestFound": {
+    "message": "$ARG1$ requête(s) trouvée(s)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "requestNone": {
+    "message": "Aucune requête de données trouvée pour l'instant"
+  },
+  "requestCurl": {
+    "message": "Ou collez une commande « Copier en cURL »"
+  },
+  "requestCurlHelp": {
+    "message": "Seule l'URL est gardée : cookies et jetons sont ignorés, la vérification utilise la session de l'onglet."
+  },
+  "requestCurlUse": {
+    "message": "Utiliser"
+  },
+  "requestPreview": {
+    "message": "Aperçu"
+  },
+  "requestPreviewInfo": {
+    "message": "HTTP $ARG1$ · $ARG2$ liste(s) trouvée(s)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "requestPreviewEmpty": {
+    "message": "Aucune liste dans cette réponse"
+  },
+  "field_list": {
+    "message": "Liste"
+  },
+  "listRoot": {
+    "message": "Réponse entière"
+  },
+  "listOption": {
+    "message": "$ARG1$ ($ARG2$ éléments)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "field_id": {
+    "message": "Identifiant"
+  },
+  "field_start": {
+    "message": "Date de début"
+  },
+  "field_end": {
+    "message": "Date de fin"
+  },
+  "field_label": {
+    "message": "Libellé"
+  },
+  "fieldNone": {
+    "message": "Aucun"
+  },
+  "fieldWhole": {
+    "message": "Élément entier"
+  },
+  "fieldsHelp": {
+    "message": "Prévisualisez la requête pour choisir les champs de sa réponse."
+  },
+  "rollingTitle": {
+    "message": "Dates glissantes"
+  },
+  "rollingHelp": {
+    "message": "Recalculées à chaque vérification : la requête ne se périme jamais."
+  },
+  "rollingDays": {
+    "message": "jours après aujourd'hui"
+  },
+  "field_alertWhen": {
+    "message": "Alerter quand"
+  },
+  "item_newItems": {
+    "message": "un nouvel élément apparaît (recommandé)"
+  },
+  "item_nonEmpty": {
+    "message": "la liste n'est pas vide"
+  },
+  "item_countAtLeast": {
+    "message": "il y en a au moins…"
+  },
+  "item_fieldEquals": {
+    "message": "un champ a une valeur"
+  },
+  "field_field": {
+    "message": "Champ"
+  },
+  "field_value": {
+    "message": "Valeur"
+  },
+  "filtersTitle": {
+    "message": "Filtres"
+  },
+  "filtersHelp": {
+    "message": "Seuls les créneaux qui passent les filtres comptent."
+  },
+  "filtersNeedDate": {
+    "message": "Choisissez le champ de date de début pour filtrer par jour et heure."
+  },
+  "filtersDays": {
+    "message": "Jours"
+  },
+  "filtersAnyDay": {
+    "message": "Tous les jours si aucun n'est sélectionné"
+  },
+  "filtersHours": {
+    "message": "Commence entre"
+  },
+  "filtersAnd": {
+    "message": "et"
+  },
+  "filtersExclude": {
+    "message": "Exclure des dates"
+  },
+  "filtersFrom": {
+    "message": "Du"
+  },
+  "filtersTo": {
+    "message": "au"
+  },
+  "filtersAdd": {
+    "message": "Ajouter"
+  },
+  "filtersRemove": {
+    "message": "Retirer"
+  },
+  "filtersLead": {
+    "message": "Ignorer les créneaux qui commencent dans moins de (heures)"
+  },
+  "testRun": {
+    "message": "Tester maintenant"
+  },
+  "testNow": {
+    "message": "Actuellement : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "testBlocked": {
+    "message": "Bloqué : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "state_available": {
+    "message": "correspond, alerterait"
+  },
+  "state_unavailable": {
+    "message": "rien pour l'instant"
+  },
+  "state_unknown": {
+    "message": "indéterminé"
+  },
+  "tabWatchers": {
+    "message": "Watchers"
+  },
+  "tabFast": {
+    "message": "Rafraîchissement rapide"
+  },
+  "fastHelp": {
+    "message": "Recharge cet onglet toutes les quelques secondes et vous alerte quand la page change de façon pertinente. Les 3 premiers rechargements apprennent ce qui change tout seul (horloges, pubs)."
+  },
+  "fastInterval": {
+    "message": "Recharger toutes les"
+  },
+  "fastSeconds": {
+    "message": "$ARG1$ s",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastRisky": {
+    "message": "Sous 2 s, le site risque de bloquer les rechargements. S'il affiche une vérification ou une file d'attente, le rafraîchissement s'arrête et vous alerte."
+  },
+  "fastSensitivity": {
+    "message": "Sensibilité"
+  },
+  "sensitivity_low": {
+    "message": "Basse : un bouton d'achat ou un « complet » qui disparaît"
+  },
+  "sensitivity_medium": {
+    "message": "Moyenne : aussi plus de places, « disponible »"
+  },
+  "sensitivity_high": {
+    "message": "Haute : tout texte ajouté ou retiré"
+  },
+  "fastZone": {
+    "message": "Zone (sélecteur CSS, facultatif)"
+  },
+  "fastZoneHelp": {
+    "message": "Comparer seulement cette partie de la page. Vide : toute la page."
+  },
+  "pickerButton": {
+    "message": "Choisir un élément dans la page"
+  },
+  "pickerHint": {
+    "message": "Cliquez sur la partie de la page à surveiller · ↑ parent · ↓ retour · Entrée pour choisir · Échap pour annuler"
+  },
+  "pickerDone": {
+    "message": "Zone enregistrée, rouvrez l'extension :"
+  },
+  "fastStart": {
+    "message": "Lancer sur cet onglet"
+  },
+  "fastStop": {
+    "message": "Arrêter"
+  },
+  "fastReloads": {
+    "message": "$ARG1$ rechargement(s)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastStatus_calibrating": {
+    "message": "Apprentissage de la page"
+  },
+  "fastStatus_running": {
+    "message": "À l'affût d'un changement"
+  },
+  "fastStatus_changed": {
+    "message": "Changement pertinent !"
+  },
+  "fastStatus_blocked": {
+    "message": "Bloqué par le site"
+  },
+  "fastStatus_stopped": {
+    "message": "Arrêté"
+  },
+  "fastReason_action": {
+    "message": "Bouton « $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_soldOutGone": {
+    "message": "« $ARG1$ » a disparu",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_available": {
+    "message": "« $ARG1$ »",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_count": {
+    "message": "$ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_added": {
+    "message": "Nouveau : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_removed": {
+    "message": "Retiré : $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_invalidZone": {
+    "message": "La zone n'est pas un sélecteur CSS valide"
+  },
+  "languageLabel": {
+    "message": "Langue"
+  },
+  "languageSystem": {
+    "message": "Langue du navigateur"
+  },
+  "languageEn": {
+    "message": "English"
+  },
+  "languageFr": {
+    "message": "Français"
+  }
+}

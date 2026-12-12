@@ -1,0 +1,38 @@
+{
+  "name": "@apps/ticket-watcher",
+  "description": "Watches ticket pages and alerts you instantly when a ticket or slot becomes available.",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox --mv2",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox --mv2",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox --mv2",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "catalog:",
+    "@repo/extension-kit": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "sonner": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/tsconfig": "workspace:*",
+    "@repo/wxt-config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "wxt": "catalog:"
+  }
+}
