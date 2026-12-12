@@ -11,11 +11,19 @@ import { playAlert } from "@/lib/sound";
 const log = createLogger("offscreen");
 const TICK_MS = 1_000;
 
-setInterval(() => {
+const tick = () => {
   messaging.sendMessage("tick", { at: Date.now() }).catch((error: unknown) => {
     log.debug("tick not delivered", error);
   });
-}, TICK_MS);
+};
+let timer = setInterval(tick, TICK_MS);
+
+// Faster while a fast refresh runs (reloads every 0.5 s need a finer clock).
+messaging.onMessage("setTickRate", ({ ms }) => {
+  clearInterval(timer);
+  timer = setInterval(tick, ms);
+  return true;
+});
 
 messaging.onMessage("playSound", async ({ kind }) => {
   await playAlert(new AudioContext(), kind);

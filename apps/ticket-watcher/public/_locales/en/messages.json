@@ -399,30 +399,6 @@
       }
     }
   },
-  "field_rule": {
-    "message": "Detection rule"
-  },
-  "rule_none": {
-    "message": "Built-in detection for the site"
-  },
-  "rule_selectorPresent": {
-    "message": "Element present (CSS selector)"
-  },
-  "rule_selectorAbsent": {
-    "message": "Element absent (CSS selector)"
-  },
-  "rule_selectorEnabled": {
-    "message": "Element clickable (CSS selector)"
-  },
-  "rule_textPresent": {
-    "message": "Text present (regular expression)"
-  },
-  "rule_textAbsent": {
-    "message": "Text absent (regular expression)"
-  },
-  "field_ruleValue": {
-    "message": "Selector or text"
-  },
   "save": {
     "message": "Save"
   },
@@ -476,6 +452,463 @@
   },
   "themeDark": {
     "message": "Dark"
+  },
+  "reason_countReached": {
+    "message": "Count reached: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_countBelow": {
+    "message": "Count: $ARG1$, not enough yet",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_itemsFound": {
+    "message": "Found: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noItems": {
+    "message": "Nothing available"
+  },
+  "reason_newItems": {
+    "message": "New: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_noNewItems": {
+    "message": "Nothing new ($ARG1$ already reported)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_fieldMatched": {
+    "message": "Matching: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "reason_fieldNotMatched": {
+    "message": "No matching element"
+  },
+  "reason_notJson": {
+    "message": "The response is not JSON"
+  },
+  "reason_listMissing": {
+    "message": "No list at “$ARG1$”",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_crossOrigin": {
+    "message": "The request must be on the same site as the page"
+  },
+  "error_noUrl": {
+    "message": "No URL found in this command"
+  },
+  "error_notGet": {
+    "message": "Only GET requests can be watched"
+  },
+  "section_watchFor": {
+    "message": "What to wait for"
+  },
+  "editor_easy": {
+    "message": "Easy"
+  },
+  "editor_expert": {
+    "message": "Expert"
+  },
+  "easy_when": {
+    "message": "Alert me when"
+  },
+  "cond_site": {
+    "message": "the site shows tickets (automatic)"
+  },
+  "cond_textAppears": {
+    "message": "a text appears"
+  },
+  "cond_textDisappears": {
+    "message": "a text disappears"
+  },
+  "cond_countAtLeast": {
+    "message": "a number reaches at least…"
+  },
+  "cond_selectorPresent": {
+    "message": "an element is present (CSS)"
+  },
+  "cond_selectorAbsent": {
+    "message": "an element is gone (CSS)"
+  },
+  "cond_selectorEnabled": {
+    "message": "an element becomes clickable (CSS)"
+  },
+  "field_text": {
+    "message": "Text"
+  },
+  "textPlaceholder": {
+    "message": "e.g. Available"
+  },
+  "textHelp": {
+    "message": "Case is ignored. Searched in the text you can read on the page."
+  },
+  "field_regex": {
+    "message": "Regular expression"
+  },
+  "count_number": {
+    "message": "the number written next to this text (“3 places”)"
+  },
+  "count_occurrences": {
+    "message": "how many times this text appears"
+  },
+  "field_count": {
+    "message": "Count"
+  },
+  "field_min": {
+    "message": "At least"
+  },
+  "field_selector": {
+    "message": "CSS selector"
+  },
+  "easyAdvanced": {
+    "message": "This watcher uses an expert setting."
+  },
+  "openExpert": {
+    "message": "Open in expert mode"
+  },
+  "field_source": {
+    "message": "Source"
+  },
+  "source_site": {
+    "message": "Site detection"
+  },
+  "source_page": {
+    "message": "Page content"
+  },
+  "source_request": {
+    "message": "A request of the page (JSON)"
+  },
+  "field_request": {
+    "message": "Request"
+  },
+  "requestPlaceholder": {
+    "message": "Choose a request"
+  },
+  "requestFind": {
+    "message": "Find requests"
+  },
+  "requestFindHelp": {
+    "message": "Lists the requests the page made since it loaded. Use the page (change week, open the calendar), then search again."
+  },
+  "requestFound": {
+    "message": "$ARG1$ request(s) found",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "requestNone": {
+    "message": "No data request found yet"
+  },
+  "requestCurl": {
+    "message": "Or paste a “Copy as cURL” command"
+  },
+  "requestCurlHelp": {
+    "message": "Only the URL is kept: cookies and tokens are dropped, the check uses the tab's session."
+  },
+  "requestCurlUse": {
+    "message": "Use"
+  },
+  "requestPreview": {
+    "message": "Preview"
+  },
+  "requestPreviewInfo": {
+    "message": "HTTP $ARG1$ · $ARG2$ list(s) found",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "requestPreviewEmpty": {
+    "message": "No list in this response"
+  },
+  "field_list": {
+    "message": "List"
+  },
+  "listRoot": {
+    "message": "Whole response"
+  },
+  "listOption": {
+    "message": "$ARG1$ ($ARG2$ elements)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "field_id": {
+    "message": "Identifier"
+  },
+  "field_start": {
+    "message": "Start date"
+  },
+  "field_end": {
+    "message": "End date"
+  },
+  "field_label": {
+    "message": "Label"
+  },
+  "fieldNone": {
+    "message": "None"
+  },
+  "fieldWhole": {
+    "message": "Whole element"
+  },
+  "fieldsHelp": {
+    "message": "Preview the request to choose fields from its response."
+  },
+  "rollingTitle": {
+    "message": "Rolling dates"
+  },
+  "rollingHelp": {
+    "message": "Recomputed at every check, so the request never goes out of date."
+  },
+  "rollingDays": {
+    "message": "days after today"
+  },
+  "field_alertWhen": {
+    "message": "Alert when"
+  },
+  "item_newItems": {
+    "message": "a new element appears (recommended)"
+  },
+  "item_nonEmpty": {
+    "message": "the list is not empty"
+  },
+  "item_countAtLeast": {
+    "message": "there are at least…"
+  },
+  "item_fieldEquals": {
+    "message": "a field has a value"
+  },
+  "field_field": {
+    "message": "Field"
+  },
+  "field_value": {
+    "message": "Value"
+  },
+  "filtersTitle": {
+    "message": "Filters"
+  },
+  "filtersHelp": {
+    "message": "Only the slots that pass the filters count."
+  },
+  "filtersNeedDate": {
+    "message": "Choose a start date field to filter by day and time."
+  },
+  "filtersDays": {
+    "message": "Days"
+  },
+  "filtersAnyDay": {
+    "message": "Every day if none is selected"
+  },
+  "filtersHours": {
+    "message": "Starts between"
+  },
+  "filtersAnd": {
+    "message": "and"
+  },
+  "filtersExclude": {
+    "message": "Exclude dates"
+  },
+  "filtersFrom": {
+    "message": "From"
+  },
+  "filtersTo": {
+    "message": "to"
+  },
+  "filtersAdd": {
+    "message": "Add"
+  },
+  "filtersRemove": {
+    "message": "Remove"
+  },
+  "filtersLead": {
+    "message": "Ignore slots starting within (hours)"
+  },
+  "testRun": {
+    "message": "Test now"
+  },
+  "testNow": {
+    "message": "Now: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "testBlocked": {
+    "message": "Blocked: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "state_available": {
+    "message": "matches, would alert"
+  },
+  "state_unavailable": {
+    "message": "nothing yet"
+  },
+  "state_unknown": {
+    "message": "unclear"
+  },
+  "tabWatchers": {
+    "message": "Watchers"
+  },
+  "tabFast": {
+    "message": "Fast refresh"
+  },
+  "fastHelp": {
+    "message": "Reloads this tab every few seconds and alerts you when the page changes in a way that matters. The first 3 reloads learn what changes by itself (clocks, ads)."
+  },
+  "fastInterval": {
+    "message": "Reload every"
+  },
+  "fastSeconds": {
+    "message": "$ARG1$ s",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastRisky": {
+    "message": "Below 2 s the site is likely to block the reloads. If it shows a check or a queue, the fast refresh stops and alerts you."
+  },
+  "fastSensitivity": {
+    "message": "Sensitivity"
+  },
+  "sensitivity_low": {
+    "message": "Low: a purchase button or a sold-out notice gone"
+  },
+  "sensitivity_medium": {
+    "message": "Medium: also more places, “available”"
+  },
+  "sensitivity_high": {
+    "message": "High: any new or removed text"
+  },
+  "fastZone": {
+    "message": "Zone (CSS selector, optional)"
+  },
+  "fastZoneHelp": {
+    "message": "Compare only this part of the page. Empty: the whole page."
+  },
+  "fastStart": {
+    "message": "Start on this tab"
+  },
+  "fastStop": {
+    "message": "Stop"
+  },
+  "fastReloads": {
+    "message": "$ARG1$ reload(s)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastStatus_calibrating": {
+    "message": "Learning the page"
+  },
+  "fastStatus_running": {
+    "message": "Watching for a change"
+  },
+  "fastStatus_changed": {
+    "message": "Relevant change!"
+  },
+  "fastStatus_blocked": {
+    "message": "Blocked by the site"
+  },
+  "fastStatus_stopped": {
+    "message": "Stopped"
+  },
+  "fastReason_action": {
+    "message": "Button “$ARG1$”",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_soldOutGone": {
+    "message": "“$ARG1$” is gone",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_available": {
+    "message": "“$ARG1$”",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_count": {
+    "message": "$ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_added": {
+    "message": "New: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fastReason_removed": {
+    "message": "Removed: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "error_invalidZone": {
+    "message": "The zone is not a valid CSS selector"
   },
   "languageLabel": {
     "message": "Language"

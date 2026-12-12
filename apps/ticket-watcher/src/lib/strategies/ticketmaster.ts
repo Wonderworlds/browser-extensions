@@ -1,5 +1,4 @@
 import { ACTION_TEXT, BUTTON_SELECTOR, detectByMarkers, SOLD_OUT_TEXT } from "./markers";
-import { evaluateRule } from "./rules";
 import type { SiteStrategy } from "./types";
 
 const HOST = /(^|\.)ticketmaster\.(fr|com|co\.uk|de|es|it|be|nl|ch|at|ie|com\.au|ca)$/i;
@@ -12,10 +11,7 @@ const HOST = /(^|\.)ticketmaster\.(fr|com|co\.uk|de|es|it|be|nl|ch|at|ie|com\.au
 export const ticketmasterStrategy: SiteStrategy = {
   id: "ticketmaster",
   matches: (url) => HOST.test(url.hostname),
-  detect(doc, rule) {
-    if (rule) {
-      return evaluateRule(doc, rule);
-    }
+  detect(doc) {
     return detectByMarkers(doc, {
       actionSelector: `${BUTTON_SELECTOR}, [data-testid*="buy" i], [data-testid*="ticket" i] button`,
       actionText: ACTION_TEXT,

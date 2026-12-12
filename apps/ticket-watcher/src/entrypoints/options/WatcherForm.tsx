@@ -12,18 +12,18 @@ import { Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { t } from "@/lib/i18n";
-import { modeLabel, ruleKindLabel, statusLabel, strategyLabel } from "@/lib/labels";
+import { modeLabel, statusLabel, strategyLabel } from "@/lib/labels";
 import {
   CHECK_MODES,
   type CheckMode,
   RISKY_INTERVAL_SEC,
-  RULE_KINDS,
   STRATEGY_IDS,
   type StrategyId,
   type Watcher,
 } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
-import { draftToPatch, type RuleChoice, toDraft, type WatcherDraft } from "@/lib/watcher-draft";
+import { draftToPatch, toDraft, type WatcherDraft } from "@/lib/watcher-draft";
+import { WatchForEditor } from "./watch-for/WatchForEditor";
 
 /** Settings of one watcher. */
 export function WatcherForm({ watcher }: { watcher: Watcher }) {
@@ -128,32 +128,8 @@ export function WatcherForm({ watcher }: { watcher: Watcher }) {
         )}
       </div>
 
-      <div className="grid content-start gap-1.5">
-        <Label htmlFor={`${ids}-rule`}>{t("field_rule")}</Label>
-        <Select
-          value={draft.ruleKind}
-          onValueChange={(value: RuleChoice) => set("ruleKind", value)}
-        >
-          <SelectTrigger id={`${ids}-rule`} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(["none", ...RULE_KINDS] as const).map((kind) => (
-              <SelectItem key={kind} value={kind}>
-                {ruleKindLabel(kind)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {draft.ruleKind !== "none" && (
-          <Input
-            aria-label={t("field_ruleValue")}
-            placeholder={t("field_ruleValue")}
-            value={draft.ruleValue}
-            maxLength={300}
-            onChange={(event) => set("ruleValue", event.target.value)}
-          />
-        )}
+      <div className="sm:col-span-2">
+        <WatchForEditor watcher={watcher} draft={draft} onChange={setDraft} />
       </div>
 
       <div className="flex justify-end gap-2 sm:col-span-2">

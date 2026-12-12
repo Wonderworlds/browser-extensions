@@ -26,7 +26,8 @@ test("sortWatchers: alerts first, paused last", () => {
     strategy: "auto",
     mode: "auto",
     intervalSec: 5,
-    rule: null,
+    spec: { source: "site" },
+    editorMode: "easy",
     status,
     createdAt,
   });

@@ -4,21 +4,36 @@ import { defineBackground } from "wxt/utils/define-background";
 import {
   acknowledge,
   createWatcher,
+  discoverRequests,
   editWatcher,
   focus,
   moveToWindow,
   onTabRemoved,
   parseNotificationId,
   pause,
+  previewRequest,
   REMINDER_PREFIX,
   remind,
   remove,
   resume,
   syncResources,
   testAlert,
+  testSpec,
   tick,
   WATCHDOG_ALARM,
 } from "@/lib/engine";
+import {
+  acknowledgeFast,
+  FAST_REMINDER_ALARM,
+  fastTick,
+  focusFast,
+  onFastTabRemoved,
+  remindFast,
+  startFast,
+  stopFast,
+  updateFast,
+} from "@/lib/fast/engine";
+import { FAST_ID } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { watchers } from "@/lib/storage";
 
@@ -30,9 +45,16 @@ const log = createLogger("background");
  */
 export default defineBackground(() => {
   messaging.onMessage("tick", async ({ at }) => {
-    await tick(at);
+    await Promise.all([tick(at), fastTick(at)]);
     return true;
   });
+  messaging.onMessage("fastStart", ({ tabId, url, title, ...settings }) =>
+    startFast({ tabId, url, title }, settings),
+  );
+  messaging.onMessage("fastUpdate", (settings) => updateFast(settings));
+  messaging.onMessage("fastStop", () => stopFast());
+  messaging.onMessage("fastAcknowledge", () => acknowledgeFast());
+  messaging.onMessage("fastFocus", () => focusFast());
   messaging.onMessage("createWatcher", async ({ tabId, url, title }) => ({
     id: await createWatcher(tabId, url, title),
   }));
@@ -44,6 +66,9 @@ export default defineBackground(() => {
   messaging.onMessage("moveToWindow", ({ id }) => moveToWindow(id));
   messaging.onMessage("acknowledge", ({ id }) => acknowledge(id));
   messaging.onMessage("testAlert", () => testAlert());
+  messaging.onMessage("discoverRequests", ({ id }) => discoverRequests(id));
+  messaging.onMessage("previewRequest", ({ id, url, rolling }) => previewRequest(id, url, rolling));
+  messaging.onMessage("testSpec", ({ id, spec }) => testSpec(id, spec));
 
   watchers.watch((list) => {
     void syncResources(list).catch((error: unknown) => log.error("sync failed", error));
@@ -56,6 +81,8 @@ export default defineBackground(() => {
         .getValue()
         .then(syncResources)
         .then(() => tick());
+    } else if (name === FAST_REMINDER_ALARM) {
+      void remindFast();
     } else if (name.startsWith(REMINDER_PREFIX)) {
       void remind(name.slice(REMINDER_PREFIX.length));
     }
@@ -63,13 +90,19 @@ export default defineBackground(() => {
 
   browser.notifications.onClicked.addListener((notificationId) => {
     const target = parseNotificationId(notificationId);
-    if (target) {
+    if (target?.watcherId === FAST_ID) {
+      void focusFast().then(() => acknowledgeFast());
+    } else if (target) {
       void focus(target.watcherId).then(() => acknowledge(target.watcherId));
     }
   });
   browser.notifications.onButtonClicked.addListener((notificationId, buttonIndex) => {
     const target = parseNotificationId(notificationId);
     if (!target) {
+      return;
+    }
+    if (target.watcherId === FAST_ID) {
+      void (buttonIndex === 0 ? focusFast() : Promise.resolve(true)).then(() => acknowledgeFast());
       return;
     }
     void (buttonIndex === 0 ? focus(target.watcherId) : Promise.resolve(true)).then(() =>
@@ -79,6 +112,7 @@ export default defineBackground(() => {
 
   browser.tabs.onRemoved.addListener((tabId) => {
     void onTabRemoved(tabId);
+    void onFastTabRemoved(tabId);
   });
 
   const start = () => {

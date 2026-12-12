@@ -1,7 +1,10 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { runCheck } from "@/lib/check";
+import { detectBlocked } from "@/lib/blocked";
+import { type CheckEnv, previewRequest, runCheck } from "@/lib/check";
+import { takeSnapshot } from "@/lib/fast/snapshot";
 import { messaging } from "@/lib/protocol";
+import { pickRequestCandidates } from "@/lib/requests";
 
 const log = createLogger("watcher");
 const INSTALLED = Symbol.for("ticket-watcher.installed");
@@ -29,16 +32,30 @@ export default defineContentScript({
 
     const parser = new DOMParser();
     messaging.onMessage("ping", () => true as const);
-    messaging.onMessage("check", (request) =>
-      runCheck(request, {
-        document,
-        location,
-        fetch: (url, init) => fetch(url, init),
-        parseHtml: (html) => parser.parseFromString(html, "text/html"),
-        sleep: (ms) => new Promise((resolve) => ctx.setTimeout(resolve, ms)),
-        now: () => Date.now(),
-      }),
+    const env: CheckEnv = {
+      document,
+      location,
+      fetch: (url, init) => fetch(url, init),
+      parseHtml: (html) => parser.parseFromString(html, "text/html"),
+      sleep: (ms) => new Promise((resolve) => ctx.setTimeout(resolve, ms)),
+      now: () => Date.now(),
+    };
+    messaging.onMessage("check", (request) => runCheck(request, env));
+    // Requests the page already made: read from the Performance API, nothing is intercepted.
+    messaging.onMessage("listRequests", () =>
+      pickRequestCandidates(
+        performance.getEntriesByType("resource") as PerformanceResourceTiming[],
+        location.origin,
+      ),
     );
+    messaging.onMessage("snapshot", async ({ zone, settleMs }) => {
+      await env.sleep(settleMs); // Let scripts of the freshly loaded page render.
+      return {
+        snapshot: takeSnapshot(document, zone),
+        blocked: detectBlocked(document, null, location.href),
+      };
+    });
+    messaging.onMessage("preview", ({ url, rolling }) => previewRequest(url, rolling, env));
     messaging.onMessage("highlight", ({ selector }) => {
       let element: HTMLElement | null = null;
       try {

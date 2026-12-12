@@ -38,11 +38,15 @@ export function resolveLanguage(preference: LanguagePreference, uiLanguage: stri
  * catalog is loaded from the extension's own files and used instead.
  */
 let catalog: MessageCatalog | null = null;
+let loaded: LanguagePreference | null = null;
 let current: Language | null = null;
 
 /** Loads the catalog for `preference` (no-op when it is the browser's own language). */
 export async function setLanguage(preference: LanguagePreference): Promise<Language> {
   const language = resolveLanguage(preference, browser.i18n.getUILanguage());
+  if (preference === loaded) {
+    return language; // Already loaded: checks ask for it every few seconds.
+  }
   if (preference === "system") {
     catalog = null;
   } else {
@@ -50,6 +54,7 @@ export async function setLanguage(preference: LanguagePreference): Promise<Langu
     catalog = (await (await fetch(url)).json()) as MessageCatalog;
   }
   current = language;
+  loaded = preference;
   return language;
 }
 

@@ -21,14 +21,14 @@ Tests live next to the code (`src/lib/**/*.test.ts`) and run from the repository
 
 ## How it works
 
-| Piece                          | Role                                                                                                                                                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entrypoints/offscreen/`       | Hidden extension page ticking every second (tab timers are throttled to 1/min, alarms to 2/min). Also plays the alert sound.                                                        |
-| `entrypoints/background.ts`    | Wiring only; `lib/engine.ts` decides which watcher is due, runs checks, escalates blocking pages and sends alerts. No state in memory.                                              |
-| `entrypoints/watcher.content/` | Injected at runtime into watched tabs only. Reads the page: either a copy fetched from the tab (same cookies, nothing reloads) or the live page after a reload.                     |
-| `lib/strategies/`              | Strategy pattern, one class per site (`generic`, `ticketmaster`, `fnac-spectacles`) behind `SiteStrategy`; `registry.ts` picks one from the URL. A user rule overrides any of them. |
-| `lib/notifiers/`               | Strategy pattern for channels (`desktop`, `ntfy`, `telegram`) behind `Notifier`; every alert goes to every ready channel in parallel, each with its own timeout.                    |
-| `lib/throttle.ts`              | Measures the real delay between checks and how Chrome sees the tab (dedicated window, background, minimized) so the popup can show the slow-down and offer a dedicated window.      |
+| Piece                          | Role                                                                                                                                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entrypoints/offscreen/`       | Hidden extension page ticking every second (tab timers are throttled to 1/min, alarms to 2/min). Also plays the alert sound.                                                              |
+| `entrypoints/background.ts`    | Wiring only; `lib/engine.ts` decides which watcher is due, runs checks, escalates blocking pages and sends alerts. No state in memory.                                                    |
+| `entrypoints/watcher.content/` | Injected at runtime into watched tabs only. Reads the page: either a copy fetched from the tab (same cookies, nothing reloads) or the live page after a reload.                           |
+| `lib/strategies/`              | Strategy pattern, one class per site (`generic`, `ticketmaster`, `fnac-spectacles`) behind `SiteStrategy`; `registry.ts` picks one from the URL. A watcher's own condition replaces them. |
+| `lib/notifiers/`               | Strategy pattern for channels (`desktop`, `ntfy`, `telegram`) behind `Notifier`; every alert goes to every ready channel in parallel, each with its own timeout.                          |
+| `lib/throttle.ts`              | Measures the real delay between checks and how Chrome sees the tab (dedicated window, background, minimized) so the popup can show the slow-down and offer a dedicated window.            |
 
 ### Check modes
 
@@ -40,6 +40,47 @@ Tests live next to the code (`src/lib/**/*.test.ts`) and run from the repository
 Each delay gets ±20 % jitter; errors and HTTP 429 back off exponentially (up to 5 min).
 Once a ticket is found the watcher **stops checking**, so a reload never throws you out of the
 purchase, and a reminder is sent 30 s later if the alert was not acknowledged.
+
+### What a watcher waits for
+
+Options page → watcher → **What to wait for**. Both editors save the same `WatchSpec`
+(`lib/spec.ts`): a source gives elements, filters keep the wanted ones, a condition decides.
+
+- **Easy**: a sentence to complete — the site's own detection, a text appears, a text
+  disappears, or a number reaches at least N ("3 places", or how many times a text appears).
+  Plain text, case ignored.
+- **Expert**: CSS selectors and regular expressions, or a **request of the page**:
+  - _Find requests_ lists the data requests the page already made (Performance API: nothing is
+    intercepted, no extra permission); they are remembered per site. A "Copy as cURL" command
+    can be pasted instead: only its URL is kept, cookies and tokens are dropped.
+  - _Preview_ replays the GET once from the tab and finds the JSON lists; id, start, end and
+    label fields are guessed and can be changed.
+  - Date parameters (`start=2026-12-07`) can be **rolling**: today + N days at every check.
+  - Alert on **new elements** (default: an element is reported once, by its id), a non-empty
+    list, at least N elements, or a field value.
+  - **Filters** on the start date: week days, start time window, excluded dates, minimum notice.
+- **Test now** runs the condition once on the watched tab and shows what it would decide.
+
+Requests are GET only, same site as the watched page, sent from the tab with its session;
+responses over 2 MB are ignored.
+
+### Fast refresh (popup → second tab)
+
+Reloads the **active tab** every 0.5–5 s (the delay counts from the end of each page load) and
+alerts when the page changed in a _relevant_ way, then stops so a reload never loses the
+purchase. One tab at a time; state in `session` storage only. Relevance (`lib/fast/`):
+
+1. **Snapshot**: the page (or an optional CSS zone) as text blocks; clock times, "3 min ago"
+   and long ids are normalized away; numbers and plurals do not change a block's _shape_.
+2. **Calibration**: the first 3 reloads never alert; blocks that came and went, and positions
+   whose text changed (ads, carousels, viewer counts), are noise from then on.
+3. **Diff**: added / removed blocks, blocks that became clickable, numbers that changed.
+4. **Score**: purchase button appearing or becoming clickable, or a sold-out / "no slot" notice
+   disappearing = 100; more places / "available" = 50; other new or removed text = 10 each
+   (max 40), +20 when over 15 % of the page changed. Alert at ≥ 100 (Low), 50 (Medium), 10 (High).
+
+Below 2 s the popup warns about blocking; a challenge or queue stops the fast refresh with an
+alert, never a bypass. The offscreen clock ticks every 250 ms while it runs.
 
 ### Blocking pages (anti-bot checks, waiting rooms)
 
@@ -71,5 +112,10 @@ Waiting rooms (Queue-it) are never reloaded: you are alerted immediately so you 
 
 The Ticketmaster and Fnac Spectacles markers come from the sites' usual wording ("Réserver",
 "Choisir mes places", "Complet", "Plus de places disponibles", waiting list). Sites change: if a
-page is misread, set a **detection rule** on the watcher (options page), then update the
+page is misread, give the watcher its own condition (options page), then update the
 strategy's markers and add a test with the real page's HTML in `strategies.test.ts`.
+
+`bun apps/ticket-watcher/scripts/fixture-server.ts` also serves `/slots`, a calendar whose
+`/slots.json` request answers an empty list, then three slots: a test bed for request watchers;
+and `/live`, a noisy page (clock, rotating ad, viewer count) that goes on sale after `?after=` s,
+for the fast refresh.

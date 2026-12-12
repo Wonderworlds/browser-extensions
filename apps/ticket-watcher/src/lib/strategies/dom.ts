@@ -80,9 +80,9 @@ export function selectorFor(element: Element): string {
 }
 
 /** Compiles a user pattern case-insensitively; null when it is not a valid regular expression. */
-export function compilePattern(pattern: string): RegExp | null {
+export function compilePattern(pattern: string, flags = "i"): RegExp | null {
   try {
-    return new RegExp(pattern, "i");
+    return new RegExp(pattern, flags);
   } catch {
     return null;
   }

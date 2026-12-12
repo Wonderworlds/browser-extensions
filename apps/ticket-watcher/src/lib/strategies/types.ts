@@ -1,4 +1,4 @@
-import type { AvailabilityState, ConcreteStrategyId, ReasonCode, Rule } from "@/lib/model";
+import type { AvailabilityState, ConcreteStrategyId, ReasonCode } from "@/lib/model";
 
 /** Result of reading one page. */
 export interface Availability {
@@ -21,7 +21,7 @@ export interface SiteStrategy {
   matches(url: URL): boolean;
   /**
    * Reads availability from a document: the live page or a fetched copy parsed with
-   * DOMParser. A user rule, when given, replaces the built-in detection.
+   * DOMParser. Used when the watcher has no condition of its own.
    */
-  detect(doc: Document, rule: Rule | null): Availability;
+  detect(doc: Document): Availability;
 }

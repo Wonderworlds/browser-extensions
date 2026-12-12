@@ -5,7 +5,7 @@ import { html } from "./strategies/test-utils";
 const request = {
   url: "https://www.example.com/show",
   strategy: "generic" as const,
-  rule: null,
+  spec: { source: "site" } as const,
   settleMs: 0,
 };
 

@@ -1,6 +1,9 @@
 /** Data model: zod schemas only, safe to import from any context (offscreen included). */
 import { THEME_PREFERENCES } from "@repo/ui/lib/theme";
 import { z } from "zod";
+import { EDITOR_MODES, watchSpecSchema } from "./spec";
+
+export * from "./spec";
 
 /** Site strategies; "auto" resolves one from the watched URL. */
 export const STRATEGY_IDS = ["auto", "generic", "ticketmaster", "fnac-spectacles"] as const;
@@ -21,27 +24,6 @@ export const MAX_INTERVAL_SEC = 600;
 export const RISKY_INTERVAL_SEC = 5;
 export const MAX_WATCHERS = 20;
 
-const selector = z.string().trim().min(1).max(300);
-const pattern = z.string().trim().min(1).max(200);
-
-/** Optional user rule that overrides the strategy's built-in detection. */
-export const ruleSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("selector-present"), selector }),
-  z.object({ kind: z.literal("selector-absent"), selector }),
-  z.object({ kind: z.literal("selector-enabled"), selector }),
-  z.object({ kind: z.literal("text-present"), pattern }),
-  z.object({ kind: z.literal("text-absent"), pattern }),
-]);
-export type Rule = z.infer<typeof ruleSchema>;
-export type RuleKind = Rule["kind"];
-export const RULE_KINDS = [
-  "selector-present",
-  "selector-absent",
-  "selector-enabled",
-  "text-present",
-  "text-absent",
-] as const satisfies readonly RuleKind[];
-
 export const WATCHER_STATUSES = ["running", "paused", "available", "blocked"] as const;
 export type WatcherStatus = (typeof WATCHER_STATUSES)[number];
 
@@ -53,7 +35,10 @@ export const watcherSchema = z.object({
   strategy: z.enum(STRATEGY_IDS),
   mode: z.enum(CHECK_MODES),
   intervalSec: z.number().int().min(MIN_INTERVAL_SEC).max(MAX_INTERVAL_SEC),
-  rule: ruleSchema.nullable(),
+  /** What to wait for: built-in site detection, a page condition or a request. */
+  spec: watchSpecSchema,
+  /** Editor the user last used for this watcher (UI only). */
+  editorMode: z.enum(EDITOR_MODES),
   status: z.enum(WATCHER_STATUSES),
   createdAt: z.number(),
 });
@@ -61,7 +46,14 @@ export type Watcher = z.infer<typeof watcherSchema>;
 
 /** Editable fields of a watcher. */
 export const watcherPatchSchema = watcherSchema
-  .pick({ title: true, strategy: true, mode: true, intervalSec: true, rule: true })
+  .pick({
+    title: true,
+    strategy: true,
+    mode: true,
+    intervalSec: true,
+    spec: true,
+    editorMode: true,
+  })
   .partial();
 export type WatcherPatch = z.infer<typeof watcherPatchSchema>;
 
@@ -83,6 +75,16 @@ export const REASON_CODES = [
   "textMissing",
   "invalidSelector",
   "invalidPattern",
+  "countReached",
+  "countBelow",
+  "itemsFound",
+  "noItems",
+  "newItems",
+  "noNewItems",
+  "fieldMatched",
+  "fieldNotMatched",
+  "notJson",
+  "listMissing",
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 
@@ -133,6 +135,8 @@ export const runtimeSchema = z.object({
   acknowledged: z.boolean(),
   deliveries: z.array(deliverySchema).max(CHANNEL_IDS.length),
   tabMode: z.enum(TAB_MODES),
+  /** Ids of request elements already reported ("new elements" condition). */
+  seenIds: z.array(z.string().max(200)).max(1000).default([]),
 });
 export type Runtime = z.infer<typeof runtimeSchema>;
 
@@ -154,6 +158,7 @@ export function initialRuntime(now: number): Runtime {
     acknowledged: false,
     deliveries: [],
     tabMode: "unknown",
+    seenIds: [],
   };
 }
 
@@ -195,3 +200,89 @@ export const settingsSchema = z.object({
   language: z.enum(LANGUAGE_PREFERENCES),
 });
 export type Settings = z.infer<typeof settingsSchema>;
+
+/** A request seen on a watched site, offered in the expert editor (stored per origin). */
+export const requestCandidateSchema = z.object({
+  url: z.url({ protocol: /^https?$/ }),
+  /** Response looked like JSON when last previewed; null = not previewed yet. */
+  json: z.boolean().nullable(),
+  seenAt: z.number(),
+});
+export type RequestCandidate = z.infer<typeof requestCandidateSchema>;
+export const MAX_CANDIDATES_PER_ORIGIN = 30;
+
+// --- Fast refresh: reload the active tab every 0.5–5 s until the page changes in a relevant way.
+
+export const FAST_MIN_MS = 500;
+export const FAST_MAX_MS = 5_000;
+export const FAST_STEP_MS = 500;
+/** Below this delay the popup warns that the site is likely to block the reloads. */
+export const FAST_RISKY_MS = 2_000;
+export const FAST_ID = "fast";
+
+export const SENSITIVITIES = ["low", "medium", "high"] as const;
+export type Sensitivity = (typeof SENSITIVITIES)[number];
+
+export const blockSchema = z.object({
+  text: z.string().max(200),
+  shape: z.string().max(400),
+  clickable: z.boolean(),
+  control: z.boolean(),
+  slot: z.string().max(2000),
+});
+export const snapshotSchema = z.object({
+  blocks: z.array(blockSchema).max(2000),
+  chars: z.number().int(),
+});
+export const noiseSchema = z.object({
+  shapes: z.array(z.string().max(400)).max(2000),
+  slots: z.array(z.string().max(2000)).max(2000),
+});
+export const REASON_KINDS = [
+  "action",
+  "soldOutGone",
+  "available",
+  "count",
+  "added",
+  "removed",
+] as const;
+export const reasonSchema = z.object({
+  kind: z.enum(REASON_KINDS),
+  text: z.string().max(200),
+  points: z.number(),
+});
+
+export const FAST_STATUSES = ["calibrating", "running", "changed", "blocked", "stopped"] as const;
+export type FastStatus = (typeof FAST_STATUSES)[number];
+
+export const fastSettingsSchema = z.object({
+  intervalMs: z.number().int().min(FAST_MIN_MS).max(FAST_MAX_MS),
+  sensitivity: z.enum(SENSITIVITIES),
+  /** CSS selector limiting the comparison; null = whole page. */
+  zone: z.string().trim().min(1).max(300).nullable(),
+});
+export type FastSettings = z.infer<typeof fastSettingsSchema>;
+
+export const fastStateSchema = fastSettingsSchema.extend({
+  tabId: z.number().int(),
+  url: z.url({ protocol: /^https?$/ }),
+  title: z.string().max(200),
+  status: z.enum(FAST_STATUSES),
+  startedAt: z.number(),
+  /** Reloads done since the baseline was taken. */
+  reloads: z.number().int(),
+  /** End of the last page read: the next reload is due `intervalMs` later. */
+  lastLoadedAt: z.number().nullable(),
+  /** Real delays between two reads (ms), newest last. */
+  intervalsMs: z.array(z.number()).max(20),
+  baseline: snapshotSchema.nullable(),
+  noise: noiseSchema,
+  lastScore: z.number(),
+  reasons: z.array(reasonSchema).max(3),
+  highlight: z.string().max(2000).nullable(),
+  acknowledged: z.boolean(),
+  /** Why it stopped or the last failed reload (code or message). */
+  error: z.string().max(300).nullable(),
+  block: z.enum(BLOCK_REASONS).nullable(),
+});
+export type FastState = z.infer<typeof fastStateSchema>;

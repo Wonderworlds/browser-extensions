@@ -1,5 +1,4 @@
 import { ACTION_TEXT, BUTTON_SELECTOR, detectByMarkers, SOLD_OUT_TEXT } from "./markers";
-import { evaluateRule } from "./rules";
 import type { SiteStrategy } from "./types";
 
 const HOST = /(^|\.)fnacspectacles\.com$/i;
@@ -12,10 +11,7 @@ const HOST = /(^|\.)fnacspectacles\.com$/i;
 export const fnacSpectaclesStrategy: SiteStrategy = {
   id: "fnac-spectacles",
   matches: (url) => HOST.test(url.hostname),
-  detect(doc, rule) {
-    if (rule) {
-      return evaluateRule(doc, rule);
-    }
+  detect(doc) {
     return detectByMarkers(doc, {
       actionSelector: `${BUTTON_SELECTOR}, a[href*="reservation" i], a[href*="panier" i]`,
       actionText: ACTION_TEXT,

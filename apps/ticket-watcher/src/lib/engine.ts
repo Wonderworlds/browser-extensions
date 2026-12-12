@@ -1,13 +1,33 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { type Browser, browser } from "wxt/browser";
 import { onBlocked, PASSIVE_WAIT_MS } from "./escalation";
-import { setLanguage, t } from "./i18n";
+import { currentLanguage, setLanguage, t } from "./i18n";
+import { decideItems, describeItems, rememberIds } from "./items";
 import { blockLabel } from "./labels";
-import type { BlockReason, Delivery, Runtime, Watcher, WatcherPatch } from "./model";
+import {
+  type BlockReason,
+  type Delivery,
+  MAX_CANDIDATES_PER_ORIGIN,
+  type RequestCandidate,
+  type RollingParam,
+  type Runtime,
+  type Watcher,
+  type WatcherPatch,
+  type WatchSpec,
+} from "./model";
 import { type Alert, type AlertKind, dispatchAlert } from "./notifiers";
 import { type CheckResult, messaging } from "./protocol";
 import { blockRetryDelayMs, nextCheckAt, OBSERVE_INTERVAL_MS } from "./schedule";
-import { channels, initialRuntime, MAX_WATCHERS, runtime, settings, watchers } from "./storage";
+import {
+  channels,
+  fastRefresh,
+  initialRuntime,
+  MAX_WATCHERS,
+  requestCandidates,
+  runtime,
+  settings,
+  watchers,
+} from "./storage";
 import { classifyTab, pushSample } from "./throttle";
 
 const log = createLogger("engine");
@@ -21,6 +41,8 @@ const LOAD_TIMEOUT_MS = 30_000;
 const POLL_MS = 250;
 const REMINDER_DELAY_MIN = 0.5;
 export const WATCHDOG_ALARM = "watchdog";
+/** Clock period while a fast refresh runs. */
+const FAST_TICK_MS = 250;
 export const REMINDER_PREFIX = "remind:";
 export const NOTIFICATION_PREFIX = "tw:";
 
@@ -113,10 +135,15 @@ async function closeOffscreen(): Promise<void> {
 
 /** Starts or stops the clock, keep-awake and badge to match the watchers. */
 export async function syncResources(list: readonly Watcher[]): Promise<void> {
-  const active = list.some(isActive);
+  const fast = await fastRefresh.getValue();
+  const fastActive = fast?.status === "calibrating" || fast?.status === "running";
+  const active = list.some(isActive) || fastActive;
   if (active) {
     await ensureOffscreen();
     browser.power.requestKeepAwake("system");
+    await messaging
+      .sendMessage("setTickRate", { ms: fastActive ? FAST_TICK_MS : 1_000 })
+      .catch((error: unknown) => log.debug("tick rate not set", error));
   } else {
     browser.power.releaseKeepAwake();
     await closeOffscreen();
@@ -159,7 +186,7 @@ export async function tick(now = Date.now()): Promise<void> {
 // Tabs
 // ---------------------------------------------------------------------------------------------
 
-async function getTab(tabId: number): Promise<Browser.tabs.Tab | null> {
+export async function getTab(tabId: number): Promise<Browser.tabs.Tab | null> {
   try {
     return await browser.tabs.get(tabId);
   } catch {
@@ -181,7 +208,7 @@ async function tabMode(tab: Browser.tabs.Tab) {
 }
 
 /** Injects the reader into the tab unless it already answers. */
-async function ensureInjected(tabId: number): Promise<void> {
+export async function ensureInjected(tabId: number): Promise<void> {
   try {
     await messaging.sendMessage("ping", undefined, tabId);
   } catch {
@@ -189,7 +216,7 @@ async function ensureInjected(tabId: number): Promise<void> {
   }
 }
 
-async function waitForLoad(tabId: number): Promise<void> {
+export async function waitForLoad(tabId: number): Promise<void> {
   const deadline = Date.now() + LOAD_TIMEOUT_MS;
   await sleep(POLL_MS); // Let the navigation start before reading the status.
   while (Date.now() < deadline) {
@@ -204,7 +231,10 @@ async function waitForLoad(tabId: number): Promise<void> {
   }
 }
 
-/** Whether the tab still shows the watched page (same origin and path). */
+/**
+ * Whether the tab still shows the watched page: same origin and path, or only the same
+ * origin for a request watcher (the request does not depend on the page shown).
+ */
 function showsWatchedPage(tab: Browser.tabs.Tab, watcher: Watcher): boolean {
   if (!tab.url) {
     return false;
@@ -212,7 +242,8 @@ function showsWatchedPage(tab: Browser.tabs.Tab, watcher: Watcher): boolean {
   try {
     const a = new URL(tab.url);
     const b = new URL(watcher.url);
-    return a.origin === b.origin && a.pathname === b.pathname;
+    const samePath = watcher.spec.source === "request" || a.pathname === b.pathname;
+    return a.origin === b.origin && samePath;
   } catch {
     return false;
   }
@@ -223,13 +254,52 @@ async function check(
   tabId: number,
   source: "fetch" | "dom",
   settleMs = 0,
+  spec: WatchSpec = watcher.spec,
 ): Promise<CheckResult> {
   await ensureInjected(tabId);
   return messaging.sendMessage(
     "check",
-    { source, url: watcher.url, strategy: watcher.strategy, rule: watcher.rule, settleMs },
+    { source, url: watcher.url, strategy: watcher.strategy, spec, settleMs },
     tabId,
   );
+}
+
+/** Language of alerts and item descriptions (the user's choice, not only the browser's). */
+async function alertLocale(): Promise<string> {
+  await setLanguage((await settings.getValue()).language).catch((error: unknown) =>
+    log.warn("language not loaded", error),
+  );
+  return currentLanguage();
+}
+
+/**
+ * Final decision for a request watcher: elements already reported do not alert again
+ * ("new elements"), and the detail lists the elements in the user's language.
+ */
+async function judgeItems(
+  spec: WatchSpec,
+  result: CheckResult,
+  seenIds: readonly string[],
+): Promise<{ result: CheckResult; reported: string[] }> {
+  if (spec.source !== "request" || result.items === null) {
+    return { result, reported: [] };
+  }
+  const decision = decideItems(result.items, spec.condition, seenIds);
+  const listed =
+    decision.items.length > 0 ? describeItems(decision.items, await alertLocale()) : "";
+  const detail = listed ? `${decision.count} · ${listed}` : String(decision.count);
+  return {
+    result: {
+      ...result,
+      availability: {
+        state: decision.state,
+        reason: decision.reason,
+        detail: detail.slice(0, 300),
+        selector: null,
+      },
+    },
+    reported: decision.state === "available" ? rememberIds(seenIds, decision.items) : [...seenIds],
+  };
 }
 
 async function reloadAndRead(watcher: Watcher, tabId: number): Promise<CheckResult> {
@@ -284,6 +354,11 @@ async function readWatchedPage(
   tab: Browser.tabs.Tab & { id: number },
   state: Runtime,
 ): Promise<{ result: CheckResult; source: "fetch" | "reload" } | null> {
+  if (watcher.spec.source === "request") {
+    return showsWatchedPage(tab, watcher)
+      ? { result: await check(watcher, tab.id, "fetch"), source: "fetch" }
+      : null;
+  }
   const useReload = watcher.mode === "reload" || (watcher.mode === "auto" && state.fetchUnusable);
   if (useReload) {
     return showsWatchedPage(tab, watcher)
@@ -344,9 +419,9 @@ async function runWatcher(id: string): Promise<void> {
   }
 }
 
-async function applyResult(watcher: Watcher, result: CheckResult, now: number): Promise<void> {
+async function applyResult(watcher: Watcher, checked: CheckResult, now: number): Promise<void> {
   const intervalMs = watcher.intervalSec * 1000;
-  const { availability, status } = result;
+  const { status } = checked;
   if (status !== null && status >= 400) {
     await updateRuntime(watcher.id, (current) => ({
       ...current,
@@ -357,8 +432,11 @@ async function applyResult(watcher: Watcher, result: CheckResult, now: number): 
     return;
   }
   const previous = await getRuntime(watcher.id);
+  const { result, reported } = await judgeItems(watcher.spec, checked, previous.seenIds);
+  const { availability } = result;
   await updateRuntime(watcher.id, (current) => ({
     ...current,
+    seenIds: reported,
     errors: 0,
     lastError: null,
     lastState: availability.state,
@@ -458,7 +536,14 @@ async function waitPassively(watcher: Watcher, tabId: number): Promise<CheckResu
 // Alerts
 // ---------------------------------------------------------------------------------------------
 
-function buildAlert(kind: AlertKind, watcher: Watcher | null, detail: string): Alert {
+/** What an alert is about: a watcher, or the fast refresh of a tab. */
+export interface AlertTarget {
+  id: string;
+  title: string;
+  url: string;
+}
+
+function buildAlert(kind: AlertKind, watcher: AlertTarget | null, detail: string): Alert {
   const name = watcher?.title || watcher?.url || "";
   const content: Record<AlertKind, [string, string]> = {
     available: [t("alertAvailableTitle"), t("alertAvailableMessage", [name, detail])],
@@ -496,7 +581,12 @@ async function showDesktop(alert: Alert, sound: boolean): Promise<void> {
   }
 }
 
-async function sendAlert(kind: AlertKind, watcher: Watcher | null, detail: string) {
+export async function sendAlert(
+  kind: AlertKind,
+  watcher: AlertTarget | null,
+  detail: string,
+  record = true,
+) {
   // Alerts are written in the language picked in the settings, not only the browser's.
   await setLanguage((await settings.getValue()).language).catch((error: unknown) =>
     log.warn("language not loaded", error),
@@ -509,7 +599,7 @@ async function sendAlert(kind: AlertKind, watcher: Watcher | null, detail: strin
       showDesktop,
     },
   );
-  if (watcher) {
+  if (watcher && record) {
     await updateRuntime(watcher.id, (current) => ({ ...current, deliveries }));
   }
   for (const delivery of deliveries.filter((item) => !item.ok)) {
@@ -569,7 +659,8 @@ export async function createWatcher(tabId: number, url: string, title: string): 
       strategy: "auto",
       mode: "auto",
       intervalSec: DEFAULT_INTERVAL_SEC,
-      rule: null,
+      spec: { source: "site" },
+      editorMode: "easy",
       status: "running",
       createdAt: Date.now(),
     };
@@ -590,7 +681,8 @@ export function applyPatch(watcher: Watcher, patch: WatcherPatch): Watcher {
     ...(patch.strategy === undefined ? {} : { strategy: patch.strategy }),
     ...(patch.mode === undefined ? {} : { mode: patch.mode }),
     ...(patch.intervalSec === undefined ? {} : { intervalSec: patch.intervalSec }),
-    ...(patch.rule === undefined ? {} : { rule: patch.rule }),
+    ...(patch.spec === undefined ? {} : { spec: patch.spec }),
+    ...(patch.editorMode === undefined ? {} : { editorMode: patch.editorMode }),
   };
 }
 
@@ -602,10 +694,83 @@ export async function editWatcher(id: string, patch: WatcherPatch): Promise<bool
       ...current,
       fetchUnusable: false,
       intervalsMs: [],
+      // Another condition: elements seen so far say nothing about it.
+      seenIds: patch.spec === undefined ? current.seenIds : [],
       nextCheckAt: Date.now(),
     }));
   }
   return next !== null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Expert editor: requests of the watched tab, preview, trial check
+// ---------------------------------------------------------------------------------------------
+
+async function watcherTab(id: string): Promise<{ watcher: Watcher; tabId: number }> {
+  const watcher = await getWatcher(id);
+  const tab = watcher?.tabId == null ? null : await getTab(watcher.tabId);
+  if (!watcher || tab?.id === undefined) {
+    throw new Error("tabClosed");
+  }
+  await ensureInjected(tab.id);
+  return { watcher, tabId: tab.id };
+}
+
+const originOf = (url: string) => new URL(url).origin;
+
+/** Merges newly seen request URLs into the stored candidates of their site (newest first). */
+export function mergeCandidates(
+  stored: readonly RequestCandidate[],
+  urls: readonly string[],
+  now: number,
+): RequestCandidate[] {
+  const known = new Map(stored.map((candidate) => [candidate.url, candidate]));
+  const fresh = urls.map((url) => ({ url, json: known.get(url)?.json ?? null, seenAt: now }));
+  const rest = stored.filter((candidate) => !urls.includes(candidate.url));
+  return [...fresh, ...rest].slice(0, MAX_CANDIDATES_PER_ORIGIN);
+}
+
+/** Lists the data requests the watched page made and remembers them for its site. */
+export async function discoverRequests(id: string): Promise<RequestCandidate[]> {
+  const { watcher, tabId } = await watcherTab(id);
+  const urls = await messaging.sendMessage("listRequests", undefined, tabId);
+  const origin = originOf(watcher.url);
+  return serial(async () => {
+    const all = await requestCandidates.getValue();
+    const merged = mergeCandidates(all[origin] ?? [], urls, Date.now());
+    await requestCandidates.setValue({ ...all, [origin]: merged });
+    return merged;
+  });
+}
+
+/** Replays a request once from the watched tab; remembers whether it answered JSON. */
+export async function previewRequest(id: string, url: string, rolling: RollingParam[]) {
+  const { watcher, tabId } = await watcherTab(id);
+  if (originOf(url) !== originOf(watcher.url)) {
+    throw new Error("crossOrigin");
+  }
+  const preview = await messaging.sendMessage("preview", { url, rolling }, tabId);
+  const json = /json/i.test(preview.contentType) || /^\s*[[{]/.test(preview.body);
+  await serial(async () => {
+    const all = await requestCandidates.getValue();
+    const origin = originOf(url);
+    const merged = mergeCandidates(all[origin] ?? [], [url], Date.now()).map((candidate) =>
+      candidate.url === url ? { ...candidate, json } : candidate,
+    );
+    await requestCandidates.setValue({ ...all, [origin]: merged });
+  });
+  return preview;
+}
+
+/** One check with a draft spec: nothing is stored, every element counts as new. */
+export async function testSpec(id: string, spec: WatchSpec): Promise<CheckResult> {
+  const { watcher, tabId } = await watcherTab(id);
+  const draft = { ...watcher, spec };
+  const fetched = await check(draft, tabId, "fetch", 0, spec);
+  const unreadable =
+    spec.source !== "request" && !fetched.blocked && fetched.availability.state === "unknown";
+  const result = unreadable ? await check(draft, tabId, "dom", 0, spec) : fetched;
+  return (await judgeItems(spec, result, [])).result;
 }
 
 export async function pause(id: string): Promise<boolean> {

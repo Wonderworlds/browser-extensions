@@ -22,8 +22,8 @@ import { useTheme } from "@/lib/use-theme";
 import { ChannelsForm } from "./ChannelsForm";
 import { WatcherForm } from "./WatcherForm";
 
-const settingsKey = ({ id, title, strategy, mode, intervalSec, rule }: Watcher) =>
-  JSON.stringify([id, title, strategy, mode, intervalSec, rule]);
+const settingsKey = ({ id, title, strategy, mode, intervalSec, spec, editorMode }: Watcher) =>
+  JSON.stringify([id, title, strategy, mode, intervalSec, spec, editorMode]);
 
 export function App() {
   useTheme();

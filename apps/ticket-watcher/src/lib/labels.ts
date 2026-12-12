@@ -4,11 +4,16 @@ import type {
   ChannelId,
   CheckMode,
   ConcreteStrategyId,
+  FastStatus,
+  ItemConditionKind,
+  PageConditionKind,
+  REASON_KINDS,
   ReasonCode,
-  RuleKind,
+  Sensitivity,
   StrategyId,
   TabMode,
   WatcherStatus,
+  WatchSource,
 } from "./model";
 
 /** Localized labels of the model's codes, in one place so every switch stays exhaustive. */
@@ -65,20 +70,46 @@ export function modeLabel(mode: CheckMode): string {
   }
 }
 
-export function ruleKindLabel(kind: RuleKind | "none"): string {
+export function conditionLabel(kind: PageConditionKind | "site"): string {
   switch (kind) {
-    case "none":
-      return t("rule_none");
+    case "site":
+      return t("cond_site");
+    case "text-appears":
+      return t("cond_textAppears");
+    case "text-disappears":
+      return t("cond_textDisappears");
+    case "count-at-least":
+      return t("cond_countAtLeast");
     case "selector-present":
-      return t("rule_selectorPresent");
+      return t("cond_selectorPresent");
     case "selector-absent":
-      return t("rule_selectorAbsent");
+      return t("cond_selectorAbsent");
     case "selector-enabled":
-      return t("rule_selectorEnabled");
-    case "text-present":
-      return t("rule_textPresent");
-    case "text-absent":
-      return t("rule_textAbsent");
+      return t("cond_selectorEnabled");
+  }
+}
+
+export function sourceLabel(source: WatchSource): string {
+  switch (source) {
+    case "site":
+      return t("source_site");
+    case "page":
+      return t("source_page");
+    case "request":
+      return t("source_request");
+  }
+}
+
+export function itemConditionLabel(kind: ItemConditionKind): string {
+  switch (kind) {
+    case "new-items":
+      return t("item_newItems");
+    case "non-empty":
+      return t("item_nonEmpty");
+    case "count-at-least":
+      return t("item_countAtLeast");
+    case "field-equals":
+      return t("item_fieldEquals");
   }
 }
 
@@ -134,6 +165,26 @@ export function reasonLabel(reason: ReasonCode, detail: string): string {
       return t("reason_invalidSelector", [detail]);
     case "invalidPattern":
       return t("reason_invalidPattern", [detail]);
+    case "countReached":
+      return t("reason_countReached", [detail]);
+    case "countBelow":
+      return t("reason_countBelow", [detail]);
+    case "itemsFound":
+      return t("reason_itemsFound", [detail]);
+    case "noItems":
+      return t("reason_noItems");
+    case "newItems":
+      return t("reason_newItems", [detail]);
+    case "noNewItems":
+      return t("reason_noNewItems", [detail]);
+    case "fieldMatched":
+      return t("reason_fieldMatched", [detail]);
+    case "fieldNotMatched":
+      return t("reason_fieldNotMatched");
+    case "notJson":
+      return t("reason_notJson");
+    case "listMissing":
+      return t("reason_listMissing", [detail]);
   }
 }
 
@@ -144,7 +195,54 @@ export function errorLabel(error: string): string {
       return t("error_tabClosed");
     case "navigated":
       return t("error_navigated");
+    case "crossOrigin":
+      return t("error_crossOrigin");
+    case "invalidZone":
+      return t("error_invalidZone");
     default:
       return error;
+  }
+}
+
+export function fastReasonLabel(kind: (typeof REASON_KINDS)[number], text: string): string {
+  switch (kind) {
+    case "action":
+      return t("fastReason_action", [text]);
+    case "soldOutGone":
+      return t("fastReason_soldOutGone", [text]);
+    case "available":
+      return t("fastReason_available", [text]);
+    case "count":
+      return t("fastReason_count", [text]);
+    case "added":
+      return t("fastReason_added", [text]);
+    case "removed":
+      return t("fastReason_removed", [text]);
+  }
+}
+
+export function fastStatusLabel(status: FastStatus): string {
+  switch (status) {
+    case "calibrating":
+      return t("fastStatus_calibrating");
+    case "running":
+      return t("fastStatus_running");
+    case "changed":
+      return t("fastStatus_changed");
+    case "blocked":
+      return t("fastStatus_blocked");
+    case "stopped":
+      return t("fastStatus_stopped");
+  }
+}
+
+export function sensitivityLabel(sensitivity: Sensitivity): string {
+  switch (sensitivity) {
+    case "low":
+      return t("sensitivity_low");
+    case "medium":
+      return t("sensitivity_medium");
+    case "high":
+      return t("sensitivity_high");
   }
 }
