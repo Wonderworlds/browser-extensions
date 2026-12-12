@@ -1,7 +1,7 @@
 {
   "name": "@apps/ticket-watcher",
   "description": "Watches ticket pages and alerts you instantly when a ticket or slot becomes available.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
