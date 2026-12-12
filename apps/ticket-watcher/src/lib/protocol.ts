@@ -83,6 +83,11 @@ export const messaging = defineMessaging({
       blocked: z.enum(BLOCK_REASONS).nullable(),
     }),
   },
+  /** Starts the element picker in the page; answers once it is shown. */
+  pickElement: {
+    input: z.object({ hint: z.string().max(300), done: z.string().max(300) }),
+    output: z.boolean(),
+  },
   /** Data requests the page made (Performance API), newest first. */
   listRequests: { input: z.undefined(), output: z.array(z.string().max(4000)).max(30) },
   preview: {
@@ -129,6 +134,17 @@ export const messaging = defineMessaging({
     input: fastSettingsSchema.pick({ intervalMs: true, sensitivity: true }),
     output: z.boolean(),
   },
+  /** Popup -> background: open the element picker in a tab (strings in the user's language). */
+  pickZone: {
+    input: z.object({
+      tabId: z.number().int(),
+      hint: z.string().max(300),
+      done: z.string().max(300),
+    }),
+    output: z.boolean(),
+  },
+  /** Content script -> background: the element picked as the fast refresh zone. */
+  zonePicked: { input: z.object({ selector: z.string().min(1).max(300) }), output: z.boolean() },
   fastStop: { input: z.undefined(), output: z.boolean() },
   fastAcknowledge: { input: z.undefined(), output: z.boolean() },
   fastFocus: { input: z.undefined(), output: z.boolean() },

@@ -18,7 +18,9 @@ export type ConcreteStrategyId = Exclude<StrategyId, "auto">;
 export const CHECK_MODES = ["auto", "fetch", "reload"] as const;
 export type CheckMode = (typeof CHECK_MODES)[number];
 
-export const MIN_INTERVAL_SEC = 3;
+export const MIN_INTERVAL_SEC = 1;
+/** Range of the interval slider (longer intervals stay possible in the number field). */
+export const SLIDER_MAX_INTERVAL_SEC = 30;
 export const MAX_INTERVAL_SEC = 600;
 /** Below this interval the UI warns that the site is more likely to block the checks. */
 export const RISKY_INTERVAL_SEC = 5;
@@ -215,7 +217,7 @@ export const MAX_CANDIDATES_PER_ORIGIN = 30;
 
 export const FAST_MIN_MS = 500;
 export const FAST_MAX_MS = 5_000;
-export const FAST_STEP_MS = 500;
+export const FAST_STEP_MS = 100;
 /** Below this delay the popup warns that the site is likely to block the reloads. */
 export const FAST_RISKY_MS = 2_000;
 export const FAST_ID = "fast";

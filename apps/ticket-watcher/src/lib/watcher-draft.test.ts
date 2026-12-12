@@ -78,7 +78,7 @@ test("a request draft round-trips through the spec", () => {
 });
 
 test.each([
-  { interval: "2" },
+  { interval: "0" },
   { interval: "abc" },
   { source: "page" as const },
   { source: "request" as const },

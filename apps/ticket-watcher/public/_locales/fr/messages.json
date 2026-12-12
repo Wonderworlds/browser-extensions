@@ -830,6 +830,15 @@
   "fastZoneHelp": {
     "message": "Comparer seulement cette partie de la page. Vide : toute la page."
   },
+  "pickerButton": {
+    "message": "Choisir un élément dans la page"
+  },
+  "pickerHint": {
+    "message": "Cliquez sur la partie de la page à surveiller · ↑ parent · ↓ retour · Entrée pour choisir · Échap pour annuler"
+  },
+  "pickerDone": {
+    "message": "Zone enregistrée, rouvrez l'extension :"
+  },
   "fastStart": {
     "message": "Lancer sur cet onglet"
   },

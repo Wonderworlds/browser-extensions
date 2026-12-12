@@ -5,6 +5,7 @@ import { type CheckEnv, previewRequest, runCheck } from "@/lib/check";
 import { takeSnapshot } from "@/lib/fast/snapshot";
 import { messaging } from "@/lib/protocol";
 import { pickRequestCandidates } from "@/lib/requests";
+import { startPicker } from "./picker";
 
 const log = createLogger("watcher");
 const INSTALLED = Symbol.for("ticket-watcher.installed");
@@ -54,6 +55,14 @@ export default defineContentScript({
         snapshot: takeSnapshot(document, zone),
         blocked: detectBlocked(document, null, location.href),
       };
+    });
+    messaging.onMessage("pickElement", (texts) => {
+      startPicker(ctx, texts, (selector) => {
+        messaging.sendMessage("zonePicked", { selector }).catch((error: unknown) => {
+          log.warn("picked zone not saved", error);
+        });
+      });
+      return true;
     });
     messaging.onMessage("preview", ({ url, rolling }) => previewRequest(url, rolling, env));
     messaging.onMessage("highlight", ({ selector }) => {

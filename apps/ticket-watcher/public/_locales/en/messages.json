@@ -830,6 +830,15 @@
   "fastZoneHelp": {
     "message": "Compare only this part of the page. Empty: the whole page."
   },
+  "pickerButton": {
+    "message": "Pick an element in the page"
+  },
+  "pickerHint": {
+    "message": "Click the part of the page to watch · ↑ parent · ↓ back · Enter to pick · Esc to cancel"
+  },
+  "pickerDone": {
+    "message": "Zone saved, open the extension again:"
+  },
   "fastStart": {
     "message": "Start on this tab"
   },

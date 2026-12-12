@@ -12,6 +12,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { formatDuration, formatRatio } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import {
@@ -23,10 +24,18 @@ import {
   strategyLabel,
   tabModeLabel,
 } from "@/lib/labels";
-import type { Runtime, Watcher, WatcherStatus } from "@/lib/model";
+import {
+  MIN_INTERVAL_SEC,
+  RISKY_INTERVAL_SEC,
+  type Runtime,
+  SLIDER_MAX_INTERVAL_SEC,
+  type Watcher,
+  type WatcherStatus,
+} from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { resolveStrategy } from "@/lib/strategies/registry";
 import { measurePace, shouldSuggestDedicatedWindow } from "@/lib/throttle";
+import { IntervalSlider } from "./IntervalSlider";
 
 interface WatcherCardProps {
   watcher: Watcher;
@@ -183,6 +192,34 @@ function PacePanel({ watcher, state, now, duration, locale }: PanelProps & { loc
   );
 }
 
+/** Check frequency of a watcher, saved when the slider is released. */
+function IntervalControl({ watcher, locale }: { watcher: Watcher; locale: string }) {
+  const [value, setValue] = useState(watcher.intervalSec);
+  return (
+    <div className="grid gap-1">
+      <IntervalSlider
+        label={t("field_interval")}
+        value={value}
+        min={MIN_INTERVAL_SEC}
+        max={SLIDER_MAX_INTERVAL_SEC}
+        step={1}
+        format={(seconds) => formatDuration(seconds * 1000, locale)}
+        onChange={setValue}
+        onCommit={(intervalSec) => {
+          if (intervalSec !== watcher.intervalSec) {
+            void messaging.sendMessage("updateWatcher", { id: watcher.id, patch: { intervalSec } });
+          }
+        }}
+      />
+      {value < RISKY_INTERVAL_SEC && (
+        <p className="rounded-md bg-warning-muted px-2 py-1 text-warning text-xs">
+          {t("intervalRisky", [String(RISKY_INTERVAL_SEC)])}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function CardActions({ watcher }: { watcher: Watcher }) {
   const { id, status } = watcher;
   return (
@@ -271,6 +308,9 @@ export function WatcherCard({ watcher, state, now, locale }: WatcherCardProps) {
       {status === "available" && <AvailablePanel {...panel} />}
       {status === "blocked" && <BlockedPanel {...panel} />}
       {status === "running" && <PacePanel {...panel} locale={locale} />}
+      {status !== "available" && (
+        <IntervalControl key={watcher.intervalSec} watcher={watcher} locale={locale} />
+      )}
       {state.lastError && status !== "available" && (
         <p className="text-destructive text-xs">{t("lastError", [errorLabel(state.lastError)])}</p>
       )}

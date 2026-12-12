@@ -6,6 +6,7 @@ import {
   createWatcher,
   discoverRequests,
   editWatcher,
+  ensureInjected,
   focus,
   moveToWindow,
   onTabRemoved,
@@ -35,7 +36,7 @@ import {
 } from "@/lib/fast/engine";
 import { FAST_ID } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
-import { watchers } from "@/lib/storage";
+import { fastSettings, watchers } from "@/lib/storage";
 
 const log = createLogger("background");
 
@@ -52,6 +53,15 @@ export default defineBackground(() => {
     startFast({ tabId, url, title }, settings),
   );
   messaging.onMessage("fastUpdate", (settings) => updateFast(settings));
+  messaging.onMessage("pickZone", async ({ tabId, hint, done }) => {
+    await ensureInjected(tabId);
+    await browser.tabs.update(tabId, { active: true });
+    return messaging.sendMessage("pickElement", { hint, done }, tabId);
+  });
+  messaging.onMessage("zonePicked", async ({ selector }) => {
+    await fastSettings.setValue({ ...(await fastSettings.getValue()), zone: selector });
+    return true;
+  });
   messaging.onMessage("fastStop", () => stopFast());
   messaging.onMessage("fastAcknowledge", () => acknowledgeFast());
   messaging.onMessage("fastFocus", () => focusFast());

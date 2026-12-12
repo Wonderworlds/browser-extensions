@@ -10,10 +10,18 @@ import {
   SelectValue,
 } from "@repo/ui/components/select";
 import { cn } from "@repo/ui/lib/utils";
-import { ExternalLinkIcon, PlayIcon, SquareIcon, TriangleAlertIcon, ZapIcon } from "lucide-react";
-import { useId, useState } from "react";
+import {
+  CrosshairIcon,
+  ExternalLinkIcon,
+  PlayIcon,
+  SquareIcon,
+  TriangleAlertIcon,
+  ZapIcon,
+} from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { type Browser, browser } from "wxt/browser";
+import { IntervalSlider } from "@/components/IntervalSlider";
 import { CALIBRATION_RELOADS } from "@/lib/fast/noise";
 import { formatDuration } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -122,19 +130,47 @@ export function FastRefreshPanel({
   const [state] = useStorageItem(fastRefresh);
   const [settings, setSettings] = useStorageItem(fastSettings);
   const [zone, setZone] = useState(settings.zone ?? "");
+  // The zone may also come from the element picker, while the popup was closed.
+  useEffect(() => setZone(settings.zone ?? ""), [settings.zone]);
   const running = isActive(state);
   const pattern = tab?.url ? originPattern(tab.url) : null;
   const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
-  const change = (patch: Partial<typeof settings>) => {
+  const change = (patch: Partial<typeof settings>, live = true) => {
     const next = { ...settings, ...patch };
     void setSettings(next);
-    if (running) {
+    if (running && live) {
       void messaging.sendMessage("fastUpdate", {
         intervalMs: next.intervalMs,
         sensitivity: next.sensitivity,
       });
     }
+  };
+
+  const saveZone = () => void setSettings({ ...settings, zone: zone.trim() || null });
+
+  const pick = () => {
+    const tabId = tab?.id;
+    if (tabId === undefined || !pattern) {
+      return;
+    }
+    // Must be the first call of the click handler: Chrome requires the user gesture.
+    void browser.permissions.request({ origins: [pattern] }).then(async (granted) => {
+      if (!granted) {
+        toast.error(t("permissionDenied"));
+        return;
+      }
+      try {
+        await messaging.sendMessage("pickZone", {
+          tabId,
+          hint: t("pickerHint"),
+          done: t("pickerDone"),
+        });
+        window.close(); // Let the user click in the page; the popup shows the zone next time.
+      } catch (error) {
+        toast.error(errorLabel(error instanceof Error ? error.message : String(error)));
+      }
+    });
   };
 
   const start = () => {
@@ -160,26 +196,16 @@ export function FastRefreshPanel({
       <p className="text-muted-foreground text-xs">{t("fastHelp")}</p>
 
       <div className="grid gap-1.5">
-        <div className="flex items-center justify-between">
-          <Label htmlFor={`${ids}-interval`}>{t("fastInterval")}</Label>
-          <span className="font-medium text-sm tabular-nums">
-            {t("fastSeconds", [seconds.format(settings.intervalMs / 1000)])}
-          </span>
-        </div>
-        <input
-          id={`${ids}-interval`}
-          type="range"
+        <IntervalSlider
+          label={t("fastInterval")}
+          value={settings.intervalMs}
           min={FAST_MIN_MS}
           max={FAST_MAX_MS}
           step={FAST_STEP_MS}
-          value={settings.intervalMs}
-          className="w-full accent-primary"
-          onChange={(event) => change({ intervalMs: Number(event.target.value) })}
+          format={(ms) => t("fastSeconds", [seconds.format(ms / 1000)])}
+          onChange={(intervalMs) => change({ intervalMs }, false)}
+          onCommit={(intervalMs) => change({ intervalMs })}
         />
-        <div className="flex justify-between text-muted-foreground text-xs">
-          <span>{t("fastSeconds", [seconds.format(FAST_MIN_MS / 1000)])}</span>
-          <span>{t("fastSeconds", [seconds.format(FAST_MAX_MS / 1000)])}</span>
-        </div>
         {settings.intervalMs < FAST_RISKY_MS && (
           <p className="flex items-start gap-1.5 rounded-md bg-warning-muted px-2 py-1.5 text-warning text-xs">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -209,15 +235,29 @@ export function FastRefreshPanel({
 
       <div className="grid gap-1.5">
         <Label htmlFor={`${ids}-zone`}>{t("fastZone")}</Label>
-        <Input
-          id={`${ids}-zone`}
-          value={zone}
-          maxLength={300}
-          disabled={running}
-          placeholder="#offers"
-          className="font-mono text-xs"
-          onChange={(event) => setZone(event.target.value)}
-        />
+        <div className="flex gap-2">
+          <Input
+            id={`${ids}-zone`}
+            value={zone}
+            maxLength={300}
+            disabled={running}
+            placeholder="#offers"
+            className="min-w-0 flex-1 font-mono text-xs"
+            onChange={(event) => setZone(event.target.value)}
+            onBlur={saveZone}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            disabled={running || !pattern}
+            aria-label={t("pickerButton")}
+            title={t("pickerButton")}
+            onClick={pick}
+          >
+            <CrosshairIcon />
+          </Button>
+        </div>
         <p className="text-muted-foreground text-xs">{t("fastZoneHelp")}</p>
       </div>
 

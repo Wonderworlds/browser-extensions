@@ -11,17 +11,22 @@ import {
 import { Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { IntervalSlider } from "@/components/IntervalSlider";
+import { formatDuration } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { modeLabel, statusLabel, strategyLabel } from "@/lib/labels";
 import {
   CHECK_MODES,
   type CheckMode,
+  MIN_INTERVAL_SEC,
   RISKY_INTERVAL_SEC,
+  SLIDER_MAX_INTERVAL_SEC,
   STRATEGY_IDS,
   type StrategyId,
   type Watcher,
 } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
+import { locale } from "@/lib/ui";
 import { draftToPatch, toDraft, type WatcherDraft } from "@/lib/watcher-draft";
 import { WatchForEditor } from "./watch-for/WatchForEditor";
 
@@ -111,15 +116,14 @@ export function WatcherForm({ watcher }: { watcher: Watcher }) {
       </div>
 
       <div className="grid content-start gap-1.5">
-        <Label htmlFor={`${ids}-interval`}>{t("field_interval")}</Label>
-        <Input
-          id={`${ids}-interval`}
-          type="number"
-          inputMode="numeric"
-          min={3}
-          max={600}
-          value={draft.interval}
-          onChange={(event) => set("interval", event.target.value)}
+        <IntervalSlider
+          label={t("field_interval")}
+          value={interval}
+          min={MIN_INTERVAL_SEC}
+          max={SLIDER_MAX_INTERVAL_SEC}
+          step={1}
+          format={(value) => formatDuration(value * 1000, locale())}
+          onChange={(value) => set("interval", String(value))}
         />
         {interval > 0 && interval < RISKY_INTERVAL_SEC && (
           <p className="rounded-md bg-warning-muted px-2 py-1.5 text-warning text-xs">

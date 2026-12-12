@@ -66,11 +66,12 @@ responses over 2 MB are ignored.
 
 ### Fast refresh (popup → second tab)
 
-Reloads the **active tab** every 0.5–5 s (the delay counts from the end of each page load) and
+Reloads the **active tab** every 0.5–5 s, in 0.1 s steps (the delay counts from the end of each page load) and
 alerts when the page changed in a _relevant_ way, then stops so a reload never loses the
 purchase. One tab at a time; state in `session` storage only. Relevance (`lib/fast/`):
 
-1. **Snapshot**: the page (or an optional CSS zone) as text blocks; clock times, "3 min ago"
+1. **Snapshot**: the page (or an optional zone: a CSS selector, typed or picked in the page
+   with the crosshair button, like the browser inspector) as text blocks; clock times, "3 min ago"
    and long ids are normalized away; numbers and plurals do not change a block's _shape_.
 2. **Calibration**: the first 3 reloads never alert; blocks that came and went, and positions
    whose text changed (ads, carousels, viewer counts), are noise from then on.
