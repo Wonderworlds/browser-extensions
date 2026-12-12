@@ -1,0 +1,20 @@
+{
+  "extName": { "message": "Extension Template", "description": "Extension name" },
+  "extDescription": { "message": "Starter template for the browser-extensions monorepo." },
+  "popupTitle": { "message": "Template" },
+  "enabledLabel": { "message": "Enabled on pages" },
+  "clickCount": { "message": "Widget clicks" },
+  "reset": { "message": "Reset" },
+  "openOptions": { "message": "Settings" },
+  "optionsTitle": { "message": "Settings" },
+  "optionsDescription": { "message": "Preferences are synced across your browsers." },
+  "greetingLabel": { "message": "Widget greeting" },
+  "greetingHelp": { "message": "Text shown by the widget injected in pages." },
+  "themeLabel": { "message": "Theme" },
+  "themeSystem": { "message": "System" },
+  "themeLight": { "message": "Light" },
+  "themeDark": { "message": "Dark" },
+  "save": { "message": "Save" },
+  "saved": { "message": "Settings saved" },
+  "widgetButton": { "message": "Click me" }
+}

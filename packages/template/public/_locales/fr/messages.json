@@ -1,0 +1,20 @@
+{
+  "extName": { "message": "Template d'extension", "description": "Nom de l'extension" },
+  "extDescription": { "message": "Template de départ du monorepo browser-extensions." },
+  "popupTitle": { "message": "Template" },
+  "enabledLabel": { "message": "Actif sur les pages" },
+  "clickCount": { "message": "Clics sur le widget" },
+  "reset": { "message": "Réinitialiser" },
+  "openOptions": { "message": "Paramètres" },
+  "optionsTitle": { "message": "Paramètres" },
+  "optionsDescription": { "message": "Les préférences sont synchronisées entre vos navigateurs." },
+  "greetingLabel": { "message": "Message du widget" },
+  "greetingHelp": { "message": "Texte affiché par le widget injecté dans les pages." },
+  "themeLabel": { "message": "Thème" },
+  "themeSystem": { "message": "Système" },
+  "themeLight": { "message": "Clair" },
+  "themeDark": { "message": "Sombre" },
+  "save": { "message": "Enregistrer" },
+  "saved": { "message": "Paramètres enregistrés" },
+  "widgetButton": { "message": "Cliquez-moi" }
+}

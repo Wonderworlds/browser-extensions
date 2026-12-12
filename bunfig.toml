@@ -1,0 +1,7 @@
+[install]
+exact = true
+saveTextLockfile = true
+
+[test]
+preload = ["./scripts/test-setup.ts"]
+coverageSkipTestFiles = true
