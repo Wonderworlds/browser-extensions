@@ -1,4 +1,3 @@
-import "@/components/test-i18n";
 import { describe, expect, test } from "bun:test";
 import { applyCommand } from "@/lib/commands";
 import { EMPTY_LIBRARY, type Library, type ScannedWork, type Work } from "@/lib/model";

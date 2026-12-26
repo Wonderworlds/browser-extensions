@@ -11,9 +11,8 @@ import { Label } from "@repo/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 import { TriangleAlertIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { browser } from "wxt/browser";
 import { type Backup, type ImportSummary, summarizeImport } from "@/lib/backup";
-import { plural, t } from "@/lib/i18n";
+import { getLanguage, plural, t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { settings } from "@/lib/storage";
@@ -52,7 +51,7 @@ export function ImportDialog({
   const [busy, setBusy] = useState(false);
   const summary = useMemo(() => summarizeImport(library, backup.library), [library, backup]);
   const current = Object.keys(library.works).length;
-  const exportedAt = new Date(backup.exportedAt).toLocaleString(browser.i18n.getUILanguage(), {
+  const exportedAt = new Date(backup.exportedAt).toLocaleString(getLanguage(), {
     dateStyle: "long",
     timeStyle: "short",
   });

@@ -1,12 +1,11 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { t } from "@/lib/i18n";
 import type { Library, PageAnalysis } from "@/lib/model";
 import { isLaterChapter } from "@/lib/page/address";
 import { type PageReading, pageUrl } from "@/lib/page/analyse";
 import { scanLists } from "@/lib/page/scan";
 import { messaging, type PageView } from "@/lib/protocol";
-import { libraryItem } from "@/lib/storage";
+import { libraryItem, settings } from "@/lib/storage";
 import { readElsewhere } from "./elsewhere";
 import { createFollower } from "./follower";
 import { createFrames } from "./frames";
@@ -14,6 +13,7 @@ import { watchNext } from "./next-watch";
 import { createPick } from "./pick";
 import { createReader } from "./reader";
 import { createRestorer } from "./restore";
+import { FRAME_TITLES } from "./texts";
 
 const log = createLogger("page");
 const INSTALLED = Symbol.for("reading-tracker.installed");
@@ -75,10 +75,11 @@ export default defineContentScript({
       unwatch = null;
     };
 
-    const frames = createFrames(ctx, {
-      panel: t("pageFramePanel"),
-      toast: t("pageFrameToast"),
-    });
+    const titles = { ...FRAME_TITLES.fr };
+    void quietly(
+      settings.getValue().then(({ language }) => Object.assign(titles, FRAME_TITLES[language])),
+    );
+    const frames = createFrames(ctx, titles);
     const selectors = async () =>
       (await quietly(libraryItem.getValue().then(siteOf)))?.selectors ?? {};
     const reader = createReader(ctx, {

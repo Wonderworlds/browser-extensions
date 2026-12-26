@@ -1,6 +1,7 @@
-import { t } from "../i18n";
+import { setLanguage, t } from "../i18n";
 import type { ScannedList, Selectors } from "../model";
 import { messaging } from "../protocol";
+import { settings } from "../storage";
 import type { Picked, PickTarget } from "../tab-state";
 import { transact } from "./store";
 import { ensureContent, toContent } from "./view";
@@ -21,6 +22,7 @@ export async function startPick(tabId: number, target: PickTarget): Promise<bool
   if (!(await ensureContent(tabId, state))) {
     return false;
   }
+  setLanguage((await settings.getValue()).language);
   const message = { target, hint: HINTS[target](), done: t("bgPickDone") };
   // Before the message: the user may be faster than the answer.
   await patch(tabId, { picking: target, picked: null });

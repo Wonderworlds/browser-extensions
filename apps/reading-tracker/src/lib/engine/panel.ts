@@ -1,5 +1,5 @@
 import { type Browser, browser } from "wxt/browser";
-import { t } from "../i18n";
+import { setLanguage, t } from "../i18n";
 import { settings, tabStates } from "../storage";
 import type { TabState } from "../tab-state";
 import { askSite } from "./follow-site";
@@ -119,7 +119,10 @@ export async function dockPanel(tabId: number, docked: boolean): Promise<void> {
 
 const MENU_ID = "follow-site";
 
+/** Also when the language changes. */
 export async function createMenu(): Promise<void> {
+  setLanguage((await settings.getValue()).language);
+  await browser.action.setTitle({ title: t("actionTitle") });
   await browser.contextMenus.removeAll();
   browser.contextMenus.create({
     id: MENU_ID,

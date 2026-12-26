@@ -1,4 +1,3 @@
-import "@/components/test-i18n";
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { EMPTY_LIBRARY, type Library, type PageAnalysis, type Work } from "../model";
 import { libraryItem, settings, tabStates } from "../storage";
@@ -246,7 +245,7 @@ describe("following a work", () => {
   });
 
   test("closing the offer means not now, in this tab", async () => {
-    await settings.setValue({ theme: "system", docked: false, offer: "open" });
+    await settings.setValue({ theme: "system", language: "fr", docked: false, offer: "open" });
     await setLibrary();
     const { tabId } = await openTab();
     expect((await world.state(tabId)).toast).toEqual({ kind: "newWork" });

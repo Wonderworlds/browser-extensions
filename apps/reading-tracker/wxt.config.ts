@@ -31,6 +31,8 @@ export default defineExtensionConfig({
   // Test builds never replace the ones to install.
   ...(process.env["OUT_DIR"] ? { outDir: process.env["OUT_DIR"] } : {}),
   manifest: ({ browser }) => ({
+    // Texts of the manifest, for browsers neither in French nor in English.
+    default_locale: "fr",
     permissions: [
       "storage",
       "activeTab",

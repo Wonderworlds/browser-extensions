@@ -62,7 +62,6 @@ export async function launchFirefox(archive: string): Promise<Driver> {
             args: ["-headless", "-width", "1280", "-height", "900"],
             prefs: {
               "extensions.webextOptionalPermissionPrompts": false,
-              "intl.locale.requested": "fr",
               "devtools.console.stdout.content": false,
             },
           },

@@ -1,4 +1,4 @@
-import { browser } from "wxt/browser";
+import { getLanguage } from "@/lib/i18n";
 
 const STEPS = [
   ["year", 31_536_000_000],
@@ -8,9 +8,9 @@ const STEPS = [
   ["minute", 60_000],
 ] as const;
 
-/** "2 hr. ago", "yesterday", in the browser's language. */
+/** "2 hr. ago", "yesterday", in the language of the settings. */
 export function timeAgo(at: number, now: number): string {
-  const format = new Intl.RelativeTimeFormat(browser.i18n.getUILanguage() || "en", {
+  const format = new Intl.RelativeTimeFormat(getLanguage(), {
     numeric: "auto",
     style: "short",
   });

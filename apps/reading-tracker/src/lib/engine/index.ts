@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { getLanguage, setLanguage } from "../i18n";
 import type { Library, Site } from "../model";
 import { settings } from "../storage";
 import { registerHandlers } from "./handlers";
@@ -83,6 +84,7 @@ export function startBackground(): void {
 
   browser.runtime.onInstalled.addListener(() => launch(onInstalled()));
   browser.runtime.onStartup.addListener(() => {
+    launch(createMenu()); // Its texts, and the title of the icon, are not kept by every browser.
     launch(transact((transaction) => transaction.tabs())); // Clears the states of the last session.
     launch(syncSites());
   });
@@ -104,6 +106,16 @@ export function startBackground(): void {
     }
   });
 
-  settings.watch(({ docked }) => launch(syncIconBehavior(docked)));
-  launch(settings.getValue().then(({ docked }) => syncIconBehavior(docked)));
+  settings.watch(({ docked, language }) => {
+    launch(syncIconBehavior(docked));
+    if (language !== getLanguage()) {
+      launch(createMenu());
+    }
+  });
+  launch(
+    settings.getValue().then(({ docked, language }) => {
+      setLanguage(language);
+      return syncIconBehavior(docked);
+    }),
+  );
 }

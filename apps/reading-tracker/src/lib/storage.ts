@@ -4,8 +4,13 @@ import { z } from "@/lib/zod";
 import { EMPTY_LIBRARY, librarySchema } from "./model";
 import { tabStatesSchema } from "./tab-state";
 
+export const LANGUAGES = ["fr", "en"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 export const settingsSchema = z.object({
   theme: z.enum(THEME_PREFERENCES),
+  /** Default value: settings and files saved before the choice existed. */
+  language: z.enum(LANGUAGES).default("fr"),
   /** When to offer to follow an unknown work: after a few pages, at once, or never. */
   offer: z.enum(["pages", "open", "never"]),
   /** The panel takes its own place next to the page instead of floating above it. */
@@ -16,7 +21,7 @@ export type Settings = z.infer<typeof settingsSchema>;
 /** Written directly by the pages of the extension. */
 export const settings = defineValidatedItem("local:settings", {
   schema: settingsSchema,
-  fallback: { theme: "system", offer: "pages", docked: false },
+  fallback: { theme: "system", language: "fr", offer: "pages", docked: false },
   version: 1,
 });
 

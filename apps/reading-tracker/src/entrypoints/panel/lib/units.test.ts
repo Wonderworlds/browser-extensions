@@ -1,4 +1,3 @@
-import "@/components/test-i18n";
 import { describe, expect, test } from "bun:test";
 import { progressPercent, resumeLabel } from "@/components/work-text";
 import { EMPTY_LIBRARY, type Library, type Work } from "@/lib/model";

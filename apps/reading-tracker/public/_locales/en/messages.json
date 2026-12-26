@@ -1392,6 +1392,15 @@
   "optAppearance": {
     "message": "Appearance"
   },
+  "optLanguage": {
+    "message": "Language"
+  },
+  "optLanguageFr": {
+    "message": "Français"
+  },
+  "optLanguageEn": {
+    "message": "English"
+  },
   "optTheme": {
     "message": "Theme"
   },

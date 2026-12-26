@@ -48,9 +48,16 @@ const THEMES = [
   ["dark", "optThemeDark"],
 ] as const satisfies readonly [Settings["theme"], string][];
 
+/** Each one in its own language, whatever the current one. */
+const LANGUAGE_NAMES = [
+  ["fr", "optLanguageFr"],
+  ["en", "optLanguageEn"],
+] as const satisfies readonly [Settings["language"], string][];
+
 function PreferencesSections() {
   const [current, setSettings, loaded] = useStorageItem(settings);
   const themeId = useId();
+  const languageId = useId();
   const change = (patch: Partial<Settings>) =>
     void attempt(() => setSettings({ ...current, ...patch }));
   const pick = <T extends string>(options: readonly (readonly [T, string])[], value: string) =>
@@ -86,6 +93,29 @@ function PreferencesSections() {
       </Section>
       <Section title={t("optAppearance")}>
         <Box>
+          <Line title={t("optLanguage")} labelFor={languageId}>
+            <Select
+              value={current.language}
+              disabled={!loaded}
+              onValueChange={(value) => {
+                const language = pick(LANGUAGE_NAMES, value);
+                if (language) {
+                  change({ language });
+                }
+              }}
+            >
+              <SelectTrigger id={languageId}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGE_NAMES.map(([value, label]) => (
+                  <SelectItem key={value} value={value} lang={value}>
+                    {t(label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Line>
           <Line title={t("optTheme")} labelFor={themeId}>
             <Select
               value={current.theme}

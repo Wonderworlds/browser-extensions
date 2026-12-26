@@ -24,9 +24,7 @@ const entries: Record<string, Uint8Array> = {};
 for (const file of await readdir(folder, { recursive: true, withFileTypes: true })) {
   if (file.isFile()) {
     const path = join(file.parentPath, file.name);
-    // Firefox takes the language of the system: the journeys read French texts.
-    const source = path.replace("_locales/en/", "_locales/fr/");
-    entries[path.slice(folder.length + 1)] = await Bun.file(source).bytes();
+    entries[path.slice(folder.length + 1)] = await Bun.file(path).bytes();
   }
 }
 await Bun.write(join(ROOT, ".output/e2e/firefox.zip"), await zip(entries));

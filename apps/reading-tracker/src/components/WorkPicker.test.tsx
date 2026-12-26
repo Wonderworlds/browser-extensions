@@ -1,4 +1,3 @@
-import "./test-i18n";
 import { afterEach, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { EMPTY_LIBRARY, type Library, type Work } from "@/lib/model";

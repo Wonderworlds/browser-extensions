@@ -1,4 +1,3 @@
-import "@/components/test-i18n";
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { analysisSchema, type PageAnalysis } from "@/lib/model";

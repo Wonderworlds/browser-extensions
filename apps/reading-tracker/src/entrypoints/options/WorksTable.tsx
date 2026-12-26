@@ -11,10 +11,9 @@ import {
 } from "@repo/ui/components/table";
 import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { memo, useCallback, useMemo, useRef } from "react";
-import { browser } from "wxt/browser";
 import { WorkCover } from "@/components/WorkCover";
 import { openProps } from "@/entrypoints/toast/open-props";
-import { plural, t } from "@/lib/i18n";
+import { getLanguage, plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
 import { countRead, groupOf, resumeTarget } from "@/lib/progress";
 import { openWork } from "./actions";
@@ -298,7 +297,7 @@ function LastRead({ at }: { at: number | null }) {
   if (at === null) {
     return t("optNever");
   }
-  const language = browser.i18n.getUILanguage();
+  const language = getLanguage();
   const date = new Date(at);
   return (
     <time dateTime={date.toISOString()} title={date.toLocaleString(language)}>

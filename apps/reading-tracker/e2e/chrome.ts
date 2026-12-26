@@ -21,7 +21,7 @@ interface CdpMessage {
 }
 
 /** Chrome DevTools Protocol over a pipe: the only way to load an unpacked extension headless. */
-export async function launchChrome(extension: string, language = "fr"): Promise<Driver> {
+export async function launchChrome(extension: string, language = "en"): Promise<Driver> {
   const profile = await mkdtemp(join(tmpdir(), "reading-tracker-"));
   const child = spawn(
     process.env["CHROME"] ?? "google-chrome",

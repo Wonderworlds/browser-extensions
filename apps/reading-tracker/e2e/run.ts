@@ -398,6 +398,32 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       equal("read", [readThrough, extra], [2, []]);
     },
   ],
+  [
+    "French by default in an English browser, English when chosen",
+    async ({ driver, sites, sees, openPanel, shot }) => {
+      equal("browser", (await driver.page<string>("navigator.language")).slice(0, 2), "en");
+      await driver.openOptions("#settings");
+      const shows = (text: string) =>
+        until(`shows ${text}`, () =>
+          driver.page<boolean>(`document.body.innerText.includes(${JSON.stringify(text)})`),
+        );
+      const choose = (language: string) =>
+        driver.page(
+          `(async () => { const { storage } = globalThis.browser ?? chrome; const { settings } = await storage.local.get("settings"); await storage.local.set({ settings: { theme: "system", offer: "pages", docked: false, ...settings, language: "${language}" } }); return true; })()`,
+        );
+      await shows("Sites suivis");
+      await shot("13-language");
+      await choose("en");
+      await shows("Followed sites");
+      equal("page", await driver.page("document.documentElement.lang"), "en");
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      await sees("panel", "See the whole library");
+      await driver.openOptions("#settings");
+      await choose("fr");
+      await shows("Sites suivis");
+    },
+  ],
 ];
 
 async function runBrowser(name: string): Promise<boolean> {

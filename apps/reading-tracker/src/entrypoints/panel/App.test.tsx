@@ -1,4 +1,3 @@
-import "@/components/test-i18n";
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { applyCommand, type Command, commandSchema } from "@/lib/commands";

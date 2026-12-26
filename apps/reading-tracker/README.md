@@ -49,6 +49,12 @@ The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chro
 
 Nothing is asked at the end of a chapter. Opening a chapter further than the next one asks first.
 
+### Languages
+
+French by default, English in the settings. `t()` (`lib/i18n.ts`) reads `public/_locales` itself,
+because `browser.i18n` always follows the browser: only the texts of the manifest (name in the
+list of extensions, shortcuts) still do.
+
 ### Another browser or computer
 
 Settings → _Data_ → **Export**, then **Import** in the other browser. Merging keeps the furthest

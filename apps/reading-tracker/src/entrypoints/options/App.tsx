@@ -1,5 +1,5 @@
 import { cn } from "@repo/ui/lib/utils";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useLibrary } from "@/lib/hooks";
 import { t } from "@/lib/i18n";
 import { useTheme } from "@/lib/use-theme";
@@ -22,6 +22,9 @@ export function App() {
   useTheme();
   const section = useSyncExternalStore(subscribe, readHash);
   const [library, loaded] = useLibrary();
+  useEffect(() => {
+    document.title = t("extName");
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col">

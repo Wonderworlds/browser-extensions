@@ -1,4 +1,3 @@
-import "@/components/test-i18n";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { browser } from "wxt/browser";
