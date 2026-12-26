@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { WorkCover } from "@/components/WorkCover";
 import { plural, t } from "@/lib/i18n";
 import type { Work } from "@/lib/model";
-import { countRead, lastRead } from "@/lib/progress";
+import { countRead, maxRead } from "@/lib/progress";
 import { messaging } from "@/lib/protocol";
 import { closeToast, useToast } from "./context";
 import { otherSource, pageHost, sharedIdName, siteName } from "./facts";
@@ -15,7 +15,7 @@ import { ToastButton, ToastCard, ToastCover, ToastIcon, UndoButton } from "./Toa
 import type { ToastProps } from "./types";
 
 const readText = (work: Work): string =>
-  lastRead(work) > 0 ? t("toastNumberRead", String(lastRead(work))) : t("stateTodo");
+  maxRead(work) > 0 ? t("toastNumberRead", String(maxRead(work))) : t("stateTodo");
 
 async function linkTo(workId: string, sameAs?: number): Promise<undefined> {
   await messaging.sendMessage("work.link", {
@@ -256,7 +256,7 @@ export function Numbering({ toast }: ToastProps<"numbering">) {
   if (!work) {
     return null;
   }
-  const read = String(lastRead(work));
+  const read = String(maxRead(work));
   const other = otherSource(work, state.siteId);
   const host = pageHost(state);
   const total = state.analysis?.total ?? null;

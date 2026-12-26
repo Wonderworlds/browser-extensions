@@ -106,9 +106,13 @@ export const messaging = defineMessaging({
   /** "It is another work": never compares them again, then shows `newWork`. */
   "work.separate": { input: tab, output: done },
 
-  /** `mark`: chapters in between are read. `goto`: opens the first unread one. `peek`: ignore. */
+  /**
+   * The chapter is not the next one. `update`: the reading goes on from here (chapters skipped are
+   * read, chapters already read are read again). `goto`: opens the chapter to resume. `peek`:
+   * nothing is counted.
+   */
   "reading.jump": {
-    input: tab.extend({ choice: z.enum(["mark", "goto", "peek"]) }),
+    input: tab.extend({ choice: z.enum(["update", "goto", "peek"]) }),
     output: done,
   },
   "reading.peek": { input: tab.extend({ peek: z.boolean() }), output: done },

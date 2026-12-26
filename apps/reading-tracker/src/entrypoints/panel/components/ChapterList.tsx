@@ -4,10 +4,9 @@ import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 import { PlayIcon } from "lucide-react";
 import { type FormEvent, useId, useMemo, useState } from "react";
-import { openPosition } from "@/components/work-text";
 import { t } from "@/lib/i18n";
 import type { Work } from "@/lib/model";
-import { isRead, lastRead } from "@/lib/progress";
+import { isRead, maxRead, openPosition, rereadOf } from "@/lib/progress";
 import { type ChapterRange, chapterNumbers, openableChapters, rangeAround } from "../lib/chapters";
 import { usePanel } from "../lib/use-panel";
 import { parseNumber } from "../lib/work-form";
@@ -26,6 +25,13 @@ export function ChapterList({ work }: { work: Work }) {
   const start = Math.max(0, first.start - more.start);
   const end = Math.min(numbers.length, Math.max(first.end, 6) + more.end);
   const position = openPosition(work);
+  const again = rereadOf(work);
+  const readLabel = (n: number) => {
+    if (again && n === again.chapter) {
+      return t("sheetLastRead");
+    }
+    return t(again && n === maxRead(work) ? "sheetMaxRead" : "sheetChapterRead");
+  };
 
   const toggle = (chapter: number, read: boolean) =>
     void actions.run(
@@ -62,15 +68,12 @@ export function ChapterList({ work }: { work: Work }) {
                 onCheckedChange={(checked) => toggle(n, checked === true)}
               />
               <span className="flex-1 text-sm">{t("sheetChapter", [String(n)])}</span>
-              {read ? (
-                <span className="text-success text-xs">{t("sheetChapterRead")}</span>
+              {position?.chapter === n && position.page > 0 ? (
+                <span className="text-muted-foreground text-xs">
+                  {t("sheetChapterPage", [String(position.page)])}
+                </span>
               ) : (
-                position?.chapter === n &&
-                position.page > 0 && (
-                  <span className="text-muted-foreground text-xs">
-                    {t("sheetChapterPage", [String(position.page)])}
-                  </span>
-                )
+                read && <span className="text-success text-xs">{readLabel(n)}</span>
               )}
               {openable.has(n) ? (
                 <OpenButton
@@ -137,7 +140,7 @@ function ReadUpTo({ work }: { work: Work }) {
           id={id}
           inputMode="decimal"
           autoComplete="off"
-          placeholder={String(lastRead(work))}
+          placeholder={String(maxRead(work))}
           className="w-18 text-sm"
           value={text}
           aria-invalid={error !== ""}

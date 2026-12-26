@@ -1,5 +1,5 @@
 import { type Work, webUrl } from "../model";
-import { isRead, type ResumeTarget, resumeTarget, toWorkNumber } from "../progress";
+import { openPosition, type ResumeTarget, resumeTarget, toWorkNumber } from "../progress";
 import type { TabState } from "../tab-state";
 
 export interface OpenRequest {
@@ -15,9 +15,9 @@ export interface OpenTarget {
 }
 
 function chapterTarget(work: Work, chapter: number, siteId?: string): ResumeTarget | null {
-  const { position } = work;
+  const position = openPosition(work);
   const here = position?.chapter === chapter && (!siteId || position.siteId === siteId);
-  if (here && !isRead(work, chapter)) {
+  if (here) {
     return { url: position.url, siteId: position.siteId, kind: "position", chapter };
   }
   const sources = work.sources
@@ -43,10 +43,11 @@ export function openTarget(work: Work, request: OpenRequest): OpenTarget | null 
   }
   const { kind, url } = target;
   const opening = { workId: work.id, kind, page: null, ratio: null };
-  if (kind !== "position" || !work.position) {
+  const position = openPosition(work);
+  if (kind !== "position" || !position) {
     return { url, opening };
   }
-  const { page, pages, ratio } = work.position;
+  const { page, pages, ratio } = position;
   return {
     url,
     opening: request.fromStart

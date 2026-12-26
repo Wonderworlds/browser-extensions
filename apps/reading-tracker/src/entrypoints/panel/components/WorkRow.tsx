@@ -23,6 +23,7 @@ export const WorkRow = memo(function WorkRow({
   sub,
   cover,
   percent,
+  reach,
   resume,
   nested = false,
   expanded,
@@ -60,6 +61,7 @@ export const WorkRow = memo(function WorkRow({
             <Progress
               aria-hidden="true"
               value={percent}
+              reach={reach ?? percent}
               tone={percent === 100 ? "success" : "default"}
             />
           )}

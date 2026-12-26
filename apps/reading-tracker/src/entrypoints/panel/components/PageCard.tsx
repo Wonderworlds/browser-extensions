@@ -1,8 +1,16 @@
 import { Button } from "@repo/ui/components/button";
+import { Progress } from "@repo/ui/components/progress";
 import { WorkCover } from "@/components/WorkCover";
-import { chapterLine, progressLine, resumeLabel } from "@/components/work-text";
+import {
+  chapterLine,
+  progressLine,
+  progressPercent,
+  reachPercent,
+  resumeLabel,
+} from "@/components/work-text";
 import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
+import { maxRead, rereadOf } from "@/lib/progress";
 import type { TabState } from "@/lib/tab-state";
 import { timeAgo } from "../lib/time";
 import { lastReadWork, siteNamesOf } from "../lib/units";
@@ -28,9 +36,11 @@ function liveLine(work: Work, { chapter, page, pages }: TabState): string {
   if (chapter === null) {
     return progressLine(work);
   }
-  return pages === 0 && work.total !== null
-    ? t("workLineChapterOf", [String(chapter), String(work.total)])
-    : chapterLine(chapter, page, pages);
+  const line =
+    pages === 0 && work.total !== null
+      ? t("workLineChapterOf", [String(chapter), String(work.total)])
+      : chapterLine(chapter, page, pages);
+  return rereadOf(work) ? t("workLineAgain", [line, String(maxRead(work))]) : line;
 }
 
 /** "You are reading", or the last reading with a button to resume it. */
@@ -38,6 +48,7 @@ export function CurrentCard({ current, tab }: { current: CurrentWork; tab: TabSt
   const { go } = usePanel();
   const { work, live } = current;
   const resume = live ? null : resumeLabel(work);
+  const percent = progressPercent(work);
   const heading = live
     ? t("panelNow")
     : work.lastReadAt === null
@@ -58,6 +69,14 @@ export function CurrentCard({ current, tab }: { current: CurrentWork; tab: TabSt
           <span className="text-muted-foreground text-xs">
             {live ? liveLine(work, tab) : progressLine(work)}
           </span>
+          {percent !== null && (
+            <Progress
+              aria-hidden="true"
+              value={percent}
+              reach={reachPercent(work) ?? percent}
+              tone={percent === 100 ? "success" : "default"}
+            />
+          )}
         </span>
       </button>
       {resume !== null && (

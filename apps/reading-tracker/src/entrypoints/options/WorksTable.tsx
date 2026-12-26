@@ -12,10 +12,11 @@ import {
 import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { memo, useCallback, useMemo, useRef } from "react";
 import { WorkCover } from "@/components/WorkCover";
+import { progressPercent, reachPercent } from "@/components/work-text";
 import { openProps } from "@/entrypoints/toast/open-props";
 import { getLanguage, plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
-import { countRead, groupOf, resumeTarget } from "@/lib/progress";
+import { countRead, groupOf, maxRead, rereadOf, resumeTarget } from "@/lib/progress";
 import { openWork } from "./actions";
 import { groupLabel } from "./LibraryFilters";
 import { readShare, relativeDay, type Sort, type SortKey, sitesOf } from "./library-view";
@@ -275,18 +276,24 @@ function SagaLine({ work, sagas }: { work: Work; sagas: Names["sagas"] }) {
 function WorkProgress({ work }: { work: Work }) {
   const read = countRead(work);
   const share = readShare(work);
-  const text =
+  const again = rereadOf(work);
+  const counted =
     work.total === null
       ? plural(read, t("optProgressOne", String(read)), t("optProgressMany", String(read)))
       : t("optProgress", [String(read), String(work.total)]);
+  const text = again
+    ? t("optProgressAgain", [String(again.chapter), String(maxRead(work))])
+    : counted;
+  const percent = again ? progressPercent(work) : share && share * 100;
   return (
     <div className="flex w-32 flex-col gap-1.5">
       <span className="text-[13px]">{text}</span>
-      {share !== null && (
+      {percent !== null && (
         <Progress
           aria-hidden="true"
-          value={share * 100}
-          tone={share === 1 ? "success" : "default"}
+          value={percent}
+          reach={again ? (reachPercent(work) ?? percent) : percent}
+          tone={percent === 100 ? "success" : "default"}
         />
       )}
     </div>

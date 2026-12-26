@@ -18,6 +18,7 @@ interface StoredWork {
   title: string;
   state: string;
   readThrough: number;
+  reread: { chapter: number } | null;
   extra: number[];
   total: number | null;
   tags: string[];
@@ -189,6 +190,38 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await press("toast", "Marquer 10 à 11 comme lus");
       await Bun.sleep(800);
       equal("read", (await work("Iron Mist")).readThrough, 11);
+    },
+  ],
+  [
+    "an old chapter is read again, and the furthest one is kept",
+    async ({ driver, sites, sees, press, toEnd, openPanel, work, shot }) => {
+      const bookmark = async () => {
+        const { readThrough, reread } = await work("Iron Mist");
+        return [readThrough, reread?.chapter ?? null];
+      };
+      await driver.goto(sites.scanUrl("iron-mist", 3));
+      await sees("toast", "Chapitre déjà lu");
+      await shot("14-already-read");
+      await press("toast", "Relire à partir du 3");
+      await Bun.sleep(1_000);
+      await toEnd();
+      await Bun.sleep(2_500);
+      equal("read again", await bookmark(), [11, 3]);
+      await driver.goto(sites.scanUrl("iron-mist", 7));
+      await sees("toast", "Revenir au 4");
+      await press("toast", "Revenir au 4");
+      await until("back to 4", async () => (await driver.url()).endsWith("-chapter-4"));
+
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      await sees("panel", "Relecture");
+      await shot("15-rereading-list");
+      await press("panel", "Voir la fiche de Iron Mist");
+      await sees("panel", "Max lu");
+      await shot("16-rereading-sheet");
+      await press("panel", "Arrêter la relecture");
+      await Bun.sleep(800);
+      equal("stopped", await bookmark(), [11, null]);
     },
   ],
   [

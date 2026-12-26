@@ -1,5 +1,6 @@
 import type { Command } from "../commands";
-import { isRead } from "../progress";
+import type { Work } from "../model";
+import { isRead, isToRead, maxRead, openPosition, rereadOf } from "../progress";
 import type { TabState, Toast } from "../tab-state";
 import { keyOf } from "./facts";
 import { isEnough, isJumpPending, offer, type PageContext } from "./questions";
@@ -38,14 +39,14 @@ export function decideRead(
   url: string,
 ): Command | null {
   const found = context.tab.url === url ? countable(context) : null;
-  return found && !isRead(found.work, found.chapter)
-    ? {
-        type: "readChapters",
-        id: found.work.id,
-        chapters: [found.chapter],
-        ...(context.tab.siteId ? { siteId: context.tab.siteId } : {}),
-      }
-    : null;
+  if (!found || !isToRead(found.work, found.chapter)) {
+    return null;
+  }
+  const { work, chapter } = found;
+  const about = { id: work.id, ...(context.tab.siteId ? { siteId: context.tab.siteId } : {}) };
+  return isRead(work, chapter)
+    ? { type: "reread", ...about, chapter, finished: true }
+    : { type: "readChapters", ...about, chapters: [chapter] };
 }
 
 /** "Offer after a few pages": the unknown work was read long enough. */
@@ -75,10 +76,12 @@ export function decideProgress(
   }
   const read = progress.end ? decideRead(context, url) : null;
   const found = countable(context);
-  // Reading an old chapter again must not move the place where the user stopped.
+  // Looking at an old chapter must not move the place where the user stopped.
   const saved =
-    !read && found && site.measure === "pages" && !isRead(found.work, found.chapter) ? found : null;
-  const old = saved?.work.position;
+    !read && found && site.measure === "pages" && isToRead(found.work, found.chapter)
+      ? found
+      : null;
+  const old = saved && openPosition(saved.work);
   const moved =
     old?.chapter !== saved?.chapter ||
     old?.siteId !== site.id ||
@@ -95,8 +98,34 @@ export function decideProgress(
   return { tab: next, position, read };
 }
 
-/** "Mark 13 to 19 as read". */
-export function chaptersBetween(from: number, to: number): number[] {
+/** Beyond, chapters are not written one by one in the history. */
+const MAX_MARKED = 500;
+
+const chaptersBetween = (from: number, to: number): number[] => {
   const first = Math.floor(from) + 1;
   return Array.from({ length: Math.max(0, Math.ceil(to) - first) }, (_, index) => first + index);
+};
+
+/** Unread chapters skipped by opening this one (13 to 19); none while reading again. */
+export const skippedChapters = (work: Work, chapter: number): number[] =>
+  isRead(work, chapter) || rereadOf(work) ? [] : chaptersBetween(maxRead(work), chapter);
+
+/** "Update": the reading goes on from this chapter. The furthest progress never moves back. */
+export function continueFrom(work: Work, chapter: number): Command[] {
+  const { id } = work;
+  const before = Math.max(0, Math.ceil(chapter) - 1);
+  if (isRead(work, chapter)) {
+    return [{ type: "reread", id, chapter: before }];
+  }
+  const stop: Command = { type: "reread", id, chapter: null };
+  const chapters = chaptersBetween(maxRead(work), chapter);
+  if (chapters.length === 0) {
+    return [stop];
+  }
+  return [
+    stop,
+    chapters.length > MAX_MARKED
+      ? { type: "setReadThrough", id, chapter: before }
+      : { type: "readChapters", id, chapters },
+  ];
 }

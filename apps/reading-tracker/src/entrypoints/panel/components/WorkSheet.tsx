@@ -23,6 +23,7 @@ import { commandsToEdit, formOfWork, workFormSchema } from "../lib/work-form";
 import { ChapterList } from "./ChapterList";
 import { NoteField } from "./NoteField";
 import { OpenButton } from "./OpenButton";
+import { ReadingStats } from "./ReadingStats";
 import { SourceList } from "./SourceList";
 import { TagsField } from "./TagsField";
 import { WorkFields } from "./WorkFields";
@@ -80,6 +81,7 @@ export function WorkSheet({ work, library, tab }: { work: Work; library: Library
         </div>
       )}
 
+      <ReadingStats work={work} />
       {tab.workId === work.id && tab.peek && <PeekSwitch chapter={tab.chapter} />}
       <StateField work={work} />
       <TagsField work={work} tags={library.tags} />

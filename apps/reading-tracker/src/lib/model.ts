@@ -84,6 +84,14 @@ export const workSchema = z.object({
   /** Chapters read beyond `readThrough`, sorted. */
   extra: z.array(chapterNumber),
   position: positionSchema.nullable(),
+  /**
+   * The work is being read again: its own bookmark, so that the furthest progress above never
+   * moves back. `chapter` is the last one read again (0: none yet). null: normal reading.
+   */
+  reread: z
+    .object({ chapter: chapterNumber, position: positionSchema.nullable(), at: timestamp })
+    .nullable()
+    .default(null),
   /** When each chapter was read: kept for future statistics. */
   history: z.array(z.object({ chapter: chapterNumber, at: timestamp })),
   saga: z.object({ id, volume: z.number().finite().nonnegative().nullable() }).nullable(),

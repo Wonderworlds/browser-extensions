@@ -1,7 +1,8 @@
 import { BookOpenIcon, CheckIcon, FileQuestionIcon, HashIcon } from "lucide-react";
 import { useId } from "react";
 import { t } from "@/lib/i18n";
-import { nextChapter } from "@/lib/progress";
+import type { Work } from "@/lib/model";
+import { currentRead, isRead, maxRead, nextChapter, rereadOf, resumeChapter } from "@/lib/progress";
 import { messaging } from "@/lib/protocol";
 import { closeToast, useToast } from "./context";
 import { pageHost, siteName, siteNumber } from "./facts";
@@ -82,27 +83,32 @@ export function Jump({ toast }: ToastProps<"jump">) {
   if (!work) {
     return null;
   }
-  const first = Math.floor(toast.lastRead) + 1;
-  const last = Math.ceil(toast.chapter) - 1;
-  const choose = (choice: "mark" | "goto" | "peek") =>
+  const { chapter } = toast;
+  const max = maxRead(work);
+  const known = isRead(work, chapter);
+  const again = rereadOf(work) !== null;
+  const choose = (choice: "update" | "goto" | "peek") =>
     run(async () => {
       await messaging.sendMessage("reading.jump", { choice });
       return undefined;
     });
+  const last = currentRead(work);
+  const texts = [
+    last > 0
+      ? t("toastJumpText", [String(last), String(chapter)])
+      : t("toastJumpTextNone", String(chapter)),
+    known || again ? t("toastJumpMax", String(max)) : "",
+  ];
   return (
     <ToastCard
       picture={<ToastCover title={work.title} cover={work.cover} />}
-      title={t("toastJump")}
-      text={t("toastJumpText", [String(toast.lastRead), String(toast.chapter)])}
+      title={known ? t("toastJumpBack") : t(again ? "toastJumpAhead" : "toastJump")}
+      text={texts.filter(Boolean).join(" ")}
       actions={
         <>
-          <ToastButton onClick={() => choose("mark")}>
-            {first >= last
-              ? t("toastJumpMarkOne", String(first))
-              : t("toastJumpMark", [String(first), String(last)])}
-          </ToastButton>
+          <ToastButton onClick={() => choose("update")}>{updateLabel(work, chapter)}</ToastButton>
           <ToastButton variant="outline" onClick={() => choose("goto")}>
-            {t("toastJumpGo", String(nextChapter(work)))}
+            {t(known || again ? "toastJumpReturn" : "toastJumpGo", String(resumeChapter(work)))}
           </ToastButton>
           <ToastButton variant="ghost" onClick={() => choose("peek")}>
             {t("toastPeek")}
@@ -111,6 +117,21 @@ export function Jump({ toast }: ToastProps<"jump">) {
       }
     />
   );
+}
+
+/** What "update my progress" does for this chapter. */
+function updateLabel(work: Work, chapter: number): string {
+  if (isRead(work, chapter)) {
+    return t("toastJumpReread", String(chapter));
+  }
+  const first = Math.floor(maxRead(work)) + 1;
+  const last = Math.ceil(chapter) - 1;
+  if (first > last) {
+    return t("toastJumpContinue", String(chapter));
+  }
+  return first === last
+    ? t("toastJumpMarkOne", String(first))
+    : t("toastJumpMark", [String(first), String(last)]);
 }
 
 export function Finished({ toast }: ToastProps<"finished">) {

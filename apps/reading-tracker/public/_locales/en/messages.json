@@ -2236,5 +2236,105 @@
   },
   "pageFrameToast": {
     "message": "Reading Tracker message"
+  },
+  "toastJumpBack": {
+    "message": "Chapter already read"
+  },
+  "toastJumpAhead": {
+    "message": "This is not what comes next"
+  },
+  "toastJumpTextNone": {
+    "message": "Nothing is read yet. You are opening chapter $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpMax": {
+    "message": "Furthest read: $P1$, always kept.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpReread": {
+    "message": "Read again from $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpContinue": {
+    "message": "Continue from $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpReturn": {
+    "message": "Back to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineAgain": {
+    "message": "Rereading: $P1$ · max $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optProgressAgain": {
+    "message": "Last $P1$ · max $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "sheetReading": {
+    "message": "Progress"
+  },
+  "sheetLastRead": {
+    "message": "Last read"
+  },
+  "sheetMaxRead": {
+    "message": "Furthest read"
+  },
+  "sheetOutOf": {
+    "message": "of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetNothingRead": {
+    "message": "None"
+  },
+  "sheetRereadStart": {
+    "message": "Read again from the start"
+  },
+  "sheetRereadStop": {
+    "message": "Stop rereading"
+  },
+  "sheetRereadStarted": {
+    "message": "Rereading from chapter 1. Your furthest chapter is kept."
+  },
+  "sheetRereadStopped": {
+    "message": "Back to your furthest chapter."
   }
 }

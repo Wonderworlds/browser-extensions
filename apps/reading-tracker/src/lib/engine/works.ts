@@ -1,5 +1,5 @@
 import { applyUndo, type Command, undoOf } from "../commands";
-import { lastRead } from "../progress";
+import { maxRead } from "../progress";
 import type { TabState, Toast } from "../tab-state";
 import { findTracked, followCommands, keyOf, linkCommands } from "./facts";
 import { isCutDifferently, offerToken, type Separated, unknownWork } from "./questions";
@@ -165,7 +165,7 @@ export function linkWork(tabId: number, workId: string, sameAs?: number): Promis
       await transaction.setTab(tabId, { ...tab, toast: { kind: "numbering", workId } });
       return;
     }
-    const offset = sameAs === undefined ? 0 : sameAs - lastRead(work);
+    const offset = sameAs === undefined ? 0 : sameAs - maxRead(work);
     const owner = findTracked(library, siteId, key)?.work;
     const unlink: Command[] =
       owner && owner.id !== workId ? [{ type: "unlinkSource", id: owner.id, siteId, key }] : [];

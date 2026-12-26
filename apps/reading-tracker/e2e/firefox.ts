@@ -211,7 +211,9 @@ export async function launchFirefox(archive: string): Promise<Driver> {
         `return Services.console.getMessageArray().filter((m) => m instanceof Ci.nsIScriptError && !(m.flags & 1) && String(m.sourceName).startsWith("moz-extension:")).map((m) => m.errorMessage + " @ " + m.sourceName.split("/").slice(3).join("/") + ":" + m.lineNumber)`,
       );
       // Firefox says so when the user leaves a page during a message: nothing is lost.
-      return all.filter((text) => !text.includes("Promise resolved after context unloaded"));
+      // "inactive": the page left is kept in memory for the back button.
+      const left = /Promise resolved (after context unloaded|while context is inactive)/;
+      return all.filter((text) => !left.test(text));
     },
     close: async () => {
       await cmd("DELETE", "").catch(() => {});

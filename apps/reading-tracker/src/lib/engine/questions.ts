@@ -1,6 +1,6 @@
 import { findMatches } from "../match";
 import type { Library, PageAnalysis, Site, Work } from "../model";
-import { isJump, lastRead } from "../progress";
+import { currentRead, isElsewhere, maxRead } from "../progress";
 import type { Settings } from "../storage";
 import type { TabState, Toast, ToastKind } from "../tab-state";
 import { titleKey } from "../text";
@@ -57,6 +57,7 @@ export const isQuestion = (toast: Toast | null): boolean =>
 
 export const offerToken = (siteId: string, key: string) => `offer:${siteId} ${key}`;
 export const jumpToken = (workId: string, chapter: number) => `jump:${workId} ${chapter}`;
+export const isJumpToken = (token: string) => token.startsWith("jump:");
 export const chapterToken = (url: string) => `chapter:${url}`;
 
 /** Pages read before offering an unknown work; part of the text for a novel. */
@@ -68,7 +69,7 @@ export function isCutDifferently(
   work: Work,
   page: Pick<PageAnalysis, "chapter" | "total">,
 ): boolean {
-  const read = lastRead(work);
+  const read = maxRead(work);
   if (read === 0) {
     return false;
   }
@@ -79,7 +80,7 @@ export function isCutDifferently(
   return page.chapter !== null && Math.abs(page.chapter - next) > Math.max(10, next / 2);
 }
 
-/** "You skip chapters" is not answered yet: nothing is counted meanwhile. */
+/** "This is not the next chapter" is not answered yet: nothing is counted meanwhile. */
 export function isJumpPending(
   work: Work,
   tab: Pick<TabState, "chapter" | "peek">,
@@ -89,9 +90,7 @@ export function isJumpPending(
   return (
     chapter !== null &&
     !peek &&
-    isJump(work, chapter) &&
-    // Already being read: the question was answered.
-    work.position?.chapter !== chapter &&
+    isElsewhere(work, chapter) &&
     !memory.dismissed.includes(jumpToken(work.id, chapter))
   );
 }
@@ -112,7 +111,7 @@ export function readingQuestion(
     return asked ? null : { kind: "unknownChapter", workId: work.id };
   }
   if (isJumpPending(work, tab, memory)) {
-    return { kind: "jump", workId: work.id, lastRead: lastRead(work), chapter };
+    return { kind: "jump", workId: work.id, lastRead: currentRead(work), chapter };
   }
   if (site.measure === "pages" && !analysis.hasZone && !memory.noZone.includes(site.id)) {
     return { kind: "noZone", siteId: site.id };
@@ -218,7 +217,9 @@ export function isStillValid(toast: Toast, tab: TabState, tracked: Work | null, 
     case "unknownChapter":
       return tracked !== null && chapter === null;
     case "jump":
-      return tracked !== null && chapter === toast.chapter && !tab.peek && isJump(tracked, chapter);
+      return (
+        tracked !== null && chapter === toast.chapter && !tab.peek && isElsewhere(tracked, chapter)
+      );
     case "noZone":
       return analysis?.hasZone === false;
     case "missing":

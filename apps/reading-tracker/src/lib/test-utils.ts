@@ -23,6 +23,7 @@ export const makeWork = (over: Partial<Work> = {}): Work => ({
   state: "reading",
   total: null,
   readThrough: 0,
+  reread: null,
   extra: [],
   position: null,
   history: [],

@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { EMPTY_LIBRARY, type Position, type Work } from "../model";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { makeAnalysis, makeSite, makeSource, makeWork } from "../test-utils";
-import { chaptersBetween, decideProgress, decideRead, type PageProgress } from "./counting";
+import { decideProgress, decideRead, type PageProgress, skippedChapters } from "./counting";
 import { openTarget } from "./open-target";
 import { hostOf, isScriptable, originPattern } from "./origins";
-import type { PageContext } from "./questions";
+import { jumpToken, type PageContext } from "./questions";
 import { reconcileTab } from "./reconcile";
 
 const url = "https://a.test/w/8";
@@ -91,8 +91,11 @@ describe("progress in a chapter", () => {
   });
 
   test("a chapter far from the start does not mark the ones before", () => {
-    const context = contextOf({ readThrough: 0 }, { chapter: 40 });
-    expect(decideRead(context, url)).toEqual({
+    const asking = contextOf({ readThrough: 0 }, { chapter: 40 });
+    expect(decideRead(asking, url)).toBeNull();
+    // The question was closed: only this chapter counts.
+    const memory = { ...asking.memory, dismissed: [jumpToken("work", 40)] };
+    expect(decideRead({ ...asking, memory }, url)).toEqual({
       type: "readChapters",
       id: "work",
       siteId: "site",
@@ -110,9 +113,12 @@ describe("progress in a chapter", () => {
 });
 
 test("chapters in between", () => {
-  expect(chaptersBetween(12, 20)).toEqual([13, 14, 15, 16, 17, 18, 19]);
-  expect(chaptersBetween(12.5, 14.5)).toEqual([13, 14]);
-  expect(chaptersBetween(12, 13)).toEqual([]);
+  const skipped = (readThrough: number, chapter: number) =>
+    skippedChapters(makeWork({ readThrough }), chapter);
+  expect(skipped(12, 20)).toEqual([13, 14, 15, 16, 17, 18, 19]);
+  expect(skipped(12.5, 14.5)).toEqual([13, 14]);
+  expect(skipped(12, 13)).toEqual([]);
+  expect(skipped(12, 5)).toEqual([]);
 });
 
 describe("openTarget", () => {

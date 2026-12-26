@@ -1,6 +1,6 @@
 import { applyCommand, type Command } from "../commands";
 import type { Library, PageAnalysis, Site, Work } from "../model";
-import { lastRead, nextChapter, toWorkNumber } from "../progress";
+import { currentRead, nextChapter, toWorkNumber } from "../progress";
 import type { TabState, Toast } from "../tab-state";
 import { findTracked, keyOf, learn, linkCommands } from "./facts";
 import { hostOf } from "./origins";
@@ -88,6 +88,7 @@ function decideUnfollowed(tab: TabState, analysis: PageAnalysis): PageDecision {
 
 const knowsUrl = (work: Work, url: string): boolean =>
   work.position?.url === url ||
+  work.reread?.position?.url === url ||
   work.sources.some((source) => source.chapters.some((chapter) => chapter.url === url));
 
 function decideMissing(context: PageContext, site: Site, next: TabState): TabState {
@@ -128,7 +129,7 @@ function decideOpening(
     const toast: Toast = {
       kind: "nextByButton",
       workId: work.id,
-      lastRead: lastRead(work),
+      lastRead: currentRead(work),
       next: nextChapter(work),
     };
     return { scrollTo: null, toast };

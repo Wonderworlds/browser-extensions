@@ -13,7 +13,7 @@ import {
   startedItem,
   undoItem,
 } from "./memory";
-import type { Memory, Separated } from "./questions";
+import { isJumpToken, type Memory, type Separated } from "./questions";
 import { reconcileTab } from "./reconcile";
 
 /**
@@ -45,6 +45,8 @@ export interface Transaction {
   removeTab(tabId: number): Promise<void>;
   memory(tabId: number): Promise<Memory>;
   dismiss(tabId: number, token: string): Promise<void>;
+  /** Asks again the questions about chapters: another one is opened. */
+  askJumpsAgain(tabId: number): Promise<void>;
   separate(pairs: readonly Separated[]): Promise<void>;
 }
 
@@ -144,6 +146,14 @@ function createTransaction() {
       const own = all[String(tabId)] ?? [];
       if (!own.includes(token)) {
         await dismissedItem.setValue({ ...all, [String(tabId)]: lastTokens([...own, token]) });
+      }
+    },
+    async askJumpsAgain(tabId) {
+      const all = await dismissedItem.getValue();
+      const own = all[String(tabId)] ?? [];
+      const kept = own.filter((token) => !isJumpToken(token));
+      if (kept.length < own.length) {
+        await dismissedItem.setValue({ ...all, [String(tabId)]: kept });
       }
     },
     async separate(pairs) {

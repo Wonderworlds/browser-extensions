@@ -2236,5 +2236,105 @@
   },
   "pageFrameToast": {
     "message": "Message du suivi de lecture"
+  },
+  "toastJumpBack": {
+    "message": "Chapitre déjà lu"
+  },
+  "toastJumpAhead": {
+    "message": "Ce n’est pas la suite de votre relecture"
+  },
+  "toastJumpTextNone": {
+    "message": "Rien n’est encore lu. Vous ouvrez le chapitre $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpMax": {
+    "message": "Max lu : $P1$, toujours conservé.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpReread": {
+    "message": "Relire à partir du $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpContinue": {
+    "message": "Continuer au $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpReturn": {
+    "message": "Revenir au $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineAgain": {
+    "message": "Relecture : $P1$ · max $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optProgressAgain": {
+    "message": "Dernier $P1$ · max $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "sheetReading": {
+    "message": "Progression"
+  },
+  "sheetLastRead": {
+    "message": "Dernier lu"
+  },
+  "sheetMaxRead": {
+    "message": "Max lu"
+  },
+  "sheetOutOf": {
+    "message": "sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetNothingRead": {
+    "message": "Aucun"
+  },
+  "sheetRereadStart": {
+    "message": "Relire depuis le début"
+  },
+  "sheetRereadStop": {
+    "message": "Arrêter la relecture"
+  },
+  "sheetRereadStarted": {
+    "message": "Relecture depuis le chapitre 1. Votre max lu est conservé."
+  },
+  "sheetRereadStopped": {
+    "message": "Retour à votre max lu."
   }
 }

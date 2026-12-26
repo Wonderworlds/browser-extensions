@@ -4,9 +4,9 @@ import {
   groupOf,
   isJump,
   isRead,
-  lastRead,
   markRead,
   markUnread,
+  maxRead,
   nextChapter,
   resumeTarget,
   toSiteNumber,
@@ -35,9 +35,9 @@ describe("read chapters", () => {
   test("a chapter read ahead waits in extra until the gap is filled", () => {
     const ahead = markRead({ readThrough: 1, extra: [] }, 3);
     expect(ahead).toEqual({ readThrough: 1, extra: [3] });
-    expect(lastRead(ahead)).toBe(3);
+    expect(maxRead(ahead)).toBe(3);
     expect(countRead(ahead)).toBe(2);
-    expect(nextChapter(ahead)).toBe(2);
+    expect(nextChapter({ ...ahead, reread: null })).toBe(2);
     expect(markRead(ahead, 2)).toEqual({ readThrough: 3, extra: [] });
   });
 
@@ -59,11 +59,12 @@ describe("read chapters", () => {
     expect(markRead(work, 3)).toEqual({ readThrough: 5, extra: [] });
   });
 
-  test("a jump is only reported once something is read", () => {
+  test("a jump is reported, even when nothing is read yet", () => {
     expect(isJump({ readThrough: 12, extra: [] }, 20)).toBe(true);
     expect(isJump({ readThrough: 12, extra: [] }, 13)).toBe(false);
     expect(isJump({ readThrough: 12, extra: [] }, 5)).toBe(false);
-    expect(isJump({ readThrough: 0, extra: [] }, 20)).toBe(false);
+    expect(isJump({ readThrough: 0, extra: [] }, 20)).toBe(true);
+    expect(isJump({ readThrough: 0, extra: [] }, 1)).toBe(false);
   });
 });
 

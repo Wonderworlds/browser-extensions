@@ -16,7 +16,16 @@ import {
   workSchema,
   workStateSchema,
 } from "./model";
-import { lastRead, markRead, markUnread, toSiteNumber, toWorkNumber } from "./progress";
+import {
+  currentRead,
+  isRead,
+  markRead,
+  markUnread,
+  maxRead,
+  rereadOf,
+  toSiteNumber,
+  toWorkNumber,
+} from "./progress";
 import { fold, tagValue } from "./text";
 
 /**
@@ -31,7 +40,7 @@ const source = sourceSchema.omit({ lastReadAt: true });
 
 /** A work to create. `id` is chosen by the caller, so it can link to it at once. */
 export const newWorkSchema = workSchema
-  .omit({ createdAt: true, updatedAt: true, history: true, lastReadAt: true })
+  .omit({ createdAt: true, updatedAt: true, history: true, lastReadAt: true, reread: true })
   .partial({
     altTitles: true,
     cover: true,
@@ -80,6 +89,17 @@ const commands = [
     type: z.literal("readChapters"),
     id,
     chapters: z.array(chapterNumber).min(1),
+    siteId: id.optional(),
+  }),
+  /**
+   * Moves the bookmark back to `chapter` to read what follows again; the furthest progress is
+   * kept. `finished`: the chapter was just read again. null: stops, back to the furthest chapter.
+   */
+  z.object({
+    type: z.literal("reread"),
+    id,
+    chapter: chapterNumber.nullable(),
+    finished: z.boolean().optional(),
     siteId: id.optional(),
   }),
   z.object({ type: z.literal("unreadChapter"), id, chapter: chapterNumber }),
@@ -190,6 +210,7 @@ function addWorks(library: Library, { works }: CommandOf<"addWorks">, now: numbe
       readThrough,
       extra: given.extra ?? [],
       position: given.position ?? null,
+      reread: null,
       saga: given.saga ?? null,
       note: given.note ?? "",
       externalIds: given.externalIds ?? {},
@@ -265,6 +286,57 @@ function readingState(work: Work, reading: Pick<Work, "readThrough" | "extra">):
   return { ...reading, state: "reading" };
 }
 
+/** A chapter never read before, met while reading again: the bookmark moves too. */
+function movedReread(
+  work: Work,
+  reading: Pick<Work, "readThrough" | "extra">,
+  chapter: number,
+  now: number,
+): Work["reread"] {
+  const old = rereadOf(work);
+  return old && chapter < maxRead(reading)
+    ? { chapter: Math.max(chapter, old.chapter), position: null, at: now }
+    : null;
+}
+
+const seenOn = (work: Work, siteId: string | undefined, now: number): Source[] =>
+  work.sources.map((item) => (item.siteId === siteId ? { ...item, lastReadAt: now } : item));
+
+function reread(library: Library, command: CommandOf<"reread">, now: number): Library {
+  const { chapter, finished = false, siteId } = command;
+  return updateWork(library, command.id, now, (work) => {
+    if (chapter === null) {
+      return work.reread ? { reread: null } : null;
+    }
+    return {
+      // The furthest chapter is reached: the reading simply goes on.
+      reread: chapter < maxRead(work) ? { chapter, position: null, at: now } : null,
+      state: work.state === "paused" ? "reading" : work.state,
+      history: finished ? [...work.history, { chapter, at: now }] : work.history,
+      lastReadAt: now,
+      sources: seenOn(work, siteId, now),
+    };
+  });
+}
+
+function setPosition(library: Library, command: CommandOf<"setPosition">, now: number): Library {
+  return updateWork(library, command.id, now, (work) => {
+    const position = { ...command.position, at: now };
+    const { chapter, siteId } = position;
+    const again = rereadOf(work);
+    const place =
+      again && (chapter < maxRead(work) || isRead(work, chapter))
+        ? { reread: { ...again, position, at: now } }
+        : { position };
+    return {
+      ...place,
+      state: work.state === "todo" || work.state === "paused" ? "reading" : work.state,
+      lastReadAt: now,
+      sources: seenOn(work, siteId, now),
+    };
+  });
+}
+
 function readChapters(library: Library, command: CommandOf<"readChapters">, now: number): Library {
   return updateWork(library, command.id, now, (work) => {
     let reading: Pick<Work, "readThrough" | "extra"> = work;
@@ -280,11 +352,12 @@ function readChapters(library: Library, command: CommandOf<"readChapters">, now:
       // "Done" is only left by the user: reading a bonus chapter does not reopen the work.
       ...(work.state === "done" ? reading : readingState(work, reading)),
       position: finished ? null : position,
+      reread: command.siteId
+        ? movedReread(work, reading, Math.max(...command.chapters), now)
+        : work.reread,
       history: [...work.history, ...command.chapters.map((chapter) => ({ chapter, at: now }))],
       lastReadAt: now,
-      sources: work.sources.map((item) =>
-        item.siteId === command.siteId ? { ...item, lastReadAt: now } : item,
-      ),
+      sources: seenOn(work, command.siteId, now),
     };
   });
 }
@@ -314,7 +387,7 @@ function learnSource(library: Library, command: CommandOf<"learnSource">, now: n
     }
     const chapters = trimChapters(
       uniqueBy([...known.chapters, ...command.chapters], (c) => c.n).sort((a, b) => a.n - b.n),
-      toSiteNumber(known, lastRead(work)),
+      toSiteNumber(known, currentRead(work)),
     );
     const learned = {
       ...known,
@@ -345,6 +418,8 @@ function learnSource(library: Library, command: CommandOf<"learnSource">, now: n
   });
 }
 
+const readLast = (a: Work, b: Work): Work => ((a.lastReadAt ?? 0) >= (b.lastReadAt ?? 0) ? a : b);
+
 /** Two copies of a work: the most recently changed one wins, the furthest progress is kept. */
 function mergeWork(a: Work, b: Work): Work {
   const [recent, old] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a];
@@ -363,6 +438,8 @@ function mergeWork(a: Work, b: Work): Work {
     cover: recent.cover ?? old.cover,
     total: recent.total === null ? old.total : Math.max(recent.total, old.total ?? 0),
     position,
+    // The bookmark of the browser where the work was read last.
+    reread: readLast(a, b).reread,
     history: uniqueBy([...old.history, ...recent.history], (h) => `${h.chapter}@${h.at}`).sort(
       (x, y) => x.at - y.at,
     ),
@@ -378,16 +455,22 @@ function mergeWork(a: Work, b: Work): Work {
 /** The same work, in other numbers: 1 becomes 1 + `by`. */
 function shiftWork(work: Work, by: number): Work {
   const shift = (n: number) => n + by;
-  const { position, total } = work;
+  const { total, reread: again } = work;
+  const moved = (position: Work["position"]) =>
+    position && shift(position.chapter) >= 0
+      ? { ...position, chapter: shift(position.chapter) }
+      : null;
   return {
     ...work,
     readThrough: work.readThrough > 0 ? Math.max(0, shift(work.readThrough)) : 0,
     extra: work.extra.map(shift).filter((n) => n > 0),
     total: total === null ? null : Math.max(0, shift(total)),
-    position:
-      position && shift(position.chapter) >= 0
-        ? { ...position, chapter: shift(position.chapter) }
-        : null,
+    position: moved(work.position),
+    reread: again && {
+      ...again,
+      chapter: again.chapter > 0 ? Math.max(0, shift(again.chapter)) : 0,
+      position: moved(again.position),
+    },
     history: work.history
       .map((item) => ({ ...item, chapter: shift(item.chapter) }))
       .filter((item) => item.chapter >= 0),
@@ -422,16 +505,16 @@ function alignIds(library: Library, file: Library): Library {
     ]),
   );
   const siteOf = (siteId: string) => siteIds.get(siteId) ?? siteId;
+  const placeOf = (position: Work["position"]) =>
+    position && { ...position, siteId: siteOf(position.siteId) };
   const known = Object.values(library.works);
   const works: Library["works"] = {};
   for (const given of Object.values(file.works)) {
     const renamed: Work = {
       ...given,
       sources: given.sources.map((item) => ({ ...item, siteId: siteOf(item.siteId) })),
-      position: given.position && {
-        ...given.position,
-        siteId: siteOf(given.position.siteId),
-      },
+      position: placeOf(given.position),
+      reread: given.reread && { ...given.reread, position: placeOf(given.reread.position) },
       saga: given.saga && { ...given.saga, id: sagaIds.get(given.saga.id) ?? given.saga.id },
     };
     const same =
@@ -532,7 +615,9 @@ const handlers: Handlers = {
   setState: (library, { ids: workIds, state }, now) =>
     workIds.reduce(
       (next, workId) =>
-        updateWork(next, workId, now, (work) => (work.state === state ? null : { state })),
+        updateWork(next, workId, now, (work) =>
+          work.state === state ? null : { state, ...(state === "reading" ? {} : { reread: null }) },
+        ),
       library,
     ),
   removeWorks: (library, command, now) => removeWorks(library, command.ids, now),
@@ -553,9 +638,12 @@ const handlers: Handlers = {
     updateWork(library, workId, now, (work) => ({
       sources: work.sources.filter((s) => s.siteId !== siteId || s.key !== key),
       position: work.position?.siteId === siteId ? null : work.position,
+      reread:
+        work.reread?.position?.siteId === siteId ? { ...work.reread, position: null } : work.reread,
     })),
   learnSource,
   readChapters,
+  reread,
   unreadChapter: (library, { id: workId, chapter }, now) =>
     updateWork(library, workId, now, (work) => ({
       ...markUnread(work, chapter),
@@ -567,20 +655,13 @@ const handlers: Handlers = {
         ? { readThrough: chapter, extra: [] }
         : readingState(work, { readThrough: chapter, extra: [] })),
       position:
-        work.position && work.position.chapter > lastRead({ readThrough: chapter, extra: [] })
+        work.position && work.position.chapter > maxRead({ readThrough: chapter, extra: [] })
           ? work.position
           : null,
+      reread: null,
       lastReadAt: now,
     })),
-  setPosition: (library, { id: workId, position }, now) =>
-    updateWork(library, workId, now, (work) => ({
-      position: { ...position, at: now },
-      state: work.state === "todo" || work.state === "paused" ? "reading" : work.state,
-      lastReadAt: now,
-      sources: work.sources.map((s) =>
-        s.siteId === position.siteId ? { ...s, lastReadAt: now } : s,
-      ),
-    })),
+  setPosition,
   tagWorks,
   renameTag,
   deleteTag: (library, { value }, now) => ({

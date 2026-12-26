@@ -135,6 +135,14 @@ test("jump names the skipped chapters", () => {
   expect(button("Aller au 8")).toBeTruthy();
 });
 
+test("a chapter already read offers to read again or to go back", async () => {
+  show({ kind: "jump", workId: "w", lastRead: 7, chapter: 3 });
+  expect(screen.getByText(/Dernier lu : chapitre 7.*Max lu : 7, toujours conservé/)).toBeTruthy();
+  expect(button("Revenir au 8")).toBeTruthy();
+  fireEvent.click(button("Relire à partir du 3"));
+  await waitFor(() => expect(sent).toEqual([["reading.jump", { choice: "update" }]]));
+});
+
 test("a message is a status with an undo, a question a dialog", async () => {
   show({ kind: "added", workId: "w", undo: "u1" }, { chapter: 8 });
   expect(screen.getByRole("status").textContent).toContain("Chapitre 8 en cours, 7 chapitres lus.");

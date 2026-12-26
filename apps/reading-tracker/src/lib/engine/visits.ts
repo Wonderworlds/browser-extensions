@@ -88,6 +88,10 @@ export async function seePage(
   options: PageOptions = {},
 ): Promise<PageAnswer> {
   const answer = await transact(async (transaction) => {
+    const { analysis: last } = await transaction.tab(tabId);
+    if (last?.key !== analysis.key || last.chapter !== analysis.chapter) {
+      await transaction.askJumpsAgain(tabId);
+    }
     const context = await contextOf(transaction, tabId, analysis.origin);
     const { commands, tab, scrollTo, follow } = decidePage(context, analysis, options);
     const { before, after } = await transaction.run(commands);

@@ -324,7 +324,7 @@ describe("reading", () => {
     expect((await world.state(tabId)).toast).toMatchObject({ kind: "jump", lastRead: 7 });
     await world.fromPage(tabId, "page.progress", progress(12, { end: true }));
     expect((await workOf())?.extra).toEqual([]);
-    await world.fromFrame(tabId, "reading.jump", { choice: "mark" });
+    await world.fromFrame(tabId, "reading.jump", { choice: "update" });
     expect((await workOf())?.readThrough).toBe(11);
     await world.fromPage(tabId, "page.next", { url: "https://a.test/w/12" });
     expect((await workOf())?.readThrough).toBe(12);
@@ -340,6 +340,51 @@ describe("reading", () => {
     await world.fromFrame(look.tabId, "reading.jump", { choice: "peek" });
     await world.fromPage(look.tabId, "page.next", { url: "https://a.test/w/20" });
     expect((await workOf())?.extra).toEqual([12]);
+  });
+
+  test("an old chapter is read again without losing the furthest one", async () => {
+    await setLibrary([makeWork({ readThrough: 12 })]);
+    const { tabId } = await openTab(chapter(3));
+    expect((await world.state(tabId)).toast).toMatchObject({ kind: "jump", lastRead: 12 });
+    await world.fromPage(tabId, "page.next", { url: "https://a.test/w/3" });
+    expect((await workOf())?.reread).toBeNull(); // Not answered yet.
+
+    await world.fromFrame(tabId, "reading.jump", { choice: "update" });
+    expect((await world.state(tabId)).toast).toBeNull();
+    await world.fromPage(tabId, "page.progress", progress(3));
+    expect((await workOf())?.reread).toMatchObject({ chapter: 2, position: { chapter: 3 } });
+    await world.fromPage(tabId, "page.next", { url: "https://a.test/w/3" });
+    expect(await workOf()).toMatchObject({
+      readThrough: 12,
+      reread: { chapter: 3, position: null },
+      history: [{ chapter: 3 }],
+    });
+
+    await world.load(tabId, chapter(4));
+    expect((await world.state(tabId)).toast).toBeNull();
+    await world.load(tabId, chapter(13));
+    expect((await world.state(tabId)).toast).toMatchObject({ kind: "jump", lastRead: 3 });
+    await world.fromFrame(tabId, "reading.jump", { choice: "update" });
+    expect(await workOf()).toMatchObject({ readThrough: 12, reread: null });
+  });
+
+  test("a work without progress asks where the user is", async () => {
+    await setLibrary([makeWork()]);
+    const { tabId } = await openTab(chapter(8));
+    expect((await world.state(tabId)).toast).toMatchObject({ kind: "jump", lastRead: 0 });
+    await world.fromFrame(tabId, "reading.jump", { choice: "update" });
+    expect((await workOf())?.readThrough).toBe(7);
+  });
+
+  test("the question closed is asked again when the chapter is opened again", async () => {
+    await setLibrary([makeWork({ readThrough: 12 })]);
+    const { tabId } = await openTab(chapter(3));
+    await world.fromFrame(tabId, "toast.show", { toast: null });
+    await world.load(tabId, chapter(3));
+    expect((await world.state(tabId)).toast).toBeNull();
+    await world.load(tabId, chapter(13));
+    await world.load(tabId, chapter(3));
+    expect((await world.state(tabId)).toast).toMatchObject({ kind: "jump" });
   });
 
   test("the chapter given by the user is counted", async () => {

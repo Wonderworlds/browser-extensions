@@ -11,7 +11,7 @@ import {
   type Work,
   workStateSchema,
 } from "@/lib/model";
-import { lastRead, toWorkNumber } from "@/lib/progress";
+import { maxRead, toWorkNumber } from "@/lib/progress";
 import { titleKey } from "@/lib/text";
 import { z } from "@/lib/zod";
 
@@ -157,7 +157,7 @@ export function buildReview(library: Library, lists: readonly ImportList[]): Rev
 export function reviewNote(item: ReviewItem): { text: string; attention: boolean } {
   const { existing, read, total } = item;
   if (existing) {
-    const kept = lastRead(existing);
+    const kept = maxRead(existing);
     const text =
       read !== null && read > kept
         ? t("importNoteForward", [String(read)])
@@ -199,6 +199,7 @@ function newWork(item: ReviewItem, now: number, id: string): Work {
     readThrough: read,
     extra: [],
     position: null,
+    reread: null,
     history: [],
     saga: null,
     tags: [],
@@ -212,7 +213,7 @@ function newWork(item: ReviewItem, now: number, id: string): Work {
 }
 
 function updatedWork(work: Work, item: ReviewItem, now: number): Work {
-  const forward = item.read !== null && item.read > lastRead(work);
+  const forward = item.read !== null && item.read > maxRead(work);
   const readThrough = forward ? (item.read ?? 0) : work.readThrough;
   return {
     ...work,

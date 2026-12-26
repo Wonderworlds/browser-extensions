@@ -1,8 +1,14 @@
 import type { Command } from "../commands";
-import { lastRead, toWorkNumber } from "../progress";
+import { isToRead, toWorkNumber } from "../progress";
 import { messaging } from "../protocol";
 import type { TabState } from "../tab-state";
-import { chaptersBetween, decideProgress, decideRead, type PageProgress } from "./counting";
+import {
+  continueFrom,
+  decideProgress,
+  decideRead,
+  type PageProgress,
+  skippedChapters,
+} from "./counting";
 import { findTracked, keyOf } from "./facts";
 import { openIn } from "./nav";
 import { chapterToken, isQuestion, pageQuestion } from "./questions";
@@ -13,8 +19,6 @@ import { contextOf, finishedToast, watchChapter } from "./visits";
 /** Reading: position in the chapter, chapters read, answers to the questions about them. */
 
 const SAVE_EVERY = 5_000;
-/** Beyond, chapters are not written one by one in the history. */
-const MAX_MARKED = 500;
 
 /** Only timings and the last few seconds of scrolling: nothing that matters if it is lost. */
 interface Pending {
@@ -43,7 +47,7 @@ export async function flushPosition(tabId: number): Promise<void> {
     const work = works[command.id];
     // Finished meanwhile: the position is no longer useful.
     const { chapter } = command.position;
-    if (work && chapter > work.readThrough && !work.extra.includes(chapter)) {
+    if (work && isToRead(work, chapter)) {
       await transaction.run([command]);
     }
   });
@@ -130,7 +134,7 @@ export async function settle(
   watchChapter(tabId, tab, context.site);
 }
 
-export async function answerJump(tabId: number, choice: "mark" | "goto" | "peek"): Promise<void> {
+export async function answerJump(tabId: number, choice: "update" | "goto" | "peek"): Promise<void> {
   const target = await transact(async (transaction) => {
     const tab = await transaction.tab(tabId);
     const work = tab.workId ? (await transaction.library()).works[tab.workId] : undefined;
@@ -141,17 +145,14 @@ export async function answerJump(tabId: number, choice: "mark" | "goto" | "peek"
       await transaction.setTab(tabId, { ...tab, toast: null, peek: true });
       return null;
     }
-    const chapters = chaptersBetween(lastRead(work), tab.chapter);
     if (choice === "goto") {
-      return { workId: work.id, chapter: chapters[0], siteId: tab.siteId ?? undefined };
+      return {
+        workId: work.id,
+        chapter: skippedChapters(work, tab.chapter)[0],
+        siteId: tab.siteId ?? undefined,
+      };
     }
-    if (chapters.length > 0) {
-      const command: Command =
-        chapters.length > MAX_MARKED
-          ? { type: "setReadThrough", id: work.id, chapter: Math.ceil(tab.chapter) - 1 }
-          : { type: "readChapters", id: work.id, chapters };
-      await transaction.run([command]);
-    }
+    await transaction.run(continueFrom(work, tab.chapter));
     await settle(transaction, tabId, { ...tab, toast: null });
     return null;
   });

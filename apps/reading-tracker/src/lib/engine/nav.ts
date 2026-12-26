@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { groupOf } from "../progress";
 import { libraryItem } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { log } from "./log";
@@ -105,7 +106,7 @@ export async function openOptions(section: "library" | "settings" | "tags"): Pro
 export async function resumeLast(tabId: number | undefined): Promise<void> {
   const library = await libraryItem.getValue();
   const works = Object.values(library.works)
-    .filter((work) => work.lastReadAt !== null && work.state !== "done")
+    .filter((work) => work.lastReadAt !== null && groupOf(work) !== "done")
     .toSorted((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
   const work = works.find((item) => openTarget(item, {}) !== null);
   if (work) {

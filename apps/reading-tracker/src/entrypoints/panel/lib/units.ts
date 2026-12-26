@@ -1,5 +1,5 @@
 import { byLastRead } from "@/components/work-search";
-import { progressLine, progressPercent, resumeLabel } from "@/components/work-text";
+import { progressLine, progressPercent, reachPercent, resumeLabel } from "@/components/work-text";
 import { plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
 import { type Group, groupOf, isUpToDate, preferredSource } from "@/lib/progress";
@@ -12,6 +12,8 @@ export interface RowView {
   cover: string | null;
   /** null: the length of the work is unknown. */
   percent: number | null;
+  /** Furthest progress, ahead of `percent` while the work is read again. */
+  reach: number | null;
   /** Label of the play button; null when no address is known. */
   resume: string | null;
 }
@@ -41,6 +43,7 @@ export function rowOf(work: Work, siteNames: ReadonlyMap<string, string>): RowVi
     sub: [progressLine(work), siteLine(work, siteNames)].filter(Boolean).join(" · "),
     cover: work.cover,
     percent: progressPercent(work),
+    reach: reachPercent(work),
     resume: resumeLabel(work),
   };
 }
@@ -81,6 +84,7 @@ function sagaUnit(
         .filter(Boolean)
         .join(" · "),
       percent: Math.round((finished / volumes.length) * 100),
+      reach: null,
     },
     volumes: volumes.map((work) => {
       const row = rowOf(work, siteNames);
@@ -123,7 +127,7 @@ export function buildUnits(library: Library): Unit[] {
 /** Work of the "Last read" card. */
 export function lastReadWork(library: Library): Work | null {
   const [last] = Object.values(library.works)
-    .filter((work) => work.lastReadAt !== null && work.state !== "done")
+    .filter((work) => work.lastReadAt !== null && groupOf(work) !== "done")
     .toSorted(byLastRead);
   return last ?? null;
 }
