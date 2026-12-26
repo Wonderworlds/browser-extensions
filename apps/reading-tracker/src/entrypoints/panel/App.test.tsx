@@ -234,12 +234,14 @@ test("checks several tags of the stored list, and creates one", async () => {
     ),
   );
   fireEvent.click(screen.getByRole("checkbox", { name: "Steampunk" }));
+  // This fake background has no queue, unlike the real one: one change at a time.
+  await screen.findByRole("button", { name: "Retirer le tag Steampunk" });
   const field = screen.getByRole("textbox", { name: "Chercher ou créer un tag" });
   // Same value as a known tag: nothing to create.
   fireEvent.change(field, { target: { value: "SEI NEN" } });
   expect(screen.queryByRole("button", { name: /^Créer/ })).toBeNull();
   fireEvent.change(field, { target: { value: "Été" } });
-  fireEvent.click(screen.getByRole("button", { name: "Créer « Été »" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Créer .*Été/ }));
   await screen.findByRole("checkbox", { name: "Été" });
   const stored = await libraryItem.getValue();
   expect(stored.works["kitsune"]?.tags).toEqual(["seinen", "steampunk", "ete"]);
