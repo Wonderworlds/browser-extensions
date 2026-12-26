@@ -122,16 +122,16 @@ test("offers to follow the unknown work of the page, unless it was refused", asy
 test("adds a tag once, whatever its case, accents and spaces", async () => {
   await show();
   await openSheet("Brume de fer");
-  const field = screen.getByLabelText("Tags");
+  fireEvent.click(screen.getByRole("button", { name: /Choisir des tags/ }));
+  const field = screen.getByRole("textbox", { name: "Chercher ou créer un tag" });
   const add = (value: string) => {
     fireEvent.change(field, { target: { value } });
     fireEvent.submit(field);
   };
   add("STEAM punk");
-  await screen.findByText("« Steampunk » est déjà sur cette œuvre.");
-  expect(commands).toEqual([]);
   add("Le soir");
   await screen.findByRole("button", { name: "Retirer le tag Le soir" });
+  expect((await libraryItem.getValue()).works["iron"]?.tags).toEqual(["steampunk", "lesoir"]);
 });
 
 test("saves the note when the field is left, and when the sheet is closed", async () => {
@@ -219,5 +219,33 @@ test("fills the form with the element targeted in the page", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Ajouter à ma liste" }));
   await waitFor(() =>
     expect(commands).toMatchObject([{ works: [{ title: "Bon titre", readThrough: 7 }] }]),
+  );
+});
+
+test("checks several tags of the stored list, and creates one", async () => {
+  const tags = [...library.tags, { value: "seinen", label: "Seinen" }];
+  await show({}, { ...library, tags });
+  await openSheet("Kitsune 404");
+  fireEvent.click(screen.getByRole("button", { name: /Choisir des tags/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seinen" }));
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "Seinen" }).getAttribute("aria-checked")).toBe(
+      "true",
+    ),
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Steampunk" }));
+  const field = screen.getByRole("textbox", { name: "Chercher ou créer un tag" });
+  // Same value as a known tag: nothing to create.
+  fireEvent.change(field, { target: { value: "SEI NEN" } });
+  expect(screen.queryByRole("button", { name: /^Créer/ })).toBeNull();
+  fireEvent.change(field, { target: { value: "Été" } });
+  fireEvent.click(screen.getByRole("button", { name: "Créer « Été »" }));
+  await screen.findByRole("checkbox", { name: "Été" });
+  const stored = await libraryItem.getValue();
+  expect(stored.works["kitsune"]?.tags).toEqual(["seinen", "steampunk", "ete"]);
+  expect(stored.tags.map((tag) => tag.value)).toEqual(["steampunk", "seinen", "ete"]);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seinen" }));
+  await waitFor(async () =>
+    expect((await libraryItem.getValue()).works["kitsune"]?.tags).toEqual(["steampunk", "ete"]),
   );
 });

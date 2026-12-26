@@ -296,17 +296,21 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await press("panel", "Voir la fiche de The Lantern Keeper’s Son");
       await sees("panel", "Note personnelle");
       await fill("panel", "textarea", "Relire le chapitre 3");
-      await fill(
-        "panel",
-        "input[placeholder='Nouveau tag'], input[aria-label='Nouveau tag']",
-        "Été à lire",
-      );
-      await press("panel", "Ajouter");
-      await sees("panel", "Été à lire");
+      await press("panel", "Choisir des tags");
+      for (const tag of ["Été à lire", "Seinen", "Voyage"]) {
+        await fill("panel", "[aria-label='Chercher ou créer un tag']", tag);
+        await press("panel", `Créer « ${tag} »`);
+        await until(`tag ${tag}`, () => driver.clickIn("panel", byText(tag, "label")));
+        // Unchecked above, checked again: the list stays open.
+        await Bun.sleep(300);
+        await press("panel", tag);
+        await Bun.sleep(300);
+      }
+      await press("panel", "Seinen");
       await shot("09-sheet");
       await Bun.sleep(1_500);
       const { note, tags } = await work("The Lantern Keeper’s Son");
-      equal("note and tags", [note, tags], ["Relire le chapitre 3", ["etealire"]]);
+      equal("note and tags", [note, tags], ["Relire le chapitre 3", ["etealire", "voyage"]]);
     },
   ],
   [

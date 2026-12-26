@@ -2021,11 +2021,11 @@
   "sheetTags": {
     "message": "Tags"
   },
-  "sheetTagNew": {
-    "message": "New tag"
+  "sheetTagChoose": {
+    "message": "Choose tags"
   },
-  "sheetTagAdd": {
-    "message": "Add"
+  "sheetTagNone": {
+    "message": "No tag yet: type a name to create the first one."
   },
   "sheetTagRemove": {
     "message": "Remove the tag $P1$",
@@ -2034,17 +2034,6 @@
         "content": "$1"
       }
     }
-  },
-  "sheetTagTwice": {
-    "message": "“$P1$” is already on this work.",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "sheetTagSuggestions": {
-    "message": "Existing tags"
   },
   "sheetNote": {
     "message": "Personal note"
