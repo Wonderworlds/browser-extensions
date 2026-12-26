@@ -14,6 +14,8 @@ const tab = z.object({ tabId: z.number().int().optional() });
 export const pageViewSchema = z.object({
   panel: z.enum(["closed", "floating", "docked"]),
   toast: z.boolean(),
+  /** Page that the question of the toast is about; null for a message that follows the user. */
+  about: z.string().nullable(),
 });
 
 /**
@@ -90,6 +92,8 @@ export const messaging = defineMessaging({
       total: chapterNumber.nullable(),
       /** Chapters before the displayed one are read. */
       previousRead: z.boolean(),
+      /** Labels of the tags kept by the user; the unknown ones join the library. */
+      tags: z.array(z.string().max(100)).max(100).optional(),
     }),
     output: z.object({ workId: id }),
   },
@@ -127,6 +131,14 @@ export const messaging = defineMessaging({
   "page.savePick": { input: tab, output: done },
   /** Reads the page again; false when it cannot be read. */
   "page.analyse": { input: tab, output: z.boolean() },
+  /**
+   * Genres and tags that the site gives to a work. `url`: page of the work, on the site of the
+   * tab, read without opening it. Omitted: the work displayed. null when it cannot be read.
+   */
+  "page.tags": {
+    input: tab.extend({ url: webUrl.optional() }),
+    output: z.array(z.string().max(100)).nullable(),
+  },
   /** Lists of works displayed by the page (import). null when the page cannot be read. */
   "page.scan": { input: tab, output: z.array(scannedListSchema).nullable() },
 

@@ -38,7 +38,7 @@ const importInto = (library: Library, lists: ImportList[]) =>
     {
       type: "importLibrary",
       mode: "merge",
-      library: importedLibrary(buildReview(library, lists), 100, () => "new"),
+      library: importedLibrary(buildReview(library, lists), 100, undefined, () => "new"),
     },
     100,
   );

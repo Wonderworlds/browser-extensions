@@ -16,6 +16,7 @@ interface FixtureWork {
   alt: string[];
   total: number;
   complete: boolean;
+  genres?: string[];
   anilist?: string;
 }
 
@@ -28,6 +29,7 @@ const WORKS: FixtureWork[] = [
     total: 12,
     complete: true,
     anilist: "900001",
+    genres: ["Steampunk", "Sci-Fi", "Drama"],
   },
   {
     id: "c3d4",
@@ -36,6 +38,7 @@ const WORKS: FixtureWork[] = [
     alt: ["Le Fils du gardien de phare"],
     total: 40,
     complete: false,
+    genres: ["Mystery", "Drama", "Slice of Life"],
   },
   {
     id: "e5f6",
@@ -45,6 +48,7 @@ const WORKS: FixtureWork[] = [
     total: 108,
     complete: false,
     anilist: "900003",
+    genres: ["Mystery", "Supernatural"],
   },
 ];
 const NOVELS: FixtureWork[] = [
@@ -114,6 +118,7 @@ const scanWork = (work: FixtureWork) =>
     `${work.title} - Scans`,
     `${scanHeader}<article><img src="/cover/${work.id}.svg" alt="${work.title}" width="220" height="330"><h1>${work.title}</h1>
 <p class="alt-titles">${work.alt.join(" / ")}</p><p>Status: ${work.complete ? "Completed" : "Releasing"}</p>
+<div><span>Genres:</span> ${(work.genres ?? []).map((name) => `<a href="/genre/${name.toLowerCase().replaceAll(" ", "-")}">${name}</a>`).join(", ")}</div>
 ${work.anilist ? `<a href="https://anilist.co/manga/${work.anilist}">AniList</a>` : ""}
 <h2>Chapters</h2><ul>${Array.from({ length: work.total }, (_, i) => work.total - i)
       .map((n) => `<li><a href="${scanPath(work, n)}">Chapter ${n}</a></li>`)

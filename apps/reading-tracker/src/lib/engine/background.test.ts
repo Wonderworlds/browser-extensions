@@ -75,7 +75,7 @@ describe("following a site", () => {
       toast: { kind: "askSite", origin: "https://new.test" },
       panelOpen: false, // The library is empty: nothing to show.
     });
-    expect(world.get(tabId).view).toEqual({ panel: "closed", toast: true });
+    expect(world.get(tabId).view).toEqual({ panel: "closed", toast: true, about: page.url });
 
     await world.fromFrame(tabId, "site.askPermission", { origin: "https://new.test" });
     expect(world.createWindow.mock.calls[0]?.[0].url).toEndWith(
@@ -109,9 +109,9 @@ describe("following a site", () => {
       await settled();
     };
     await click();
-    expect(world.get(tabId).view).toEqual({ panel: "floating", toast: true });
+    expect(world.get(tabId).view).toEqual({ panel: "floating", toast: true, about: page.url });
     await click();
-    expect(world.get(tabId).view).toEqual({ panel: "closed", toast: false });
+    expect(world.get(tabId).view).toEqual({ panel: "closed", toast: false, about: null });
   });
 
   test("a site that moved keeps its works", async () => {
@@ -586,4 +586,33 @@ describe("storage", () => {
     await openTab();
     expect(Object.keys(await tabStates.getValue())).not.toContain("1");
   });
+});
+
+test("the tags of a work are read on its own page, once, and join the list when kept", async () => {
+  await setLibrary([], { tags: [{ value: "sf", label: "SF" }] });
+  const { tabId } = await openTab();
+  const own = makeAnalysis({ kind: "work", url: "https://a.test/w", tags: ["Sci-Fi", "Drama"] });
+  Object.assign(world.tabs.get(tabId) ?? {}, { pages: { "https://a.test/w": own } });
+  expect(await world.fromFrame(tabId, "page.tags", {})).toEqual(["Sci-Fi", "Drama"]);
+  expect(await world.fromFrame(tabId, "page.tags", {})).toEqual(["Sci-Fi", "Drama"]);
+  const received = world.tabs.get(tabId)?.received ?? [];
+  expect(received.filter(({ type }) => type === "content.learn")).toHaveLength(1);
+  // A page that cannot be read is not the same as a page without tags.
+  expect(await world.fromFrame(tabId, "page.tags", { url: "https://a.test/x" })).toBeNull();
+
+  const given = { title: "Work", chapter: 8, total: null, cover: null, previousRead: true };
+  await world.fromFrame(tabId, "work.follow", { ...given, tags: ["SF", "Drama"] });
+  const { works, tags } = await world.library();
+  expect(Object.values(works)[0]?.tags).toEqual(["sf", "drama"]);
+  expect(tags.map(({ label }) => label)).toEqual(["SF", "Drama"]);
+});
+
+test("a question says which page it is about, a message does not", async () => {
+  await setLibrary();
+  const { tabId } = await openTab();
+  await world.fromFrame(tabId, "toast.show", { toast: { kind: "newWork" } });
+  expect(world.get(tabId).view).toMatchObject({ toast: true, about: "https://a.test/w/8" });
+  const given = { title: "Work", chapter: 8, total: null, cover: null, previousRead: true };
+  await world.fromFrame(tabId, "work.follow", given);
+  expect(world.get(tabId).view).toMatchObject({ toast: true, about: null });
 });

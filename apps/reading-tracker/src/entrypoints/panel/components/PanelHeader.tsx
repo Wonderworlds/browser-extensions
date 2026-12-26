@@ -16,7 +16,7 @@ const TITLES = {
 } as const satisfies Record<View["kind"], string>;
 
 export function PanelHeader({ view, docked }: { view: View["kind"]; docked: boolean }) {
-  const { actions, go } = usePanel();
+  const { actions, go, tabId } = usePanel();
   return (
     <header className="flex h-13 shrink-0 items-center gap-1 border-b px-3">
       {view !== "library" && (
@@ -34,6 +34,7 @@ export function PanelHeader({ view, docked }: { view: View["kind"]; docked: bool
       <Button
         variant="outline"
         size="sm"
+        disabled={tabId === null}
         onClick={() => void (docked ? actions.undock() : actions.dock())}
       >
         {docked ? <PanelRightCloseIcon /> : <PanelRightIcon />}

@@ -110,7 +110,7 @@ const equal = (what: string, actual: unknown, expected: unknown) => {
 const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   [
     "the icon offers to follow a site, then the work",
-    async ({ driver, sites, sees, press, shot }) => {
+    async ({ driver, sites, sees, press, work, shot }) => {
       await driver.goto(sites.scanUrl("iron-mist", 8));
       await driver.icon();
       await sees("toast", "à vos sites ?");
@@ -118,9 +118,12 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await press("toast", "Ajouter");
       await driver.allow();
       await sees("toast", "Vous êtes au chapitre 8");
+      await sees("toast", "Tags du site"); // Read on the page of the work.
+      await press("toast", "Steampunk");
       await shot("02-new-work");
       await press("toast", "Suivre");
       await sees("toast", "Ajoutée à votre liste");
+      equal("tags", (await work("Iron Mist")).tags, ["steampunk"]);
     },
   ],
   [
@@ -258,6 +261,8 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await sees("panel", "Page ouverte");
       await press("panel", "Suivre");
       await sees("toast", "Kitsune 404");
+      // The frame grows when they arrive: the driver, unlike a mouse, aims inside the frame.
+      await sees("toast", "Tags du site");
       await press("toast", "Ignorer");
       await sees("toast", "ne sera plus proposée");
       await driver.goto(sites.scanUrl("kitsune-404", 4));
@@ -280,9 +285,19 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await sees("panel", "2 œuvres trouvées");
       await shot("06-import");
       await press("panel", "Vérifier les 2 œuvres");
+      await press("panel", "Récupérer les tags");
+      await sees("panel", "Œuvres avec des tags : 1 sur 1"); // The other one has tags already.
+      await until("tag", () =>
+        driver.clickIn(
+          "panel",
+          "[...document.querySelectorAll('button')].find((e) => e.textContent.startsWith('Mystery'))",
+        ),
+      );
+      await shot("06-import-tags");
       await press("panel", "Importer 2 œuvres");
       await sees("panel", "Import terminé");
-      const { works } = await stored();
+      const { works, tags } = await stored();
+      equal("tags", tags.map(({ label }) => label).toSorted(), ["Mystery", "Steampunk"]);
       const titles = Object.values(works).map((item) => `${item.title} ${item.readThrough}`);
       equal("works", titles.toSorted(), ["Iron Mist 12", "The Lantern Keeper’s Son 12"]);
     },
@@ -343,7 +358,14 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await shot("09-sheet");
       await Bun.sleep(1_500);
       const { note, tags } = await work("The Lantern Keeper’s Son");
-      equal("note and tags", [note, tags], ["Relire le chapitre 3", ["etealire", "voyage"]]);
+      equal(
+        "note and tags",
+        [note, tags],
+        [
+          "Relire le chapitre 3",
+          ["mystery", "etealire", "voyage"], // The first one comes from the import.
+        ],
+      );
     },
   ],
   [

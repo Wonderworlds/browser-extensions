@@ -16,6 +16,7 @@ import {
 import { type EmbeddedWork, embeddedWork, linkedData } from "./embedded";
 import { externalIds } from "./ids";
 import { chapterInText, firstNumber } from "./numbers";
+import { cleanTags, pageTags } from "./tags";
 import { cleanTitle, pickTitle, type SiteNames, slugScore } from "./titles";
 import { findIndicator, findZone, saysNotFound, type Zone } from "./zone";
 
@@ -49,6 +50,7 @@ function emptyAnalysis(url: string): PageAnalysis {
     total: null,
     complete: null,
     externalIds: {},
+    tags: [],
     chapters: [],
     pages: 0,
     hasZone: false,
@@ -177,6 +179,7 @@ function validated(analysis: PageAnalysis): PageAnalysis {
     chapter: valid(shape.chapter, analysis.chapter, null),
     total: valid(shape.total, analysis.total, null),
     externalIds: valid(shape.externalIds, analysis.externalIds, {}),
+    tags: valid(shape.tags, analysis.tags, []),
     chapters: valid(shape.chapters, analysis.chapters, []),
   };
 }
@@ -301,13 +304,17 @@ function readDetails(
   kind: "chapter" | "work",
   title: string | null,
   found: readonly (EmbeddedWork | null)[],
-): Pick<PageAnalysis, "altTitles" | "complete"> {
+): Pick<PageAnalysis, "altTitles" | "complete" | "tags"> {
   const isWork = kind === "work";
   const known = found.map((work) => isComplete(work?.status ?? null)).find((c) => c !== null);
   const titles = found.flatMap((work) => work?.altTitles ?? []);
   return {
     altTitles: uniqueTitles([...titles, ...(isWork ? pageAltTitles(doc) : [])], title),
     complete: known ?? (isWork ? pageStatus(doc) : null),
+    tags: cleanTags([
+      ...found.flatMap((work) => work?.tags ?? []),
+      ...(isWork ? pageTags(doc) : []),
+    ]),
   };
 }
 
@@ -414,6 +421,7 @@ export function isBetter(before: PageAnalysis, after: PageAnalysis): boolean {
     after.pages > before.pages ||
     (after.total ?? 0) > (before.total ?? 0) ||
     after.chapters.length > before.chapters.length ||
+    after.tags.length > before.tags.length ||
     after.altTitles.length > before.altTitles.length ||
     Object.keys(after.externalIds).length > Object.keys(before.externalIds).length
   );

@@ -24,6 +24,8 @@ function makeEvent() {
 }
 
 interface FakeTab {
+  /** Other pages of the site, read without opening them. */
+  pages?: Record<string, PageAnalysis>;
   id: number;
   windowId: number;
   url: string;
@@ -103,6 +105,9 @@ export function createBrowser() {
     tab.received.push({ type, data });
     if (type === "content.view") {
       tab.view = data as PageView;
+    }
+    if (type === "content.learn") {
+      return tab.pages?.[(data as { url: string }).url] ?? null;
     }
     return type === "content.analyse" ? tab.analysis : undefined;
   };

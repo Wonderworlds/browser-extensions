@@ -62,6 +62,7 @@ export const makeAnalysis = (over: Partial<PageAnalysis> = {}): PageAnalysis => 
   total: null,
   complete: null,
   externalIds: {},
+  tags: [],
   chapters: [],
   pages: 10,
   hasZone: true,

@@ -4,7 +4,7 @@ import { messaging } from "../protocol";
 import { settings, tabStates } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { onSiteGranted, onSiteMoved, openPermissionWindow } from "./follow-site";
-import { learnTotal } from "./learning";
+import { learnTotal, siteTags } from "./learning";
 import { activeTab, goBack, openIn, openOptions } from "./nav";
 import { originOf } from "./origins";
 import { closePanel, dockPanel, showPanel } from "./panel";
@@ -208,6 +208,10 @@ export function registerHandlers(): void {
   onMessage(
     "page.analyse",
     aboutTab((tabId) => refreshPage(tabId)),
+  );
+  onMessage(
+    "page.tags",
+    aboutTab((tabId, { url }) => siteTags(tabId, url)),
   );
   onMessage(
     "page.scan",

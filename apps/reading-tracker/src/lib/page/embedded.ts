@@ -126,6 +126,7 @@ const TOTAL = [
   "totalChapters",
   "total_chapters",
 ];
+const TAGS = ["genres", "genre", "tags", "themes", "theme", "categories", "demographics"];
 const ADDRESS = ["url", "href", "link", "path", "permalink", "@id"];
 const SLUG = ["slug", "hid", "hash_id", "slug_id"];
 
@@ -135,6 +136,7 @@ export interface EmbeddedWork {
   cover: string | null;
   status: string | null;
   total: number | null;
+  tags: string[];
   /** Every address found inside the object: chapters, public databases. */
   urls: string[];
 }
@@ -168,6 +170,8 @@ function toWork(item: Json, base: string): EmbeddedWork {
     altTitles: ALT.flatMap((name) => texts(item[name])),
     cover: absoluteUrl(firstOf(item, COVER, image), base),
     status: firstOf(item, STATUS, text),
+    // "Action, Drama" is sometimes a single text.
+    tags: TAGS.flatMap((name) => texts(item[name])).flatMap((tag) => tag.split(/[,;|]/)),
     total: totals.length > 0 ? Math.max(...totals) : null,
     urls,
   };
@@ -193,6 +197,7 @@ function merge(a: EmbeddedWork, b: EmbeddedWork): EmbeddedWork {
     cover: a.cover ?? b.cover,
     status: a.status ?? b.status,
     total: a.total ?? b.total,
+    tags: [...a.tags, ...b.tags],
     urls: [...a.urls, ...b.urls],
   };
 }

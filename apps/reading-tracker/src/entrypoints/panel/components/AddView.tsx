@@ -5,6 +5,8 @@ import { Label } from "@repo/ui/components/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import { useEffect, useId, useMemo } from "react";
 import { useForm } from "react-hook-form";
+import { SiteTagList } from "@/components/SiteTagList";
+import { useSiteTags } from "@/components/use-site-tags";
 import { WorkPicker } from "@/components/WorkPicker";
 import { t } from "@/lib/i18n";
 import { suggestWorks } from "@/lib/match";
@@ -60,8 +62,11 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
   });
   useFollowPage(page, form.reset, form.formState.isDirty);
 
+  const about = page && page.kind !== "other" ? page.url : null;
+  const siteTags = useSiteTags(about, () => actions.siteTags(), library.tags);
+
   const save = form.handleSubmit(async (values) => {
-    const { id, commands } = commandsToAdd(values, library, page, tab.siteId);
+    const { id, commands } = commandsToAdd(values, library, page, tab.siteId, siteTags.labels);
     const undo = await actions.run(...commands);
     if (undo === null) {
       return;
@@ -94,6 +99,7 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
             </div>
           )}
           <WorkFields form={form} tab={tab} sagas={library.sagas} reading />
+          <SiteTagList choice={siteTags} loading={siteTags.loading} />
           {source && page && Object.keys(library.works).length > 0 && (
             <LinkPage library={library} page={page} />
           )}

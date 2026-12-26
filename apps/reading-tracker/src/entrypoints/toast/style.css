@@ -2,3 +2,17 @@
 body {
   background-color: var(--popover);
 }
+
+/*
+ * Held at the bottom, like the frame in the page: when the toast grows or shrinks, its buttons do
+ * not move under the mouse before the frame has its new height. Still scrolls in a small window.
+ */
+#root {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100vh;
+  overflow-y: auto;
+}
+#root > main {
+  flex-shrink: 0;
+}

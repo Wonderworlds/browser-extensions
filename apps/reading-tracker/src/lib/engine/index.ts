@@ -11,7 +11,7 @@ import { ownIconClicks } from "./platform";
 import { flushPosition, forgetPending, readCurrent } from "./reading";
 import { syncSites } from "./sites";
 import { type Changes, setCommitListener, transact } from "./store";
-import { pushView } from "./view";
+import { isSameView, pushView } from "./view";
 import {
   forgetRefusedSites,
   onPageLoaded,
@@ -35,9 +35,7 @@ export function changedSites({ before, after }: { before: Library; after: Librar
 
 async function applyChanges({ library, tabs }: Changes): Promise<void> {
   const views = tabs.map(async ({ tabId, before, after }) => {
-    const same =
-      before.panelOpen === after?.panelOpen && (before.toast === null) === (after.toast === null);
-    if (after && !same) {
+    if (after && !isSameView(before, after)) {
       await pushView(tabId, after);
     }
   });

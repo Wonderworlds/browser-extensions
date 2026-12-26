@@ -150,6 +150,7 @@ export function commandsToAdd(
   library: Library,
   page: PageAnalysis | null,
   siteId: string | null,
+  tags: string[] = [],
   newId: () => string = () => crypto.randomUUID(),
 ): NewWork {
   const { saga, create } = sagaOf(form, library.sagas, newId);
@@ -174,6 +175,7 @@ export function commandsToAdd(
         total: parseNumber(form.total),
         readThrough: parseNumber(form.chapter) ?? 0,
         saga,
+        tags,
         externalIds: source && page ? page.externalIds : {},
         sources: source ? [{ ...source, lastReadAt: null }] : [],
       },

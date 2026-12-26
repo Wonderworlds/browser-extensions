@@ -2336,5 +2336,71 @@
   },
   "sheetRereadStopped": {
     "message": "Retour à votre max lu."
+  },
+  "tagsLoading": {
+    "message": "Recherche des tags du site…"
+  },
+  "tagsFound": {
+    "message": "Tags du site"
+  },
+  "tagsAll": {
+    "message": "Tout cocher"
+  },
+  "tagsNone": {
+    "message": "Tout décocher"
+  },
+  "tagsNewHelp": {
+    "message": "Vos tags sont déjà cochés. Les nouveaux que vous cochez rejoignent votre liste."
+  },
+  "tagsSiteName": {
+    "message": "Sur le site : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importTags": {
+    "message": "Tags des œuvres"
+  },
+  "importTagsWant": {
+    "message": "Récupérer aussi les tags du site"
+  },
+  "importTagsHow": {
+    "message": "La page de chaque œuvre est lue, une à la fois. Vous choisissez les tags avant d’importer."
+  },
+  "importTagsNext": {
+    "message": "Récupérer les tags"
+  },
+  "importTagsReading": {
+    "message": "Œuvres lues : $P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importTagsKeepOpen": {
+    "message": "Restez sur cette page jusqu’à la fin."
+  },
+  "importTagsStop": {
+    "message": "Arrêter et garder ces tags"
+  },
+  "importTagsFound": {
+    "message": "Œuvres avec des tags : $P1$ sur $P2$. Choisissez les tags à garder.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importTagsEmpty": {
+    "message": "Aucun tag trouvé sur le site. Les œuvres peuvent être importées sans tags."
   }
 }

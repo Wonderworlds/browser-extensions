@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { analysisSchema, type PageAnalysis } from "@/lib/model";
-import { messaging } from "@/lib/protocol";
+import { messaging, type PageView } from "@/lib/protocol";
 import script from "./index";
 import { happyDom } from "./test-dom";
 
@@ -9,6 +9,7 @@ import { happyDom } from "./test-dom";
 
 let ctx: ContentScriptContext;
 let seen: PageAnalysis[] = [];
+let firstView: PageView = { panel: "closed", toast: false, about: null };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const chapter = (n: number) => `<h1>Iron Mist - Chapter ${n}</h1><main>
@@ -28,7 +29,7 @@ beforeEach(() => {
       seen.push(analysisSchema.parse(data));
       return { scrollTo: null, follow: true };
     }
-    return type === "page.view" ? { panel: "closed", toast: false } : undefined;
+    return type === "page.view" ? firstView : undefined;
   }) as typeof messaging.sendMessage);
 });
 
@@ -61,4 +62,28 @@ test("a page rendered late is sent when it is ready", async () => {
   await sleep(900);
   expect(seen).toHaveLength(1);
   expect(seen[0]?.hasZone).toBe(true);
+});
+
+const isShown = () => document.documentElement.lastElementChild?.tagName === "DIV";
+
+test("the question of the page just left is not displayed", async () => {
+  const about = "https://lantern.test/manga/iron-mist/chapter-11";
+  open("/manga/iron-mist/chapter-12", chapter(12));
+  firstView = { panel: "closed", toast: true, about };
+  script.main(ctx);
+  await sleep(50);
+  expect(isShown()).toBe(false);
+});
+
+test("the question of this page and the messages are displayed", async () => {
+  const url = "https://lantern.test/manga/iron-mist/chapter-12";
+  for (const about of [url, null]) {
+    open("/manga/iron-mist/chapter-12", chapter(12));
+    firstView = { panel: "closed", toast: true, about };
+    script.main(ctx);
+    await sleep(50);
+    expect(isShown()).toBe(true);
+    ctx.abort();
+    ctx = new ContentScriptContext("page-test");
+  }
 });

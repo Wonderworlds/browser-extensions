@@ -5,6 +5,7 @@ import { settings } from "../storage";
 import type { TabState } from "../tab-state";
 import { log } from "./log";
 import { IS_FIREFOX } from "./platform";
+import { CARRIED } from "./questions";
 
 /** Exchanges with the content script of a tab. Every call fails when the tab has none. */
 
@@ -15,12 +16,24 @@ export const PAGE_SCRIPT = "/content-scripts/page.js";
  * page" always floats; Firefox narrows the page instead.
  */
 export function pageView(
-  tab: Pick<TabState, "panelOpen" | "toast">,
+  tab: Pick<TabState, "panelOpen" | "toast" | "url" | "analysis">,
   docked: boolean,
   firefox = IS_FIREFOX,
 ): PageView {
   const open = docked && firefox ? "docked" : "floating";
-  return { panel: tab.panelOpen ? open : "closed", toast: tab.toast !== null };
+  // A page that was never read has no address here: its question is about the site.
+  const isAbout = tab.toast !== null && !CARRIED.includes(tab.toast.kind) && tab.analysis !== null;
+  return {
+    panel: tab.panelOpen ? open : "closed",
+    toast: tab.toast !== null,
+    about: isAbout ? tab.url : null,
+  };
+}
+
+/** Nothing to tell the page. A question kept for the next page is news: it can now be displayed. */
+export function isSameView(before: TabState, after: TabState): boolean {
+  const [a, b] = [pageView(before, false), pageView(after, false)];
+  return a.panel === b.panel && a.toast === b.toast && a.about === b.about;
 }
 
 /** Only the page itself: the extension's own frames of the tab must not receive the message. */

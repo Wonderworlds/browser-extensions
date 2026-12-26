@@ -110,6 +110,16 @@ export async function launchFirefox(archive: string): Promise<Driver> {
     if (!element) {
       return false;
     }
+    // Unlike a mouse, the click aims inside the frame, even hidden and not at its size yet.
+    const place = () =>
+      run<string>("return [arguments[0].getBoundingClientRect().top, innerHeight].join()", [
+        element,
+      ]);
+    const before = await place();
+    await Bun.sleep(60);
+    if ((await place()) !== before) {
+      return false;
+    }
     if (!ctrl) {
       await cmd("POST", `/element/${element[ELEMENT]}/click`, {});
       return true;
@@ -212,7 +222,8 @@ export async function launchFirefox(archive: string): Promise<Driver> {
       );
       // Firefox says so when the user leaves a page during a message: nothing is lost.
       // "inactive": the page left is kept in memory for the back button.
-      const left = /Promise resolved (after context unloaded|while context is inactive)/;
+      const left =
+        /Promise resolved (after context unloaded|while context is inactive)|Promise rejected after context unloaded: Actor 'Conduits' destroyed/;
       return all.filter((text) => !left.test(text));
     },
     close: async () => {

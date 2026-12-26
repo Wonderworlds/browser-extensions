@@ -181,6 +181,8 @@ export const analysisSchema = z.object({
   /** null: the page does not say. */
   complete: z.boolean().nullable(),
   externalIds: externalIdsSchema,
+  /** Genres and tags written by the site, as they are. */
+  tags: z.array(z.string().max(100)).max(100).default([]),
   chapters: z.array(knownChapterSchema).max(5_000),
   /** Number of pages of the chapter found in the document, 0 when none (novels). */
   pages: z.number().int().nonnegative(),

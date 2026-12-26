@@ -8,6 +8,7 @@ import {
   type ScannedWork,
   type Source,
   scannedListSchema,
+  type Tag,
   type Work,
   workStateSchema,
 } from "@/lib/model";
@@ -238,10 +239,25 @@ function updatedWork(work: Work, item: ReviewItem, now: number): Work {
 export function importedLibrary(
   items: readonly ReviewItem[],
   now: number,
+  /** Tags kept by the user for each reviewed work; the new ones join the library. */
+  tagsOf: (item: ReviewItem) => readonly Tag[] = () => [],
   newId: () => string = () => crypto.randomUUID(),
 ): Library {
-  const works = items.map((item) =>
-    item.existing ? updatedWork(item.existing, item, now) : newWork(item, now, newId()),
-  );
-  return { ...EMPTY_LIBRARY, works: Object.fromEntries(works.map((work) => [work.id, work])) };
+  const tags = new Map<string, Tag>();
+  const works = items.map((item) => {
+    const work = item.existing
+      ? updatedWork(item.existing, item, now)
+      : newWork(item, now, newId());
+    const own = tagsOf(item);
+    for (const { value, label } of own) {
+      tags.set(value, { value, label });
+    }
+    const values = new Set([...work.tags, ...own.map((tag) => tag.value)]);
+    return { ...work, tags: [...values].slice(0, 100) };
+  });
+  return {
+    ...EMPTY_LIBRARY,
+    tags: [...tags.values()],
+    works: Object.fromEntries(works.map((work) => [work.id, work])),
+  };
 }

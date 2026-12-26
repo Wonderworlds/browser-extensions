@@ -2336,5 +2336,71 @@
   },
   "sheetRereadStopped": {
     "message": "Back to your furthest chapter."
+  },
+  "tagsLoading": {
+    "message": "Looking for the tags of the site…"
+  },
+  "tagsFound": {
+    "message": "Tags from the site"
+  },
+  "tagsAll": {
+    "message": "Check all"
+  },
+  "tagsNone": {
+    "message": "Uncheck all"
+  },
+  "tagsNewHelp": {
+    "message": "Your own tags are already checked. The new ones you check join your list."
+  },
+  "tagsSiteName": {
+    "message": "On the site: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importTags": {
+    "message": "Tags of the works"
+  },
+  "importTagsWant": {
+    "message": "Also get the tags from the site"
+  },
+  "importTagsHow": {
+    "message": "The page of each work is read, one at a time. You choose the tags before importing."
+  },
+  "importTagsNext": {
+    "message": "Get the tags"
+  },
+  "importTagsReading": {
+    "message": "Works read: $P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importTagsKeepOpen": {
+    "message": "Stay on this page until it is done."
+  },
+  "importTagsStop": {
+    "message": "Stop and keep these tags"
+  },
+  "importTagsFound": {
+    "message": "Works with tags: $P1$ of $P2$. Choose the tags to keep.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importTagsEmpty": {
+    "message": "No tag was found on the site. The works can be imported without tags."
   }
 }

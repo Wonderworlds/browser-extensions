@@ -2,6 +2,8 @@ import { browser } from "wxt/browser";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import type { PageView } from "@/lib/protocol";
 
+type FramesView = Omit<PageView, "about">;
+
 /**
  * The panel and the toast, displayed over the page: two pages of the extension in frames, inside
  * a closed shadow root. The site cannot read them nor style them. Styles are set one by one
@@ -69,7 +71,7 @@ function createNarrowing(root: HTMLElement) {
 }
 
 export interface Frames {
-  show(view: PageView): void;
+  show(view: FramesView): void;
 }
 
 /** `titles`: names of the frames for screen readers. */
@@ -79,7 +81,7 @@ export function createFrames(
 ): Frames {
   const extensionOrigin = new URL(browser.runtime.getURL("/toast.html")).origin;
   const narrowing = createNarrowing(document.documentElement);
-  let view: PageView = { panel: "closed", toast: false };
+  let view: FramesView = { panel: "closed", toast: false };
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
   let panel: HTMLIFrameElement | null = null;

@@ -10,11 +10,13 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 import { CircleCheckIcon, SearchIcon } from "lucide-react";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTagChoice } from "@/components/use-site-tags";
 import { WorkCover } from "@/components/WorkCover";
 import { STATE_KEYS } from "@/components/work-text";
 import { plural, t } from "@/lib/i18n";
 import { type Library, WORK_STATES, workStateSchema } from "@/lib/model";
 import type { TabState } from "@/lib/tab-state";
+import { keptTags } from "@/lib/tag-match";
 import {
   buildReview,
   type ImportList,
@@ -26,10 +28,13 @@ import {
 } from "../lib/import-review";
 import { readDraft, writeDraft } from "../lib/session";
 import { usePanel } from "../lib/use-panel";
+import { useTagScan, worksToTag } from "../lib/use-tag-scan";
+import { ImportTags } from "./ImportTags";
 
 type Step =
   | { kind: "scan" }
   | { kind: "review" }
+  | { kind: "tags" }
   | { kind: "done"; added: number; updated: number; undo: string | null };
 
 const counted = (count: number, one: Parameters<typeof t>[0], other: Parameters<typeof t>[0]) =>
@@ -45,9 +50,13 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
 
   // Not recomputed once done: the library then contains the imported works.
   const review = useMemo(
-    () => (step.kind === "review" ? buildReview(library, lists) : []),
+    () => (step.kind === "review" || step.kind === "tags" ? buildReview(library, lists) : []),
     [step.kind, library, lists],
   );
+  const [wantTags, setWantTags] = useState(true);
+  const { scan: tagScan, start, stop } = useTagScan(actions.siteTags);
+  const siteLabels = useMemo(() => [...tagScan.labels.values()].flat(), [tagScan.labels]);
+  const tagChoice = useTagChoice(siteLabels, library.tags);
   const chosen = review.filter((item) => !skipped.has(item.id));
   const found = lists.reduce((sum, list) => sum + list.works.length, 0);
   const kept = lists
@@ -68,7 +77,11 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
     const undo = await actions.run({
       type: "importLibrary",
       mode: "merge",
-      library: importedLibrary(chosen, Date.now()),
+      library: importedLibrary(chosen, Date.now(), (item) =>
+        step.kind === "tags"
+          ? keptTags(tagScan.labels.get(item.id) ?? [], tagChoice.found, tagChoice.picked)
+          : [],
+      ),
     });
     if (undo) {
       const updated = chosen.filter((item) => item.existing).length;
@@ -93,16 +106,53 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
     );
   }
 
+  if (step.kind === "tags") {
+    return (
+      <Layout
+        title={t("importTags")}
+        footer={
+          <>
+            <Button className="flex-1" disabled={tagScan.running} onClick={() => void run()}>
+              {counted(chosen.length, "importRunOne", "importRunOther")}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                stop();
+                setStep({ kind: "review" });
+              }}
+            >
+              {t("back")}
+            </Button>
+          </>
+        }
+      >
+        <ImportTags scan={tagScan} choice={tagChoice} onStop={stop} />
+      </Layout>
+    );
+  }
+
   if (step.kind === "review") {
+    const toTag = wantTags ? worksToTag(chosen, tab.analysis?.origin) : [];
+    const next = () => {
+      if (toTag.length === 0) {
+        void run();
+        return;
+      }
+      setStep({ kind: "tags" });
+      void start(toTag);
+    };
     return (
       <Layout
         title={t("importReview")}
         footer={
           <>
-            <Button className="flex-1" disabled={chosen.length === 0} onClick={() => void run()}>
+            <Button className="flex-1" disabled={chosen.length === 0} onClick={next}>
               {chosen.length === 0
                 ? t("importRunNone")
-                : counted(chosen.length, "importRunOne", "importRunOther")}
+                : toTag.length > 0
+                  ? t("importTagsNext")
+                  : counted(chosen.length, "importRunOne", "importRunOther")}
             </Button>
             <Button variant="ghost" onClick={() => setStep({ kind: "scan" })}>
               {t("back")}
@@ -110,6 +160,14 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
           </>
         }
       >
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a button, which a label names */}
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg bg-muted/60 p-3">
+          <Checkbox checked={wantTags} onCheckedChange={(on) => setWantTags(on === true)} />
+          <span className="flex flex-col gap-1 text-sm">
+            {t("importTagsWant")}
+            <span className="text-muted-foreground text-xs">{t("importTagsHow")}</span>
+          </span>
+        </label>
         <ul>
           {review.map((item) => (
             <ReviewRow

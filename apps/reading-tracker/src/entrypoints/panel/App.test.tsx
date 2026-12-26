@@ -13,6 +13,7 @@ import { App } from "./App";
 let commands: Command[] = [];
 let opened: { tabId: number; workId: string; newTab: boolean }[] = [];
 let scanned: ScannedList[] = [];
+let siteTags: Record<string, string[]> = {};
 
 async function answer(type: string, data: unknown): Promise<unknown> {
   if (type === "library.run") {
@@ -25,6 +26,9 @@ async function answer(type: string, data: unknown): Promise<unknown> {
     opened.push(data as (typeof opened)[number]);
     return true;
   }
+  if (type === "page.tags") {
+    return siteTags[(data as { url?: string }).url ?? "page"] ?? [];
+  }
   return { "tab.id": 1, "page.scan": scanned }[type];
 }
 
@@ -32,6 +36,7 @@ beforeEach(() => {
   commands = [];
   opened = [];
   scanned = [];
+  siteTags = {};
   sessionStorage.clear();
   spyOn(messaging, "sendMessage").mockImplementation(answer as typeof messaging.sendMessage);
 });
@@ -191,12 +196,35 @@ test("imports the lists of the page after a review", async () => {
   fireEvent.mouseDown(await screen.findByRole("tab", { name: "Importer une liste" }));
   fireEvent.click(await screen.findByRole("button", { name: "Analyser la page" }));
   fireEvent.click(await screen.findByRole("button", { name: "Vérifier les 2 œuvres" }));
+  siteTags = { "https://a.test/p": ["Steam-punk", "Mystery", "Drama"] };
   const rows = screen.getAllByRole("listitem");
   expect(rows.map((row) => within(row).getByRole("checkbox"))).toHaveLength(2);
   expect(rows.at(1)?.textContent).toContain("Déjà suivie, on garde le ch. 7");
+  fireEvent.click(screen.getByRole("button", { name: "Récupérer les tags" }));
+  // Iron Mist has tags already: its page is not read.
+  await screen.findByText(/Œuvres avec des tags : 1 sur 1/);
+  fireEvent.click(screen.getByRole("button", { name: /^Mystery/ }));
   fireEvent.click(screen.getByRole("button", { name: "Importer 2 œuvres" }));
   await screen.findByText("1 œuvre ajoutée, 1 mise à jour");
-  expect(Object.values((await libraryItem.getValue()).works)).toHaveLength(2);
+  const { works, tags } = await libraryItem.getValue();
+  expect(Object.values(works).map((work) => [work.title, work.tags])).toEqual([
+    ["Brume de fer", ["steampunk"]],
+    ["Sept Phares", ["steampunk", "mystery"]],
+  ]);
+  expect(tags.map(({ label }) => label)).toEqual(["Steampunk", "Mystery"]);
+});
+
+test("adds the work of the page with the tags of the site", async () => {
+  siteTags = { page: ["Steampunk", "Romance"] };
+  await show({ analysis: makeAnalysis({ title: "Sept Phares", key: "/n" }), siteId: "site" });
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Romance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter à ma liste" }));
+  await waitFor(async () => {
+    const { works } = await libraryItem.getValue();
+    const added = Object.values(works).find(({ title }) => title === "Sept Phares");
+    expect(added?.tags).toEqual(["steampunk", "romance"]);
+  });
 });
 
 test("fills the form with the element targeted in the page", async () => {

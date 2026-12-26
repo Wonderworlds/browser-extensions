@@ -1,6 +1,8 @@
 import { Button } from "@repo/ui/components/button";
 import { SearchIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { SiteTagList } from "@/components/SiteTagList";
+import { useSiteTags } from "@/components/use-site-tags";
 import { t } from "@/lib/i18n";
 import { messaging } from "@/lib/protocol";
 import type { TabState } from "@/lib/tab-state";
@@ -38,12 +40,25 @@ async function follow(
   values: WorkValues,
   previousRead: boolean,
   savePick: boolean,
+  tags: string[],
 ): Promise<undefined> {
   if (savePick) {
     await messaging.sendMessage("page.savePick", {});
   }
-  await messaging.sendMessage("work.follow", { ...values, previousRead });
+  await messaging.sendMessage("work.follow", { ...values, previousRead, tags });
 }
+
+const readTags = () => messaging.sendMessage("page.tags", {});
+
+function useToastTags() {
+  const { state, library } = useToast();
+  return useSiteTags(state.analysis?.url ?? null, readTags, library.tags);
+}
+type ToastTags = ReturnType<typeof useToastTags>;
+
+const OfferedTags = ({ tags }: { tags: ToastTags }) => (
+  <SiteTagList choice={tags} className="max-h-24" />
+);
 
 async function ignore(): Promise<undefined> {
   await messaging.sendMessage("work.ignore", {});
@@ -56,6 +71,7 @@ export function NewWork() {
   const fromForm = state.picked !== null && state.picked.target !== "zone";
   const [view, setView] = useState<"ask" | "edit" | "link">(fromForm ? "edit" : "ask");
   const [previous, setPrevious] = useState(true);
+  const tags = useToastTags();
   const title = analysis?.title ?? "";
   const chapter = analysis?.chapter ?? null;
   const total = analysis?.total ?? null;
@@ -66,7 +82,14 @@ export function NewWork() {
     return <LinkToWork picture={picture} onBack={() => setView("ask")} />;
   }
   if (view === "edit" || !title) {
-    return <EditWork previous={previous} onPrevious={setPrevious} onBack={() => setView("ask")} />;
+    return (
+      <EditWork
+        tags={tags}
+        previous={previous}
+        onPrevious={setPrevious}
+        onBack={() => setView("ask")}
+      />
+    );
   }
   return (
     <ToastCard
@@ -76,7 +99,9 @@ export function NewWork() {
       actions={
         <>
           <ToastButton
-            onClick={() => run(() => follow({ title, chapter, total, cover }, previous, false))}
+            onClick={() =>
+              run(() => follow({ title, chapter, total, cover }, previous, false, tags.labels))
+            }
           >
             {t("toastFollow")}
           </ToastButton>
@@ -90,6 +115,7 @@ export function NewWork() {
       }
     >
       <PreviousRead chapter={chapter} checked={previous} onChange={setPrevious} />
+      <OfferedTags tags={tags} />
       <Button
         type="button"
         variant="link"
@@ -103,10 +129,12 @@ export function NewWork() {
 }
 
 function EditWork({
+  tags,
   previous,
   onPrevious,
   onBack,
 }: {
+  tags: ToastTags;
   previous: boolean;
   onPrevious: (previous: boolean) => void;
   onBack: () => void;
@@ -120,7 +148,7 @@ function EditWork({
     const parsed = parseFields(fields);
     if (parsed.ok) {
       const savePick = shouldSavePick(state.picked, fields);
-      run(() => follow(parsed.values, previous, savePick));
+      run(() => follow(parsed.values, previous, savePick, tags.labels));
     } else {
       refuse(parsed.error);
     }
@@ -191,6 +219,7 @@ function EditWork({
         checked={previous}
         onChange={onPrevious}
       />
+      <OfferedTags tags={tags} />
     </ToastCard>
   );
 }
@@ -201,6 +230,7 @@ export function UnknownTitle() {
   const [linking, setLinking] = useState(false);
   const [previous, setPrevious] = useState(true);
   const { fields, change, errorOf, refuse } = useWorkFields(fieldsOf(state));
+  const tags = useToastTags();
   const picture = <ToastIcon icon={SearchIcon} />;
 
   if (linking) {
@@ -210,7 +240,7 @@ export function UnknownTitle() {
     const parsed = parseFields(fields);
     if (parsed.ok) {
       const savePick = shouldSavePick(state.picked, fields);
-      run(() => follow(parsed.values, previous, savePick));
+      run(() => follow(parsed.values, previous, savePick, tags.labels));
     } else {
       refuse(parsed.error);
     }
@@ -254,6 +284,7 @@ export function UnknownTitle() {
         checked={previous}
         onChange={setPrevious}
       />
+      <OfferedTags tags={tags} />
     </ToastCard>
   );
 }

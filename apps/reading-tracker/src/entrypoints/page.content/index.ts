@@ -148,9 +148,14 @@ export default defineContentScript({
     }
 
     let views = 0;
-    const show = (view: PageView) => {
+    let toast = false;
+    const show = ({ about, ...view }: PageView) => {
       views += 1;
-      frames.show(view);
+      // The background may not know this page yet: its question is about the one just left.
+      if (about === null || about === url) {
+        toast = view.toast;
+      }
+      frames.show({ ...view, toast });
     };
     const showView = async () => {
       const before = views;

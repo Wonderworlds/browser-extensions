@@ -9,10 +9,15 @@ import { ToastView } from "./ToastView";
 
 let sent: [type: string, data: unknown][] = [];
 let send: ReturnType<typeof spyOn>;
+let siteTags: string[] = [];
 
 beforeEach(() => {
   sent = [];
+  siteTags = [];
   send = spyOn(messaging, "sendMessage").mockImplementation(((type: string, data: unknown) => {
+    if (type === "page.tags") {
+      return Promise.resolve(siteTags); // Only a reading, asked when the toast appears.
+    }
     sent.push([type, data]);
     return Promise.resolve(type === "library.undo" || type === "page.pick" ? true : undefined);
   }) as typeof messaging.sendMessage);
@@ -23,7 +28,11 @@ afterEach(() => {
 });
 
 const work = makeWork({ id: "w", title: "Brume de fer", readThrough: 7, total: 12 });
-const library = { ...EMPTY_LIBRARY, works: { w: work, x: makeWork({ id: "x" }) } };
+const library = {
+  ...EMPTY_LIBRARY,
+  tags: [{ value: "sf", label: "SF" }],
+  works: { w: work, x: makeWork({ id: "x" }) },
+};
 const button = (name: string) => screen.getByRole("button", { name });
 
 function show(toast: Toast, state: Partial<TabState> = {}) {
@@ -71,8 +80,20 @@ describe("newWork", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toEqual([
       "work.follow",
-      { title: "Work", chapter: 12, total: 140, cover: null, previousRead: true },
+      { title: "Work", chapter: 12, total: 140, cover: null, previousRead: true, tags: [] },
     ]);
+  });
+
+  test("offers the tags of the site: the known ones are kept, the new ones are chosen", async () => {
+    siteTags = ["Steampunk", "Sci-Fi", "Drama"];
+    show({ kind: "newWork" });
+    const known = await screen.findByRole("button", { name: "SF" });
+    expect(known.getAttribute("aria-pressed")).toBe("true");
+    expect(button("Drama").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button("Steampunk"));
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ tags: ["SF", "Steampunk"] });
   });
 
   test("fills the form with the element targeted in the page, and keeps it for the site", async () => {

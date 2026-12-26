@@ -57,3 +57,35 @@ export async function learnTotal(tabId: number): Promise<void> {
     }
   });
 }
+
+/** Pages already read for their tags: closing and opening the form does not ask the site again. */
+const readTags = new Map<string, string[]>();
+const MAX_READ = 500;
+
+/** Genres and tags of a work: from the page displayed, else from the work's own page. */
+export async function siteTags(tabId: number, url?: string): Promise<string[] | null> {
+  const { analysis } = await transact((transaction) => transaction.tab(tabId));
+  if (url === undefined && analysis && analysis.tags.length > 0) {
+    return analysis.tags;
+  }
+  const page = url ?? analysis?.workUrl;
+  if (!page || (url === undefined && page === analysis?.url)) {
+    return url === undefined ? [] : null;
+  }
+  const known = readTags.get(page);
+  if (known) {
+    return known;
+  }
+  const answer = await toContent(tabId, (target) =>
+    messaging.sendMessage("content.learn", { url: page }, target),
+  );
+  const tags = answer?.value?.tags;
+  if (!tags) {
+    return null;
+  }
+  if (readTags.size >= MAX_READ) {
+    readTags.clear();
+  }
+  readTags.set(page, tags);
+  return tags;
+}

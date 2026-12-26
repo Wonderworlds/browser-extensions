@@ -116,6 +116,7 @@ export function followCommands(
     chapter: number | null;
     total: number | null;
     previousRead: boolean;
+    tags?: string[] | undefined;
   },
   tab: Pick<TabState, "page" | "pages">,
   now: number,
@@ -135,6 +136,7 @@ export function followCommands(
           .slice(0, 100),
         readThrough: given.previousRead && chapter ? Math.ceil(chapter) - 1 : 0,
         externalIds: analysis.externalIds,
+        tags: given.tags ?? [],
         sources: [
           {
             ...newSource({ ...analysis, chapter }, siteId, key, 0),

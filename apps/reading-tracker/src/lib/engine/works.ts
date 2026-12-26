@@ -114,6 +114,7 @@ export interface FollowRequest {
   chapter: number | null;
   total: number | null;
   previousRead: boolean;
+  tags?: string[] | undefined;
 }
 
 export function followWork(tabId: number, given: FollowRequest): Promise<{ workId: string }> {

@@ -46,6 +46,8 @@ export interface PanelActions {
   cancelPick: () => Promise<void>;
   /** Lists of works of the page; null when it cannot be read. */
   scan: () => Promise<ScannedList[] | null>;
+  /** Tags given by the site to the work of the page, or to the one at `url`. */
+  siteTags: (url?: string) => Promise<string[] | null>;
   setPeek: (peek: boolean) => Promise<void>;
 }
 
@@ -163,6 +165,10 @@ function createActions(tabId: number | null, framed: boolean): PanelActions {
       }),
     cancelPick: () => send(() => messaging.sendMessage("page.cancelPick", tab)),
     scan: () => attempt(() => messaging.sendMessage("page.scan", tab), null),
+    siteTags: async (url) =>
+      tabId === null
+        ? null
+        : messaging.sendMessage("page.tags", { tabId, ...(url === undefined ? {} : { url }) }),
     setPeek: (peek) => send(() => messaging.sendMessage("reading.peek", { ...tab, peek })),
   };
 }
