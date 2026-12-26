@@ -1,5 +1,6 @@
+import { selectorFor } from "@repo/extension-kit/selector";
 import type { PageCondition } from "@/lib/model";
-import { compilePattern, isEnabled, readableText, result, safeQueryAll, selectorFor } from "./dom";
+import { compilePattern, isEnabled, readableText, result, safeQueryAll } from "./dom";
 import type { Availability } from "./types";
 
 type SelectorCondition = Extract<PageCondition, { selector: string }>;

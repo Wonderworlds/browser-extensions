@@ -1,15 +1,17 @@
 import { expect, test } from "bun:test";
-import { html } from "../strategies/test-utils";
 import { pickSelector } from "./selector";
 
-const doc = html(`<body>
+const doc = new DOMParser().parseFromString(
+  `<body>
   <main>
     <section id="offers"><p>Complet</p></section>
     <div class="calendar css-1x2y3z"><ul><li>Lun</li><li>Mar</li></ul></div>
     <div class="card"><span>a</span></div><div class="card"><span>b</span></div>
     <button data-testid="buy">Réserver</button>
   </main>
-</body>`);
+</body>`,
+  "text/html",
+);
 const get = (selector: string) => {
   const element = doc.querySelector(selector);
   if (!element) {

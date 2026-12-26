@@ -1,4 +1,5 @@
-import { isEnabled, readableText, result, safeQueryAll, selectorFor } from "./dom";
+import { selectorFor } from "@repo/extension-kit/selector";
+import { isEnabled, readableText, result, safeQueryAll } from "./dom";
 import type { Availability } from "./types";
 
 /** What a site shows when tickets are on sale, and when they are not. */

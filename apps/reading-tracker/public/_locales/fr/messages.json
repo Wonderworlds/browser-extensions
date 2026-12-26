@@ -1,0 +1,73 @@
+{
+  "extName": {
+    "message": "Suivi de lecture"
+  },
+  "extDescription": {
+    "message": "Une seule liste de lecture pour vos mangas, comics et romans, sur tous vos sites."
+  },
+  "actionTitle": {
+    "message": "Suivi de lecture"
+  },
+  "commandPanel": {
+    "message": "Ouvrir ou fermer le panneau"
+  },
+  "commandResume": {
+    "message": "Reprendre la dernière lecture"
+  },
+  "close": {
+    "message": "Fermer"
+  },
+  "cancel": {
+    "message": "Annuler"
+  },
+  "undo": {
+    "message": "Annuler"
+  },
+  "back": {
+    "message": "Retour"
+  },
+  "save": {
+    "message": "Enregistrer"
+  },
+  "remove": {
+    "message": "Retirer"
+  },
+  "stateTodo": {
+    "message": "À commencer"
+  },
+  "stateReading": {
+    "message": "En cours"
+  },
+  "statePaused": {
+    "message": "En pause"
+  },
+  "stateDone": {
+    "message": "Terminée"
+  },
+  "stateUpToDate": {
+    "message": "À jour"
+  },
+  "workPickerLabel": {
+    "message": "Œuvre de votre liste"
+  },
+  "workPickerPlaceholder": {
+    "message": "Écrire un titre"
+  },
+  "workPickerSuggestions": {
+    "message": "Suggestions"
+  },
+  "workPickerResults": {
+    "message": "Votre bibliothèque"
+  },
+  "workPickerNone": {
+    "message": "Aucune œuvre ne correspond."
+  },
+  "coverAlt": {
+    "message": "Couverture de $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  }
+}

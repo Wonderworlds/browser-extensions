@@ -1,0 +1,7 @@
+{
+  "extends": ["@repo/tsconfig/react.json", "./.wxt/tsconfig.json"],
+  "compilerOptions": {
+    "types": ["bun"]
+  },
+  "include": ["src", ".wxt/wxt.d.ts", "wxt.config.ts"]
+}

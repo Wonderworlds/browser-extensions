@@ -1,0 +1,73 @@
+{
+  "extName": {
+    "message": "Reading Tracker"
+  },
+  "extDescription": {
+    "message": "One reading list for manga, comics and novels, across all your sites."
+  },
+  "actionTitle": {
+    "message": "Reading Tracker"
+  },
+  "commandPanel": {
+    "message": "Open or close the panel"
+  },
+  "commandResume": {
+    "message": "Resume the last reading"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "stateTodo": {
+    "message": "To start"
+  },
+  "stateReading": {
+    "message": "Reading"
+  },
+  "statePaused": {
+    "message": "Paused"
+  },
+  "stateDone": {
+    "message": "Finished"
+  },
+  "stateUpToDate": {
+    "message": "Up to date"
+  },
+  "workPickerLabel": {
+    "message": "Work of your list"
+  },
+  "workPickerPlaceholder": {
+    "message": "Type a title"
+  },
+  "workPickerSuggestions": {
+    "message": "Suggestions"
+  },
+  "workPickerResults": {
+    "message": "Your library"
+  },
+  "workPickerNone": {
+    "message": "No matching work."
+  },
+  "coverAlt": {
+    "message": "Cover of $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  }
+}

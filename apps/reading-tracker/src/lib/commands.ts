@@ -1,0 +1,615 @@
+import { z } from "zod";
+import {
+  chapterNumber,
+  externalIdsSchema,
+  type Ignored,
+  type Library,
+  librarySchema,
+  originSchema,
+  positionSchema,
+  selectorsSchema,
+  siteSchema,
+  sourceSchema,
+  type Work,
+  webUrl,
+  workSchema,
+  workStateSchema,
+} from "./model";
+import { lastRead, markRead, markUnread, toWorkNumber } from "./progress";
+import { fold, tagValue } from "./text";
+
+/**
+ * Every change of the library goes through one command, applied by the background: a single
+ * writer, so two tabs never overwrite each other. `applyCommand` is pure and returns the same
+ * object when nothing changes.
+ */
+
+const id = z.string().min(1).max(100);
+const ids = z.array(id).min(1).max(10_000);
+const source = sourceSchema.omit({ lastReadAt: true });
+
+/** A work to create. `id` is chosen by the caller, so it can link to it at once. */
+export const newWorkSchema = workSchema
+  .omit({ createdAt: true, updatedAt: true, history: true, lastReadAt: true })
+  .partial({
+    altTitles: true,
+    cover: true,
+    total: true,
+    readThrough: true,
+    extra: true,
+    position: true,
+    saga: true,
+    tags: true,
+    note: true,
+    externalIds: true,
+    sources: true,
+  });
+
+const commands = [
+  z.object({ type: z.literal("addWorks"), works: z.array(newWorkSchema).min(1).max(5_000) }),
+  z.object({
+    type: z.literal("editWork"),
+    id,
+    patch: workSchema
+      .pick({ title: true, altTitles: true, cover: true, total: true, saga: true, note: true })
+      .partial(),
+  }),
+  z.object({ type: z.literal("setState"), ids, state: workStateSchema }),
+  z.object({ type: z.literal("removeWorks"), ids }),
+
+  /** Adds a site to a work, or replaces the source with the same site and key. */
+  z.object({ type: z.literal("linkSource"), id, source, altTitle: z.string().max(500).optional() }),
+  z.object({ type: z.literal("unlinkSource"), id, siteId: id, key: z.string() }),
+  /** What a page teaches about a source, in the site's numbers. Never lowers progress. */
+  z.object({
+    type: z.literal("learnSource"),
+    id,
+    siteId: id,
+    key: z.string(),
+    total: chapterNumber.nullable(),
+    complete: z.boolean().nullable(),
+    chapters: sourceSchema.shape.chapters,
+    externalIds: externalIdsSchema,
+    altTitles: workSchema.shape.altTitles,
+    cover: webUrl.nullable(),
+  }),
+
+  // Reading. Chapters are the work's numbers.
+  z.object({ type: z.literal("readChapters"), id, chapters: z.array(chapterNumber).min(1) }),
+  z.object({ type: z.literal("unreadChapter"), id, chapter: chapterNumber }),
+  /** "I have read up to chapter N": corrects the progress in both directions. */
+  z.object({ type: z.literal("setReadThrough"), id, chapter: chapterNumber }),
+  z.object({
+    type: z.literal("setPosition"),
+    id,
+    position: positionSchema.omit({ at: true }),
+  }),
+
+  // Tags are given by label or value; `tagValue` decides which tag it is.
+  z.object({
+    type: z.literal("tagWorks"),
+    ids,
+    add: z.array(z.string().max(100)),
+    remove: z.array(z.string().max(100)),
+  }),
+  /** Renames a tag; merges it when the new value belongs to another tag. */
+  z.object({ type: z.literal("renameTag"), value: z.string(), label: z.string().max(100) }),
+  z.object({ type: z.literal("deleteTag"), value: z.string() }),
+
+  z.object({ type: z.literal("addSaga"), id, title: z.string().trim().min(1).max(500) }),
+  z.object({
+    type: z.literal("editSaga"),
+    id,
+    title: z.string().trim().min(1).max(500),
+  }),
+
+  z.object({ type: z.literal("addSite"), site: siteSchema.omit({ addedAt: true }) }),
+  z.object({
+    type: z.literal("editSite"),
+    id,
+    patch: siteSchema.pick({ name: true, enabled: true, measure: true }).partial(),
+    selectors: selectorsSchema.optional(),
+  }),
+  z.object({ type: z.literal("addOrigin"), id, origin: originSchema }),
+  /** Works and their progress stay in the library. */
+  z.object({ type: z.literal("removeSite"), id }),
+
+  z.object({
+    type: z.literal("ignore"),
+    id,
+    title: z.string().max(500),
+    siteId: id,
+    key: z.string().max(1_000),
+    externalIds: externalIdsSchema,
+  }),
+  z.object({ type: z.literal("unignore"), id }),
+
+  /** The content of an exported file. `merge` keeps the furthest progress of both sides. */
+  z.object({
+    type: z.literal("importLibrary"),
+    library: librarySchema,
+    mode: z.enum(["merge", "replace"]),
+  }),
+] as const;
+
+export const commandSchema = z.discriminatedUnion("type", commands);
+export type Command = z.infer<typeof commandSchema>;
+type CommandOf<T extends Command["type"]> = Extract<Command, { type: T }>;
+
+/** Drops the keys set to `undefined`: they would erase stored values. */
+function defined<T extends object>(value: T): { [K in keyof T]?: Exclude<T[K], undefined> } {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as {
+    [K in keyof T]?: Exclude<T[K], undefined>;
+  };
+}
+
+function updateWork(
+  library: Library,
+  workId: string,
+  now: number,
+  update: (work: Work) => Partial<Work> | null,
+): Library {
+  const work = library.works[workId];
+  const patch = work ? update(work) : null;
+  if (!work || !patch) {
+    return library;
+  }
+  return {
+    ...library,
+    works: { ...library.works, [workId]: { ...work, ...patch, updatedAt: now } },
+  };
+}
+
+const uniqueBy = <T>(items: readonly T[], key: (item: T) => unknown): T[] => [
+  ...new Map(items.map((item) => [key(item), item])).values(),
+];
+
+const mergeTitles = (work: Work, titles: readonly string[]): string[] =>
+  uniqueBy([...work.altTitles, ...titles].filter(Boolean).toReversed(), fold)
+    .toReversed()
+    .filter((title) => fold(title) !== fold(work.title))
+    .slice(0, 100);
+
+function addWorks(library: Library, { works }: CommandOf<"addWorks">, now: number): Library {
+  let next = library;
+  for (const { tags = [], sources = [], ...given } of works) {
+    const readThrough = given.readThrough ?? 0;
+    const work: Work = {
+      id: given.id,
+      title: given.title,
+      state: given.state,
+      altTitles: given.altTitles ?? [],
+      cover: given.cover ?? null,
+      total: given.total ?? null,
+      readThrough,
+      extra: given.extra ?? [],
+      position: given.position ?? null,
+      saga: given.saga ?? null,
+      note: given.note ?? "",
+      externalIds: given.externalIds ?? {},
+      sources,
+      tags: [],
+      history: [],
+      createdAt: now,
+      updatedAt: now,
+      lastReadAt: readThrough > 0 || given.state === "reading" ? now : null,
+    };
+    next = { ...next, works: { ...next.works, [work.id]: work } };
+    if (tags.length > 0) {
+      next = tagWorks(next, { type: "tagWorks", ids: [work.id], add: tags, remove: [] }, now);
+    }
+  }
+  return next;
+}
+
+function tagWorks(library: Library, command: CommandOf<"tagWorks">, now: number): Library {
+  const add = uniqueBy(
+    command.add.map((label) => ({ value: tagValue(label), label: label.trim() })),
+    (tag) => tag.value,
+  ).filter((tag) => tag.value);
+  const known = new Set(library.tags.map((tag) => tag.value));
+  const created = add.filter((tag) => !known.has(tag.value));
+  const remove = new Set(command.remove.map(tagValue));
+  let next = created.length > 0 ? { ...library, tags: [...library.tags, ...created] } : library;
+  for (const workId of command.ids) {
+    next = updateWork(next, workId, now, (work) => {
+      const tags = [...new Set([...work.tags, ...add.map((tag) => tag.value)])].filter(
+        (value) => !remove.has(value),
+      );
+      return tags.join("\n") === work.tags.join("\n") ? null : { tags };
+    });
+  }
+  return next;
+}
+
+/** Replaces a tag value on every work (`null` removes it). */
+function replaceTag(library: Library, from: string, to: string | null, now: number): Library {
+  let next = library;
+  for (const work of Object.values(library.works)) {
+    if (work.tags.includes(from)) {
+      next = updateWork(next, work.id, now, ({ tags }) => ({
+        tags: [...new Set(tags.flatMap((tag) => (tag === from ? (to ?? []) : tag)))],
+      }));
+    }
+  }
+  return next;
+}
+
+function renameTag(library: Library, command: CommandOf<"renameTag">, now: number): Library {
+  const value = tagValue(command.label);
+  if (!value || !library.tags.some((tag) => tag.value === command.value)) {
+    return library;
+  }
+  const label = command.label.trim();
+  const merged = value !== command.value && library.tags.some((tag) => tag.value === value);
+  const tags = merged
+    ? library.tags.filter((tag) => tag.value !== command.value)
+    : library.tags.map((tag) => (tag.value === command.value ? { value, label } : tag));
+  const next = { ...library, tags };
+  return value === command.value ? next : replaceTag(next, command.value, value, now);
+}
+
+/** After a reading change: starts the work, and ends it when the site says it is complete. */
+function readingState(work: Work, reading: Pick<Work, "readThrough" | "extra">): Partial<Work> {
+  const complete = work.sources.some((item) => item.complete);
+  const all = work.total !== null && work.total > 0 && reading.readThrough >= work.total;
+  if (complete && all) {
+    return { ...reading, state: "done" };
+  }
+  return { ...reading, state: "reading" };
+}
+
+function readChapters(library: Library, command: CommandOf<"readChapters">, now: number): Library {
+  return updateWork(library, command.id, now, (work) => {
+    let reading: Pick<Work, "readThrough" | "extra"> = work;
+    for (const chapter of command.chapters) {
+      reading = markRead(reading, chapter);
+    }
+    if (reading.readThrough === work.readThrough && reading.extra.length === work.extra.length) {
+      return null; // Read again: nothing new.
+    }
+    const { position } = work;
+    const finished = position !== null && command.chapters.includes(position.chapter);
+    return {
+      // "Done" is only left by the user: reading a bonus chapter does not reopen the work.
+      ...(work.state === "done" ? reading : readingState(work, reading)),
+      position: finished ? null : position,
+      history: [...work.history, ...command.chapters.map((chapter) => ({ chapter, at: now }))],
+      lastReadAt: now,
+    };
+  });
+}
+
+function learnSource(library: Library, command: CommandOf<"learnSource">, now: number): Library {
+  return updateWork(library, command.id, now, (work) => {
+    const index = work.sources.findIndex(
+      (item) => item.siteId === command.siteId && item.key === command.key,
+    );
+    const known = work.sources[index];
+    if (!known) {
+      return null;
+    }
+    const chapters = uniqueBy([...known.chapters, ...command.chapters], (c) => c.n).sort(
+      (a, b) => a.n - b.n,
+    );
+    const learned = {
+      ...known,
+      total: command.total ?? known.total,
+      complete: command.complete ?? known.complete,
+      chapters,
+    };
+    // The user may have corrected the total: only a new value from the site changes it.
+    const total =
+      learned.total !== null && learned.total !== known.total
+        ? Math.max(work.total ?? 0, toWorkNumber(known, learned.total))
+        : work.total;
+    const patch: Partial<Work> = {
+      sources: work.sources.with(index, learned),
+      total,
+      altTitles: mergeTitles(work, command.altTitles),
+      externalIds: { ...command.externalIds, ...work.externalIds },
+      cover: work.cover ?? command.cover,
+    };
+    const same = Object.entries(patch).every(
+      ([key, value]) => JSON.stringify(value) === JSON.stringify(work[key as keyof Work]),
+    );
+    if (same) {
+      return null;
+    }
+    const next = { ...work, ...patch };
+    return next.state === "reading" ? { ...patch, ...readingState(next, next) } : patch;
+  });
+}
+
+/** Two copies of a work: the most recently changed one wins, the furthest progress is kept. */
+function mergeWork(a: Work, b: Work): Work {
+  const [recent, old] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a];
+  const reading = [...recent.extra, ...old.extra].reduce(markRead, {
+    readThrough: Math.max(a.readThrough, b.readThrough),
+    extra: [] as number[],
+  });
+  const position =
+    (a.position?.at ?? 0) >= (b.position?.at ?? 0)
+      ? (a.position ?? b.position)
+      : (b.position ?? a.position);
+  return {
+    ...recent,
+    ...reading,
+    altTitles: mergeTitles(recent, [old.title, ...old.altTitles]),
+    cover: recent.cover ?? old.cover,
+    total: recent.total === null ? old.total : Math.max(recent.total, old.total ?? 0),
+    position,
+    history: uniqueBy([...old.history, ...recent.history], (h) => `${h.chapter}@${h.at}`).sort(
+      (x, y) => x.at - y.at,
+    ),
+    tags: [...new Set([...recent.tags, ...old.tags])],
+    note: recent.note || old.note,
+    externalIds: { ...old.externalIds, ...recent.externalIds },
+    sources: uniqueBy([...old.sources, ...recent.sources], (s) => `${s.siteId} ${s.key}`),
+    createdAt: Math.min(a.createdAt, b.createdAt),
+    lastReadAt: Math.max(a.lastReadAt ?? 0, b.lastReadAt ?? 0) || null,
+  };
+}
+
+/** Rewrites the ids of `file` that name something `library` already has under another id. */
+function alignIds(library: Library, file: Library): Library {
+  const siteIds = new Map<string, string>();
+  for (const site of file.sites) {
+    const same = library.sites.find((known) =>
+      known.origins.some((origin) => site.origins.includes(origin)),
+    );
+    siteIds.set(site.id, same?.id ?? site.id);
+  }
+  const sagaIds = new Map(
+    file.sagas.map((saga) => [
+      saga.id,
+      library.sagas.find((known) => fold(known.title) === fold(saga.title))?.id ?? saga.id,
+    ]),
+  );
+  const siteOf = (siteId: string) => siteIds.get(siteId) ?? siteId;
+  const known = Object.values(library.works);
+  const works: Library["works"] = {};
+  for (const given of Object.values(file.works)) {
+    const work: Work = {
+      ...given,
+      sources: given.sources.map((item) => ({ ...item, siteId: siteOf(item.siteId) })),
+      position: given.position && {
+        ...given.position,
+        siteId: siteOf(given.position.siteId),
+      },
+      saga: given.saga && { ...given.saga, id: sagaIds.get(given.saga.id) ?? given.saga.id },
+    };
+    const same = library.works[work.id]
+      ? undefined
+      : known.find((other) =>
+          other.sources.some((a) =>
+            work.sources.some((b) => a.siteId === b.siteId && a.key === b.key),
+          ),
+        );
+    const workId = same?.id ?? work.id;
+    const twin = works[workId];
+    works[workId] = twin ? mergeWork(twin, { ...work, id: workId }) : { ...work, id: workId };
+  }
+  return {
+    ...file,
+    works,
+    sites: file.sites.map((site) => ({ ...site, id: siteOf(site.id) })),
+    sagas: file.sagas.map((saga) => ({ ...saga, id: sagaIds.get(saga.id) ?? saga.id })),
+    ignored: file.ignored.map((item) => ({ ...item, siteId: siteOf(item.siteId) })),
+  };
+}
+
+export function mergeLibraries(library: Library, given: Library): Library {
+  const file = alignIds(library, given);
+  const removed = uniqueBy(
+    [...library.removed, ...file.removed].sort((a, b) => a.at - b.at),
+    (item) => item.id,
+  );
+  const removedAt = new Map(removed.map((item) => [item.id, item.at]));
+  const works: Library["works"] = {};
+  for (const workId of new Set([...Object.keys(library.works), ...Object.keys(file.works)])) {
+    const mine = library.works[workId];
+    const theirs = file.works[workId];
+    const work = mine && theirs ? mergeWork(mine, theirs) : (mine ?? theirs);
+    if (work && work.updatedAt > (removedAt.get(workId) ?? -1)) {
+      works[workId] = work;
+    }
+  }
+  const sites = library.sites.map((site) => {
+    const other = file.sites.find((item) => item.id === site.id);
+    return other ? { ...site, origins: [...new Set([...other.origins, ...site.origins])] } : site;
+  });
+  return {
+    works,
+    tags: uniqueBy([...file.tags, ...library.tags], (tag) => tag.value),
+    sagas: uniqueBy([...file.sagas, ...library.sagas], (saga) => saga.id),
+    sites: uniqueBy([...file.sites, ...sites], (site) => site.id),
+    ignored: uniqueBy(
+      [...file.ignored, ...library.ignored],
+      (item) => `${item.siteId} ${item.key}`,
+    ),
+    removed: removed.filter((item) => !works[item.id]),
+  };
+}
+
+function removeWorks(library: Library, workIds: readonly string[], now: number): Library {
+  const works = { ...library.works };
+  const removed = workIds.filter((workId) => works[workId]);
+  for (const workId of removed) {
+    delete works[workId];
+  }
+  return removed.length === 0
+    ? library
+    : {
+        ...library,
+        works,
+        removed: uniqueBy(
+          [...library.removed, ...removed.map((workId) => ({ id: workId, at: now }))],
+          (item) => item.id,
+        ),
+      };
+}
+
+const editSite = (
+  library: Library,
+  siteId: string,
+  update: (site: Library["sites"][number]) => Partial<Library["sites"][number]>,
+): Library => ({
+  ...library,
+  sites: library.sites.map((site) => (site.id === siteId ? { ...site, ...update(site) } : site)),
+});
+
+type Handlers = {
+  [T in Command["type"]]: (library: Library, command: CommandOf<T>, now: number) => Library;
+};
+
+const handlers: Handlers = {
+  addWorks,
+  editWork: (library, { id: workId, patch }, now) =>
+    updateWork(library, workId, now, (work) => ({
+      ...defined(patch),
+      ...(patch.title && fold(patch.title) !== fold(work.title)
+        ? { altTitles: mergeTitles({ ...work, title: patch.title }, [work.title]) }
+        : {}),
+    })),
+  setState: (library, { ids: workIds, state }, now) =>
+    workIds.reduce(
+      (next, workId) =>
+        updateWork(next, workId, now, (work) => (work.state === state ? null : { state })),
+      library,
+    ),
+  removeWorks: (library, command, now) => removeWorks(library, command.ids, now),
+  linkSource: (library, { id: workId, source: given, altTitle }, now) =>
+    updateWork(library, workId, now, (work) => {
+      const old = work.sources.find((s) => s.siteId === given.siteId && s.key === given.key);
+      const total = given.total === null ? null : toWorkNumber(given, given.total);
+      return {
+        sources: [
+          ...work.sources.filter((item) => item !== old),
+          { ...given, lastReadAt: old?.lastReadAt ?? null },
+        ],
+        total: total === null ? work.total : Math.max(work.total ?? 0, total),
+        altTitles: mergeTitles(work, altTitle ? [altTitle] : []),
+      };
+    }),
+  unlinkSource: (library, { id: workId, siteId, key }, now) =>
+    updateWork(library, workId, now, (work) => ({
+      sources: work.sources.filter((s) => s.siteId !== siteId || s.key !== key),
+      position: work.position?.siteId === siteId ? null : work.position,
+    })),
+  learnSource,
+  readChapters,
+  unreadChapter: (library, { id: workId, chapter }, now) =>
+    updateWork(library, workId, now, (work) => ({
+      ...markUnread(work, chapter),
+      state: work.state === "done" ? "reading" : work.state,
+    })),
+  setReadThrough: (library, { id: workId, chapter }, now) =>
+    updateWork(library, workId, now, (work) => ({
+      ...(work.state === "paused"
+        ? { readThrough: chapter, extra: [] }
+        : readingState(work, { readThrough: chapter, extra: [] })),
+      position:
+        work.position && work.position.chapter > lastRead({ readThrough: chapter, extra: [] })
+          ? work.position
+          : null,
+      lastReadAt: now,
+    })),
+  setPosition: (library, { id: workId, position }, now) =>
+    updateWork(library, workId, now, (work) => ({
+      position: { ...position, at: now },
+      state: work.state === "todo" || work.state === "paused" ? "reading" : work.state,
+      lastReadAt: now,
+      sources: work.sources.map((s) =>
+        s.siteId === position.siteId ? { ...s, lastReadAt: now } : s,
+      ),
+    })),
+  tagWorks,
+  renameTag,
+  deleteTag: (library, { value }, now) => ({
+    ...replaceTag(library, value, null, now),
+    tags: library.tags.filter((tag) => tag.value !== value),
+  }),
+  addSaga: (library, { id: sagaId, title }) =>
+    library.sagas.some((saga) => saga.id === sagaId)
+      ? library
+      : { ...library, sagas: [...library.sagas, { id: sagaId, title }] },
+  editSaga: (library, { id: sagaId, title }) => ({
+    ...library,
+    sagas: library.sagas.map((saga) => (saga.id === sagaId ? { ...saga, title } : saga)),
+  }),
+  addSite: (library, { site }, now) =>
+    library.sites.some(
+      (known) => known.id === site.id || known.origins.some((o) => site.origins.includes(o)),
+    )
+      ? library
+      : { ...library, sites: [...library.sites, { ...site, addedAt: now }] },
+  editSite: (library, { id: siteId, patch, selectors }) =>
+    editSite(library, siteId, (site) => ({
+      ...defined(patch),
+      ...(selectors ? { selectors: { ...site.selectors, ...selectors } } : {}),
+    })),
+  addOrigin: (library, { id: siteId, origin }) =>
+    editSite(library, siteId, (site) => ({
+      origins: [...site.origins.filter((known) => known !== origin), origin],
+    })),
+  removeSite: (library, { id: siteId }) => ({
+    ...library,
+    sites: library.sites.filter((site) => site.id !== siteId),
+  }),
+  ignore: (library, { type: _type, ...item }, now) => ({
+    ...library,
+    ignored: uniqueBy<Ignored>(
+      [...library.ignored, { ...item, at: now }],
+      (known) => `${known.siteId} ${known.key}`,
+    ),
+  }),
+  unignore: (library, { id: ignoredId }) => ({
+    ...library,
+    ignored: library.ignored.filter((item) => item.id !== ignoredId),
+  }),
+  importLibrary: (library, { library: file, mode }) =>
+    mode === "replace" ? file : mergeLibraries(library, file),
+};
+
+export function applyCommand(library: Library, command: Command, now: number): Library {
+  const handler = handlers[command.type] as (
+    library: Library,
+    command: Command,
+    now: number,
+  ) => Library;
+  return handler(library, command, now);
+}
+
+/** What a command changed: enough to undo it without touching what happened since elsewhere. */
+export const undoSchema = z.object({
+  /** Previous version of each changed work; null when the command created it. */
+  works: z.record(id, workSchema.nullable()),
+  rest: librarySchema.omit({ works: true }).partial(),
+});
+export type Undo = z.infer<typeof undoSchema>;
+
+const REST = ["tags", "sagas", "sites", "ignored", "removed"] as const;
+
+export function undoOf(before: Library, after: Library): Undo {
+  const works: Undo["works"] = {};
+  for (const workId of new Set([...Object.keys(before.works), ...Object.keys(after.works)])) {
+    if (before.works[workId] !== after.works[workId]) {
+      works[workId] = before.works[workId] ?? null;
+    }
+  }
+  const changed = REST.filter((key) => before[key] !== after[key]);
+  return { works, rest: Object.fromEntries(changed.map((key) => [key, before[key]])) };
+}
+
+export function applyUndo(library: Library, undo: Undo): Library {
+  const works = { ...library.works };
+  for (const [workId, work] of Object.entries(undo.works)) {
+    if (work) {
+      works[workId] = work;
+    } else {
+      delete works[workId];
+    }
+  }
+  return { ...library, ...defined(undo.rest), works };
+}

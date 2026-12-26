@@ -1,5 +1,5 @@
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { pickSelector } from "@/lib/fast/selector";
+import { pickSelector } from "./selector";
 
 /**
  * Element picker, like the browser inspector: hover highlights, click picks, ↑ selects the
@@ -33,11 +33,13 @@ const DONE_MS = 2_500;
 
 let active: (() => void) | null = null;
 
+/** Returns a function that closes the picker without calling `onCancel`. */
 export function startPicker(
   ctx: ContentScriptContext,
   texts: { hint: string; done: string },
-  onPick: (selector: string) => void,
-): void {
+  onPick: (selector: string, element: Element) => void,
+  onCancel?: () => void,
+): () => void {
   active?.(); // A picker already open: start over.
   const host = document.createElement("div");
   const root = host.attachShadow({ mode: "closed" });
@@ -96,16 +98,22 @@ export function startPicker(
     host.remove();
   };
 
+  const cancel = () => {
+    close();
+    onCancel?.();
+  };
+
   const pick = () => {
-    const selector = current ? pickSelector(current) : null;
-    if (!selector) {
+    const element = current;
+    const selector = element ? pickSelector(element) : null;
+    if (!element || !selector) {
       return;
     }
     finish();
     box.style.borderColor = "#16a34a";
     bar.textContent = `${texts.done} ${selector}`;
     ctx.setTimeout(() => host.remove(), DONE_MS);
-    onPick(selector);
+    onPick(selector, element);
   };
 
   function move(event: MouseEvent) {
@@ -126,7 +134,7 @@ export function startPicker(
 
   function key(event: KeyboardEvent) {
     const actions: Record<string, () => void> = {
-      Escape: close,
+      Escape: cancel,
       Enter: pick,
       ArrowUp: () => {
         const parent = current?.parentElement;
@@ -154,4 +162,5 @@ export function startPicker(
   window.addEventListener("resize", draw);
   ctx.onInvalidated(close);
   active = close;
+  return close;
 }

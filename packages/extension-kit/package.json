@@ -7,7 +7,9 @@
     "./logger": "./src/logger.ts",
     "./messaging": "./src/messaging.ts",
     "./page": "./src/page.tsx",
+    "./picker": "./src/picker.ts",
     "./react": "./src/react.ts",
+    "./selector": "./src/selector.ts",
     "./shadow-ui": "./src/shadow-ui.tsx",
     "./storage": "./src/storage.ts"
   },

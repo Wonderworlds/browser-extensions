@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { isEnabled, readableText, selectorFor } from "./dom";
+import { selectorFor } from "@repo/extension-kit/selector";
+import { isEnabled, readableText } from "./dom";
 import { fnacSpectaclesStrategy } from "./fnac-spectacles";
 import { genericStrategy } from "./generic";
 import { detectStrategy, resolveStrategy } from "./registry";

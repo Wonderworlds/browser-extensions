@@ -1,5 +1,3 @@
-import { selectorFor } from "../strategies/dom";
-
 /** Selectors for an element picked by the user: short, unique, and likely to survive reloads. */
 
 const IDENT = /^[A-Za-z_][\w-]*$/;
@@ -35,6 +33,29 @@ function candidates(element: Element): string[] {
     list.push(`${tag}.${classes.slice(0, 3).join(".")}`);
   }
   return list;
+}
+
+/** A selector that finds `element` again in a later copy of the same page. */
+export function selectorFor(element: Element): string {
+  const parts: string[] = [];
+  let current: Element | null = element;
+  while (current && current.tagName !== "BODY" && current.tagName !== "HTML") {
+    if (current.id && /^[A-Za-z][\w-]*$/.test(current.id)) {
+      parts.unshift(`#${current.id}`);
+      break;
+    }
+    const tag = current.tagName.toLowerCase();
+    const parent: Element | null = current.parentElement;
+    if (!parent) {
+      parts.unshift(tag);
+      break;
+    }
+    const sameTag = [...parent.children].filter((child) => child.tagName === current?.tagName);
+    const index = sameTag.indexOf(current) + 1;
+    parts.unshift(sameTag.length > 1 ? `${tag}:nth-of-type(${index})` : tag);
+    current = parent;
+  }
+  return parts.join(" > ");
 }
 
 /** The shortest unique selector among stable candidates, else the structural path; null if too long. */
