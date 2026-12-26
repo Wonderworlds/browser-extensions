@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import {
   chapterNumber,
   externalIdsSchema,
@@ -7,6 +7,7 @@ import {
   librarySchema,
   originSchema,
   positionSchema,
+  type Source,
   selectorsSchema,
   siteSchema,
   sourceSchema,
@@ -15,7 +16,7 @@ import {
   workSchema,
   workStateSchema,
 } from "./model";
-import { lastRead, markRead, markUnread, toWorkNumber } from "./progress";
+import { lastRead, markRead, markUnread, toSiteNumber, toWorkNumber } from "./progress";
 import { fold, tagValue } from "./text";
 
 /**
@@ -280,6 +281,20 @@ function readChapters(library: Library, command: CommandOf<"readChapters">, now:
   });
 }
 
+const MAX_CHAPTERS = 300;
+const CHAPTERS_BEHIND = 50;
+
+/** Keeps the addresses around the reading point: the site's pages teach the others again. */
+export function trimChapters(chapters: Source["chapters"], siteChapter: number) {
+  if (chapters.length <= MAX_CHAPTERS) {
+    return chapters;
+  }
+  const current = chapters.findIndex((chapter) => chapter.n >= siteChapter);
+  const wanted = (current < 0 ? chapters.length : current) - CHAPTERS_BEHIND;
+  const start = Math.min(Math.max(0, wanted), chapters.length - MAX_CHAPTERS);
+  return chapters.slice(start, start + MAX_CHAPTERS);
+}
+
 function learnSource(library: Library, command: CommandOf<"learnSource">, now: number): Library {
   return updateWork(library, command.id, now, (work) => {
     const index = work.sources.findIndex(
@@ -289,8 +304,9 @@ function learnSource(library: Library, command: CommandOf<"learnSource">, now: n
     if (!known) {
       return null;
     }
-    const chapters = uniqueBy([...known.chapters, ...command.chapters], (c) => c.n).sort(
-      (a, b) => a.n - b.n,
+    const chapters = trimChapters(
+      uniqueBy([...known.chapters, ...command.chapters], (c) => c.n).sort((a, b) => a.n - b.n),
+      toSiteNumber(known, lastRead(work)),
     );
     const learned = {
       ...known,

@@ -12,17 +12,27 @@ const FRAMES = ["panel.html", "toast.html"];
  */
 const testHosts =
   process.env["E2E"] === "1"
-    ? { host_permissions: ["http://127.0.0.1/*", "http://localhost/*"] }
+    ? {
+        host_permissions: [
+          "http://127.0.0.1/*",
+          "http://localhost/*",
+          "http://127.0.0.2/*",
+          "http://127.0.0.3/*",
+        ],
+      }
     : {};
 
 // Each permission and host pattern is justified in README.md.
 export default defineExtensionConfig({
+  // Test builds never replace the ones to install.
+  ...(process.env["OUT_DIR"] ? { outDir: process.env["OUT_DIR"] } : {}),
   manifest: ({ browser }) => ({
     permissions: [
       "storage",
       "activeTab",
       "scripting",
       "contextMenus",
+      "unlimitedStorage",
       ...(browser === "firefox" ? [] : ["sidePanel"]),
     ],
     optional_host_permissions: HOSTS,

@@ -1,0 +1,223 @@
+import "@/components/test-i18n";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { applyCommand, type Command, commandSchema } from "@/lib/commands";
+import { EMPTY_LIBRARY, type Library, type ScannedList } from "@/lib/model";
+import { messaging } from "@/lib/protocol";
+import { libraryItem, tabStates } from "@/lib/storage";
+import { EMPTY_TAB, type TabState } from "@/lib/tab-state";
+import { makeAnalysis, makeSite, makeSource, makeWork } from "@/lib/test-utils";
+import { App } from "./App";
+
+/** Replaces the background: commands are applied, what is opened is recorded. */
+let commands: Command[] = [];
+let opened: { tabId: number; workId: string; newTab: boolean }[] = [];
+let scanned: ScannedList[] = [];
+
+async function answer(type: string, data: unknown): Promise<unknown> {
+  if (type === "library.run") {
+    const command = commandSchema.parse(data);
+    commands.push(command);
+    await libraryItem.setValue(applyCommand(await libraryItem.getValue(), command, 50));
+    return { undo: "undo" };
+  }
+  if (type === "nav.openWork") {
+    opened.push(data as (typeof opened)[number]);
+    return true;
+  }
+  return { "tab.id": 1, "page.scan": scanned }[type];
+}
+
+beforeEach(() => {
+  commands = [];
+  opened = [];
+  scanned = [];
+  sessionStorage.clear();
+  spyOn(messaging, "sendMessage").mockImplementation(answer as typeof messaging.sendMessage);
+});
+
+afterEach(() => {
+  cleanup();
+  mock.restore();
+});
+
+const iron = makeWork({
+  id: "iron",
+  title: "Brume de fer",
+  altTitles: ["Iron Mist"],
+  readThrough: 7,
+  total: 12,
+  lastReadAt: 5,
+  tags: ["steampunk"],
+  sources: [makeSource()],
+});
+const kitsune = makeWork({ id: "kitsune", title: "Kitsune 404", readThrough: 3, lastReadAt: 9 });
+const library: Library = {
+  ...EMPTY_LIBRARY,
+  works: { iron, kitsune },
+  sites: [makeSite()],
+  tags: [{ value: "steampunk", label: "Steampunk" }],
+};
+
+async function show(tab: Partial<TabState> = {}, given = library) {
+  await libraryItem.setValue(given);
+  await tabStates.setValue({ "1": { ...EMPTY_TAB, panelOpen: true, ...tab } });
+  const view = render(<App framed />);
+  await screen.findByRole("heading", { name: "Ma lecture" });
+  return view;
+}
+const openSheet = async (title: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`fiche de ${title}`) }));
+  await screen.findByRole("heading", { name: "Œuvre" });
+};
+
+test("shows nothing in a frame that the user did not open", async () => {
+  await libraryItem.setValue(library);
+  await tabStates.setValue({ "1": { ...EMPTY_TAB, panelOpen: false } });
+  const { container } = render(<App framed />);
+  await Bun.sleep(30);
+  expect(container.innerHTML).toBe("");
+});
+
+test("opens a work in this tab, or in a new one with ctrl or a middle click", async () => {
+  await show();
+  const play = await screen.findByRole("button", { name: "Lire le chapitre 8, Brume de fer" });
+  fireEvent.click(play);
+  fireEvent.click(play, { ctrlKey: true });
+  fireEvent(play, new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+  await waitFor(() =>
+    expect(opened).toEqual([
+      { tabId: 1, workId: "iron", newTab: false },
+      { tabId: 1, workId: "iron", newTab: true },
+      { tabId: 1, workId: "iron", newTab: true },
+    ]),
+  );
+});
+
+test("searches all works, with their other titles", async () => {
+  await show();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "iron" } });
+  await screen.findByRole("heading", { name: "Résultats" });
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+  await screen.findByText("Aucune œuvre ici.");
+});
+
+test("shows the live page of the work being read", async () => {
+  await show({ workId: "iron", siteId: "site", chapter: 8, page: 3, pages: 20 });
+  expect(screen.getByText("Vous lisez")).toBeTruthy();
+  expect(screen.getByText("Ch. 8, page 3 sur 20")).toBeTruthy();
+});
+
+test("offers to follow the unknown work of the page, unless it was refused", async () => {
+  const analysis = makeAnalysis({ title: "Nouvelle", key: "/n" });
+  await show({ analysis, siteId: "site" });
+  expect(screen.getByText("Page ouverte : Nouvelle")).toBeTruthy();
+  cleanup();
+  const refused = { id: "i", title: "Nouvelle", siteId: "site", key: "/n", externalIds: {}, at: 1 };
+  await show({ analysis, siteId: "site" }, { ...library, ignored: [refused] });
+  await waitFor(() => expect(screen.queryByText("Page ouverte : Nouvelle")).toBeNull());
+});
+
+test("adds a tag once, whatever its case, accents and spaces", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  const field = screen.getByLabelText("Tags");
+  const add = (value: string) => {
+    fireEvent.change(field, { target: { value } });
+    fireEvent.submit(field);
+  };
+  add("STEAM punk");
+  await screen.findByText("« Steampunk » est déjà sur cette œuvre.");
+  expect(commands).toEqual([]);
+  add("Le soir");
+  await screen.findByRole("button", { name: "Retirer le tag Le soir" });
+});
+
+test("saves the note when the field is left, and when the sheet is closed", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  const note = screen.getByLabelText("Note personnelle");
+  fireEvent.change(note, { target: { value: "Offert" } });
+  fireEvent.blur(note);
+  await screen.findByText("Enregistrée");
+  fireEvent.change(note, { target: { value: "Offert par Léa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Retour à la bibliothèque" }));
+  await waitFor(() =>
+    expect(commands.at(-1)).toMatchObject({ id: "iron", patch: { note: "Offert par Léa" } }),
+  );
+});
+
+test("marks chapters and corrects the progress", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Chapitre 8 lu" }));
+  await screen.findByText("8 chapitres lus sur 12");
+  const fix = screen.getByLabelText("J’ai lu jusqu’au chapitre");
+  fireEvent.change(fix, { target: { value: "13" } });
+  fireEvent.submit(fix);
+  expect(screen.getByRole("alert").textContent).toBe("Saisissez un nombre de 0 à 12.");
+  fireEvent.change(fix, { target: { value: "4" } });
+  fireEvent.submit(fix);
+  await screen.findByText("4 chapitres lus sur 12");
+});
+
+test("imports the lists of the page after a review", async () => {
+  scanned = [
+    {
+      name: "Reading",
+      state: "reading",
+      works: [
+        {
+          title: "Sept Phares",
+          key: "/p",
+          url: "https://a.test/p",
+          cover: null,
+          read: 2,
+          total: 9,
+        },
+        { title: "Work", key: "/w", url: "https://a.test/w", cover: null, read: 1, total: 12 },
+      ],
+    },
+  ];
+  await show(
+    { analysis: makeAnalysis({ kind: "other", key: null }), siteId: "site" },
+    {
+      ...library,
+      works: { iron },
+    },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  fireEvent.mouseDown(await screen.findByRole("tab", { name: "Importer une liste" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Analyser la page" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Vérifier les 2 œuvres" }));
+  const rows = screen.getAllByRole("listitem");
+  expect(rows.map((row) => within(row).getByRole("checkbox"))).toHaveLength(2);
+  expect(rows.at(1)?.textContent).toContain("Déjà suivie, on garde le ch. 7");
+  fireEvent.click(screen.getByRole("button", { name: "Importer 2 œuvres" }));
+  await screen.findByText("1 œuvre ajoutée, 1 mise à jour");
+  expect(Object.values((await libraryItem.getValue()).works)).toHaveLength(2);
+});
+
+test("fills the form with the element targeted in the page", async () => {
+  const analysis = makeAnalysis({ title: "Mauvais titre", key: "/n" });
+  await show({ analysis, siteId: "site" });
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  const title = await screen.findByLabelText("Titre");
+  expect(title).toHaveProperty("value", "Mauvais titre");
+  const picked = { selector: "h1", image: null, number: null, at: 1 };
+  await tabStates.setValue({
+    "1": {
+      ...EMPTY_TAB,
+      panelOpen: true,
+      analysis,
+      siteId: "site",
+      picked: { ...picked, target: "title", text: "Bon titre" },
+    },
+  });
+  await waitFor(() => expect(title).toHaveProperty("value", "Bon titre"));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter à ma liste" }));
+  await waitFor(() =>
+    expect(commands).toMatchObject([{ works: [{ title: "Bon titre", readThrough: 7 }] }]),
+  );
+});

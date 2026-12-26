@@ -1,6 +1,6 @@
 import { defineValidatedItem } from "@repo/extension-kit/storage";
 import { THEME_PREFERENCES } from "@repo/ui/lib/theme";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { EMPTY_LIBRARY, librarySchema } from "./model";
 import { tabStatesSchema } from "./tab-state";
 

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { analysisSchema, chapterNumber, originSchema, webUrl } from "./model";
 
 /**
@@ -112,6 +112,8 @@ export const tabStateSchema = z.object({
   /** "Just a look": this chapter is not counted. */
   peek: z.boolean(),
   panelOpen: z.boolean(),
+  /** Work sheet requested by a toast ("see the work"). `at` changes with each request. */
+  panelWork: z.object({ workId: id, at: z.number() }).nullable(),
   toast: toastSchema.nullable(),
   /** Page the user came from, when a link of the extension replaced it. */
   back: z.object({ url: webUrl, title: z.string().max(500) }).nullable(),
@@ -141,6 +143,7 @@ export const EMPTY_TAB: TabState = {
   pages: 0,
   peek: false,
   panelOpen: false,
+  panelWork: null,
   toast: null,
   back: null,
   opening: null,

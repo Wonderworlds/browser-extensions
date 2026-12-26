@@ -1,0 +1,210 @@
+import type { Command } from "../commands";
+import { lastRead, toWorkNumber } from "../progress";
+import { messaging } from "../protocol";
+import type { TabState } from "../tab-state";
+import { chaptersBetween, decideProgress, decideRead, type PageProgress } from "./counting";
+import { findTracked, keyOf } from "./facts";
+import { openIn } from "./nav";
+import { chapterToken, isQuestion, pageQuestion } from "./questions";
+import { type Transaction, transact } from "./store";
+import { toContent } from "./view";
+import { contextOf, finishedToast, watchChapter } from "./visits";
+
+/** Reading: position in the chapter, chapters read, answers to the questions about them. */
+
+const SAVE_EVERY = 5_000;
+/** Beyond, chapters are not written one by one in the history. */
+const MAX_MARKED = 500;
+
+/** Only timings and the last few seconds of scrolling: nothing that matters if it is lost. */
+interface Pending {
+  savedAt: number;
+  command: Command | null;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+const pending = new Map<number, Pending>();
+
+function takePending(tabId: number, now: number): Command | null {
+  const entry = pending.get(tabId);
+  if (entry?.timer) {
+    clearTimeout(entry.timer);
+  }
+  pending.set(tabId, { savedAt: now, command: null, timer: null });
+  return entry?.command ?? null;
+}
+
+export async function flushPosition(tabId: number): Promise<void> {
+  const command = takePending(tabId, Date.now());
+  if (command?.type !== "setPosition") {
+    return;
+  }
+  await transact(async (transaction) => {
+    const { works } = await transaction.library();
+    const work = works[command.id];
+    // Finished meanwhile: the position is no longer useful.
+    const { chapter } = command.position;
+    if (work && chapter > work.readThrough && !work.extra.includes(chapter)) {
+      await transaction.run([command]);
+    }
+  });
+}
+
+/** The position to write now; otherwise it is written within a few seconds. */
+function throttle(tabId: number, command: Command, now: number): Command | null {
+  const entry = pending.get(tabId) ?? { savedAt: 0, command: null, timer: null };
+  const wait = entry.savedAt + SAVE_EVERY - now;
+  if (wait <= 0) {
+    takePending(tabId, now);
+    return command;
+  }
+  entry.command = command;
+  entry.timer ??= setTimeout(() => void flushPosition(tabId), wait);
+  pending.set(tabId, entry);
+  return null;
+}
+
+export function forgetPending(tabId: number): void {
+  takePending(tabId, 0);
+  pending.delete(tabId);
+}
+
+async function record(
+  transaction: Transaction,
+  tabId: number,
+  tab: TabState,
+  command: Command,
+): Promise<void> {
+  const { before, after } = await transaction.run([command]);
+  const finished = tab.workId ? await finishedToast(transaction, tab.workId, before, after) : null;
+  await transaction.setTab(
+    tabId,
+    finished && !isQuestion(tab.toast) ? { ...tab, toast: finished } : tab,
+  );
+}
+
+export function onProgress(tabId: number, progress: PageProgress): Promise<void> {
+  return transact(async (transaction) => {
+    const state = await transaction.tab(tabId);
+    const context = await contextOf(transaction, tabId, state.analysis?.origin);
+    const decision = decideProgress(context, progress);
+    if (!decision) {
+      return;
+    }
+    const { tab, position, read } = decision;
+    if (read) {
+      takePending(tabId, 0);
+      await record(transaction, tabId, tab, read);
+      return;
+    }
+    await transaction.setTab(tabId, tab);
+    const command = position && throttle(tabId, position, transaction.now);
+    if (command) {
+      await transaction.run([command]);
+    }
+  });
+}
+
+/** The chapter of the page is finished: "next" button, or long enough on a chapter-only site. */
+export function readCurrent(tabId: number, url: string): Promise<void> {
+  return transact(async (transaction) => {
+    const tab = await transaction.tab(tabId);
+    const command = decideRead(await contextOf(transaction, tabId, tab.analysis?.origin), url);
+    if (command) {
+      takePending(tabId, 0);
+      await record(transaction, tabId, tab, command);
+    }
+  });
+}
+
+/** Displays what remains to be asked, and starts counting when nothing does. */
+export async function settle(
+  transaction: Transaction,
+  tabId: number,
+  tab: TabState,
+): Promise<void> {
+  const context = {
+    ...(await contextOf(transaction, tabId, tab.analysis?.origin)),
+    tab,
+  };
+  await transaction.setTab(tabId, { ...tab, toast: pageQuestion(context) });
+  watchChapter(tabId, tab, context.site);
+}
+
+export async function answerJump(tabId: number, choice: "mark" | "goto" | "peek"): Promise<void> {
+  const target = await transact(async (transaction) => {
+    const tab = await transaction.tab(tabId);
+    const work = tab.workId ? (await transaction.library()).works[tab.workId] : undefined;
+    if (!work || tab.chapter === null) {
+      return null;
+    }
+    if (choice === "peek") {
+      await transaction.setTab(tabId, { ...tab, toast: null, peek: true });
+      return null;
+    }
+    const chapters = chaptersBetween(lastRead(work), tab.chapter);
+    if (choice === "goto") {
+      return { workId: work.id, chapter: chapters[0], siteId: tab.siteId ?? undefined };
+    }
+    if (chapters.length > 0) {
+      const command: Command =
+        chapters.length > MAX_MARKED
+          ? { type: "setReadThrough", id: work.id, chapter: Math.ceil(tab.chapter) - 1 }
+          : { type: "readChapters", id: work.id, chapters };
+      await transaction.run([command]);
+    }
+    await settle(transaction, tabId, { ...tab, toast: null });
+    return null;
+  });
+  if (target) {
+    const opened = await openIn(tabId, { ...target, newTab: false });
+    // Address unknown: the last chapter read leads to it.
+    if (!opened) {
+      await openIn(tabId, { workId: target.workId, siteId: target.siteId, newTab: false });
+    }
+  }
+}
+
+export function setPeek(tabId: number, peek: boolean): Promise<void> {
+  return transact(async (transaction) => {
+    const tab = { ...(await transaction.tab(tabId)), peek };
+    const asking = tab.toast?.kind === "jump" || tab.toast?.kind === "unknownChapter";
+    if (tab.toast === null || (peek && asking)) {
+      await settle(transaction, tabId, tab);
+    } else {
+      await transaction.setTab(tabId, tab);
+    }
+  });
+}
+
+/** Chapter given by the user, in the site's numbers. */
+export function setChapter(tabId: number, chapter: number): Promise<void> {
+  return transact(async (transaction) => {
+    const tab = await transaction.tab(tabId);
+    const { analysis } = tab;
+    const key = analysis && keyOf(analysis);
+    const found =
+      tab.siteId && key ? findTracked(await transaction.library(), tab.siteId, key) : null;
+    if (!analysis || !found) {
+      return;
+    }
+    await transaction.dismiss(tabId, chapterToken(analysis.url));
+    await settle(transaction, tabId, {
+      ...tab,
+      analysis: { ...analysis, kind: "chapter", chapter },
+      chapter: toWorkNumber(found.source, chapter),
+      peek: false,
+    });
+  });
+}
+
+export async function scrollToStart(tabId: number): Promise<void> {
+  await toContent(tabId, (target) =>
+    messaging.sendMessage("content.scrollTo", { page: 0, ratio: 0 }, target),
+  );
+  await transact(async (transaction) => {
+    const tab = await transaction.tab(tabId);
+    if (tab.toast?.kind === "resumed") {
+      await settle(transaction, tabId, tab);
+    }
+  });
+}

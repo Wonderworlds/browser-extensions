@@ -1,0 +1,4 @@
+/* The frame is as high as the toast: its background must cover it even while it is resized. */
+body {
+  background-color: var(--popover);
+}

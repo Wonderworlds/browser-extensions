@@ -69,5 +69,2156 @@
         "content": "$1"
       }
     }
+  },
+  "workLineChaptersReadOne": {
+    "message": "$P1$ chapter read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineChaptersReadOther": {
+    "message": "$P1$ chapters read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineChaptersReadOfOne": {
+    "message": "$P1$ chapter read of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineChaptersReadOfOther": {
+    "message": "$P1$ chapters read of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineRead": {
+    "message": "Ch. $P1$ read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLinePage": {
+    "message": "Ch. $P1$, page $P2$ of $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "workLinePercent": {
+    "message": "Ch. $P1$, $P2$%",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineNext": {
+    "message": "Ch. $P1$ to read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineNextOf": {
+    "message": "Ch. $P1$ to read, of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineChapterOf": {
+    "message": "Ch. $P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineChapter": {
+    "message": "Ch. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineTotalOne": {
+    "message": "$P1$ chapter",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineTotalOther": {
+    "message": "$P1$ chapters",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumePage": {
+    "message": "Resume at page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeChapter": {
+    "message": "Resume chapter $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeNext": {
+    "message": "Read chapter $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeReopen": {
+    "message": "Reopen chapter $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeStart": {
+    "message": "Start"
+  },
+  "toastAskSite": {
+    "message": "Add $P1$ to your sites?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAskSiteText": {
+    "message": "What you read on this site will be recognised."
+  },
+  "toastAdd": {
+    "message": "Add"
+  },
+  "toastNotNow": {
+    "message": "Not now"
+  },
+  "toastDenied": {
+    "message": "Access denied"
+  },
+  "toastDeniedText": {
+    "message": "$P1$ was not added.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastRetry": {
+    "message": "Try again"
+  },
+  "toastSiteAdded": {
+    "message": "$P1$ is added",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSiteAddedText": {
+    "message": "Open a chapter: the extension will offer to follow the work."
+  },
+  "toastMoved": {
+    "message": "Is this $P1$ at a new address?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMovedText": {
+    "message": "$P1$ builds its addresses the same way. Check it before linking: a copy can be misleading.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMovedLink": {
+    "message": "Link"
+  },
+  "toastMovedOther": {
+    "message": "It is another site"
+  },
+  "toastNoZone": {
+    "message": "I cannot find the pages of the chapter"
+  },
+  "toastNoZoneText": {
+    "message": "Show the reading area once, it will be used for the whole site."
+  },
+  "toastShowZone": {
+    "message": "Show the area"
+  },
+  "toastCountChapters": {
+    "message": "Count by chapter"
+  },
+  "toastFollowText": {
+    "message": "Follow this work?"
+  },
+  "toastFollowTextChapter": {
+    "message": "Follow this work? You are at chapter $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastFollowTextTotal": {
+    "message": "Follow this work? You are at chapter $P1$ of $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastPreviousOne": {
+    "message": "Mark chapter 1 as read"
+  },
+  "toastPrevious": {
+    "message": "Mark chapters 1 to $P1$ as read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAlready": {
+    "message": "Already in my list? Link it"
+  },
+  "toastFollow": {
+    "message": "Follow"
+  },
+  "toastEdit": {
+    "message": "Edit"
+  },
+  "toastIgnore": {
+    "message": "Ignore"
+  },
+  "toastCheck": {
+    "message": "Check before following"
+  },
+  "toastWork": {
+    "message": "Work"
+  },
+  "toastChapter": {
+    "message": "Chapter"
+  },
+  "toastTotal": {
+    "message": "Total"
+  },
+  "toastTotalHint": {
+    "message": "Unknown"
+  },
+  "toastCover": {
+    "message": "Cover"
+  },
+  "toastCoverHint": {
+    "message": "Link of the image"
+  },
+  "toastAimTitle": {
+    "message": "Show the title in the page"
+  },
+  "toastAimCover": {
+    "message": "Target the cover in the page"
+  },
+  "toastAimChapter": {
+    "message": "Target the number in the page"
+  },
+  "toastAimTotal": {
+    "message": "Target the last chapter in the page"
+  },
+  "toastTitle": {
+    "message": "Title"
+  },
+  "toastTitleHint": {
+    "message": "Type the title"
+  },
+  "toastTitleMissing": {
+    "message": "A title is missing. Type it, or target it in the page."
+  },
+  "toastNumberInvalid": {
+    "message": "Type a number, such as 12 or 10.5."
+  },
+  "toastCoverInvalid": {
+    "message": "This is not the link of an image."
+  },
+  "toastNoNumber": {
+    "message": "No number was found there."
+  },
+  "toastNoImage": {
+    "message": "No image was found there."
+  },
+  "toastNoText": {
+    "message": "No text was found there."
+  },
+  "toastUnknownTitle": {
+    "message": "Which work are you reading?"
+  },
+  "toastLinkWork": {
+    "message": "Link to a work"
+  },
+  "toastUnknownChapter": {
+    "message": "Which chapter are you reading?"
+  },
+  "toastUnknownChapterText": {
+    "message": "I recognise the work, but not the number."
+  },
+  "toastDontCount": {
+    "message": "Do not count"
+  },
+  "toastAdded": {
+    "message": "Added to your list"
+  },
+  "toastAddedChapter": {
+    "message": "Chapter $P1$ in progress.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAddedChapterOne": {
+    "message": "Chapter $P1$ in progress, $P2$ chapter read.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAddedChapterMany": {
+    "message": "Chapter $P1$ in progress, $P2$ chapters read.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastSeeList": {
+    "message": "See my list"
+  },
+  "toastIgnored": {
+    "message": "This work will not be offered again"
+  },
+  "toastLinkAsk": {
+    "message": "Which work should it be linked to?"
+  },
+  "toastLinkText": {
+    "message": "This page and its next chapters will be recognised."
+  },
+  "toastLinked": {
+    "message": "Page linked to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastLinkedText": {
+    "message": "$P1$ is added to the sites of this work.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSame": {
+    "message": "Is it the same work?"
+  },
+  "toastSameTitle": {
+    "message": "The title is the same."
+  },
+  "toastSameAlt": {
+    "message": "An alternative title matches."
+  },
+  "toastSameId": {
+    "message": "The identifier is the same."
+  },
+  "toastInList": {
+    "message": "In your list"
+  },
+  "toastOnPage": {
+    "message": "On this page"
+  },
+  "toastNumber": {
+    "message": "No. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNumberRead": {
+    "message": "No. $P1$ read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastYesLink": {
+    "message": "Yes, link"
+  },
+  "toastNo": {
+    "message": "No"
+  },
+  "toastOther": {
+    "message": "Choose another"
+  },
+  "toastWhich": {
+    "message": "Which one are you reading?"
+  },
+  "toastWhichTwo": {
+    "message": "Two works of your list have a close title."
+  },
+  "toastWhichMany": {
+    "message": "$P1$ works of your list have a close title.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNewWork": {
+    "message": "A new work"
+  },
+  "toastNewWorkText": {
+    "message": "It will be added separately"
+  },
+  "toastContinue": {
+    "message": "Continue"
+  },
+  "toastNumbering": {
+    "message": "The numbers do not match"
+  },
+  "toastNumberingAt": {
+    "message": "You are at no. $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNumberingAtSite": {
+    "message": "You are at no. $P1$ on $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastNumberingCut": {
+    "message": "$P1$ cuts the work into $P2$ chapters.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastNumberingOther": {
+    "message": "$P1$ cuts the work differently.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNumberingField": {
+    "message": "No. $P1$ matches chapter",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastApart": {
+    "message": "Follow separately"
+  },
+  "toastJump": {
+    "message": "You are skipping chapters"
+  },
+  "toastJumpText": {
+    "message": "Last read: chapter $P1$. You are opening chapter $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastJumpMark": {
+    "message": "Mark $P1$ to $P2$ as read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastJumpMarkOne": {
+    "message": "Mark $P1$ as read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpGo": {
+    "message": "Go to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastPeek": {
+    "message": "Just a look"
+  },
+  "toastFinished": {
+    "message": "Work finished"
+  },
+  "toastFinishedText": {
+    "message": "$P1$ says it is complete, and you have read everything.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastResumed": {
+    "message": "Resumed at page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastResumedPlace": {
+    "message": "Resumed where you were"
+  },
+  "toastResumedText": {
+    "message": "$P1$, chapter $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastFromStart": {
+    "message": "Back to the start"
+  },
+  "toastNext": {
+    "message": "You had finished no. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNextText": {
+    "message": "Go to no. $P1$ with the site’s button.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMissing": {
+    "message": "This chapter is no longer on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMissingText": {
+    "message": "$P1$ is also followed on $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastMissingAlone": {
+    "message": "Your progress on $P1$ is kept.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastOpenOn": {
+    "message": "Open on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSeeWork": {
+    "message": "See the work"
+  },
+  "toastAuto": {
+    "message": "$P1$ recognised on $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAutoText": {
+    "message": "Same $P1$ identifier as in your list.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAutoTextAny": {
+    "message": "Same identifier as in your list."
+  },
+  "toastAutoNext": {
+    "message": "Tracking continues at no. $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastOk": {
+    "message": "OK"
+  },
+  "toastSeparate": {
+    "message": "Separate"
+  },
+  "toastRemoved": {
+    "message": "$P1$ is removed",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastRemovedText": {
+    "message": "Its progress is kept if you undo."
+  },
+  "toastFailed": {
+    "message": "It did not work. Try again."
+  },
+  "toastTooLate": {
+    "message": "It is too late to undo."
+  },
+  "toastNoAddress": {
+    "message": "No address is known for this work."
+  },
+  "optLibrary": {
+    "message": "Library"
+  },
+  "optSettings": {
+    "message": "Settings"
+  },
+  "optNav": {
+    "message": "Reading tracker"
+  },
+  "optWorksOne": {
+    "message": "$P1$ work",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWorksMany": {
+    "message": "$P1$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWorksFiltered": {
+    "message": "$P1$ of $P2$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optWorksNone": {
+    "message": "No work"
+  },
+  "optSearch": {
+    "message": "Search the library"
+  },
+  "optSearchHint": {
+    "message": "Title or saga"
+  },
+  "optByState": {
+    "message": "Filter by state"
+  },
+  "optAllStates": {
+    "message": "All states"
+  },
+  "optBySite": {
+    "message": "Filter by site"
+  },
+  "optAllSites": {
+    "message": "All sites"
+  },
+  "optByTag": {
+    "message": "Filter by tag"
+  },
+  "optTagFilter": {
+    "message": "Filter by $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoTag": {
+    "message": "No tag"
+  },
+  "optClear": {
+    "message": "Clear the filters"
+  },
+  "optManageTags": {
+    "message": "Manage tags"
+  },
+  "optSelection": {
+    "message": "Actions on the selection"
+  },
+  "optSelectedOne": {
+    "message": "$P1$ work selected",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSelectedMany": {
+    "message": "$P1$ works selected",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optEditTags": {
+    "message": "Edit tags"
+  },
+  "optChangeState": {
+    "message": "Change state…"
+  },
+  "optUnselect": {
+    "message": "Unselect"
+  },
+  "optSelectAll": {
+    "message": "Select all"
+  },
+  "optSelectOne": {
+    "message": "Select $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optColWork": {
+    "message": "Work"
+  },
+  "optColState": {
+    "message": "State"
+  },
+  "optColProgress": {
+    "message": "Progress"
+  },
+  "optColTags": {
+    "message": "Tags"
+  },
+  "optColSites": {
+    "message": "Sites"
+  },
+  "optColLast": {
+    "message": "Last read"
+  },
+  "optColResume": {
+    "message": "Resume"
+  },
+  "optProgress": {
+    "message": "$P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optProgressOne": {
+    "message": "$P1$ read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optProgressMany": {
+    "message": "$P1$ read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSagaVolume": {
+    "message": "$P1$, volume $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optMoreTags": {
+    "message": "$P1$ more: $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTagsOfRow": {
+    "message": "Edit the tags of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optResume": {
+    "message": "Resume $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNever": {
+    "message": "Never"
+  },
+  "optNoMatch": {
+    "message": "No work matches these filters."
+  },
+  "optEmpty": {
+    "message": "Your library is empty"
+  },
+  "optEmptyText": {
+    "message": "Open a chapter on a reading site, then click the extension’s icon."
+  },
+  "optEmptyImport": {
+    "message": "Already have an export file? Import it"
+  },
+  "optTagsOf": {
+    "message": "Tags of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsOfMany": {
+    "message": "Tags of $P1$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optCloseTags": {
+    "message": "Close the tags"
+  },
+  "optFindTag": {
+    "message": "Find or create a tag"
+  },
+  "optTagName": {
+    "message": "Tag name"
+  },
+  "optCreateTag": {
+    "message": "Create “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagPart": {
+    "message": "$P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optNoTags": {
+    "message": "No tag yet. Select works, then “Edit tags”."
+  },
+  "optRename": {
+    "message": "Rename"
+  },
+  "optRenameTag": {
+    "message": "Rename $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDelete": {
+    "message": "Delete"
+  },
+  "optDeleteTag": {
+    "message": "Delete $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optMerge": {
+    "message": "Merge"
+  },
+  "optNewName": {
+    "message": "New name of the tag"
+  },
+  "optMergeHint": {
+    "message": "“$P1$” already exists: the two tags will be merged.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRenameHintOne": {
+    "message": "The name changes on $P1$ work.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRenameHintMany": {
+    "message": "The name changes on $P1$ works.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagMerged": {
+    "message": "$P1$ is merged with $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTagRenamed": {
+    "message": "$P1$ becomes $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTagDeleted": {
+    "message": "Tag $P1$ deleted",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optStateChangedOne": {
+    "message": "State changed for $P1$ work",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optStateChangedMany": {
+    "message": "State changed for $P1$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRemovedOne": {
+    "message": "$P1$ work removed",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRemovedMany": {
+    "message": "$P1$ works removed",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSites": {
+    "message": "Followed sites"
+  },
+  "optAddSite": {
+    "message": "Add a site by its address"
+  },
+  "optBadAddress": {
+    "message": "Address not recognised. Paste for example https://comix.li"
+  },
+  "optKnownAddress": {
+    "message": "$P1$ is already in your sites.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSiteAdded": {
+    "message": "$P1$ is added",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoSites": {
+    "message": "No followed site yet."
+  },
+  "optSitePaused": {
+    "message": "tracking paused"
+  },
+  "optSiteBlocked": {
+    "message": "access to allow"
+  },
+  "optDetails": {
+    "message": "Details"
+  },
+  "optHide": {
+    "message": "Hide"
+  },
+  "optDetailsOf": {
+    "message": "Details of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optHideOf": {
+    "message": "Hide the details of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTrackOn": {
+    "message": "Tracking on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optAllow": {
+    "message": "Allow"
+  },
+  "optAllowSite": {
+    "message": "Allow $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optAllowAll": {
+    "message": "Allow all"
+  },
+  "optToAllowOne": {
+    "message": "$P1$ site is waiting for your permission",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optToAllowMany": {
+    "message": "$P1$ sites are waiting for your permission",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optToAllowText": {
+    "message": "Each browser asks for this permission once. Without it, what you read there is not recognised."
+  },
+  "optAddresses": {
+    "message": "Addresses"
+  },
+  "optCurrentAddress": {
+    "message": "current address"
+  },
+  "optAddAddress": {
+    "message": "Link another address"
+  },
+  "optNewAddress": {
+    "message": "New address of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optLink": {
+    "message": "Link"
+  },
+  "optLinked": {
+    "message": "$P1$ is linked to $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optMeasure": {
+    "message": "How progress is measured"
+  },
+  "optMeasureOf": {
+    "message": "How progress is measured on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optMeasurePages": {
+    "message": "Page by page"
+  },
+  "optMeasureChapter": {
+    "message": "By chapter"
+  },
+  "optKept": {
+    "message": "Your works and their progress stay in the library."
+  },
+  "optRemoveSite": {
+    "message": "Remove this site"
+  },
+  "optSiteRemoved": {
+    "message": "$P1$ is removed",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOffers": {
+    "message": "Offers"
+  },
+  "optOffer": {
+    "message": "Offer to follow a work"
+  },
+  "optOfferText": {
+    "message": "In a toast, on your followed sites only"
+  },
+  "optOfferWhen": {
+    "message": "When to offer"
+  },
+  "optOfferPages": {
+    "message": "After a few pages"
+  },
+  "optOfferOpen": {
+    "message": "As soon as it opens"
+  },
+  "optOfferNever": {
+    "message": "Never"
+  },
+  "optIgnored": {
+    "message": "Ignored works"
+  },
+  "optIgnoredText": {
+    "message": "They are no longer offered, on any of your sites."
+  },
+  "optIgnoredOn": {
+    "message": "Ignored on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optIgnoredDone": {
+    "message": "Ignored"
+  },
+  "optUnignore": {
+    "message": "Offer again"
+  },
+  "optUnignoreWork": {
+    "message": "Offer $P1$ again",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optUnignored": {
+    "message": "$P1$ can be offered again",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoIgnored": {
+    "message": "No ignored work."
+  },
+  "optAppearance": {
+    "message": "Appearance"
+  },
+  "optTheme": {
+    "message": "Theme"
+  },
+  "optThemeSystem": {
+    "message": "Same as the system"
+  },
+  "optThemeLight": {
+    "message": "Light"
+  },
+  "optThemeDark": {
+    "message": "Dark"
+  },
+  "optShortcuts": {
+    "message": "Keyboard shortcuts"
+  },
+  "optShortcutNone": {
+    "message": "None"
+  },
+  "optShortcutsChrome": {
+    "message": "To change them, open chrome://extensions/shortcuts in a new tab."
+  },
+  "optShortcutsFirefox": {
+    "message": "To change them, open about:addons, then the gear menu and “Manage Extension Shortcuts”."
+  },
+  "optData": {
+    "message": "Data"
+  },
+  "optBackup": {
+    "message": "Library backup"
+  },
+  "optBackupText": {
+    "message": "Works, progress, followed sites and settings"
+  },
+  "optBackupHow": {
+    "message": "To move your library to another browser, export it here, then import the file there. Importing the same file twice is safe: nothing is duplicated and no progress is lost."
+  },
+  "optExport": {
+    "message": "Export"
+  },
+  "optImport": {
+    "message": "Import"
+  },
+  "optImportFile": {
+    "message": "Export file to import"
+  },
+  "optErrTooLarge": {
+    "message": "This file is larger than 50 MB: it is not an export of this extension."
+  },
+  "optErrOther": {
+    "message": "This file is not an export of Reading Tracker. Nothing was changed."
+  },
+  "optErrNewer": {
+    "message": "This file comes from a newer version. Update the extension, then import it again."
+  },
+  "optErrDamaged": {
+    "message": "This export is damaged or incomplete. Nothing was changed."
+  },
+  "optErrRead": {
+    "message": "The file could not be read."
+  },
+  "optImportTitle": {
+    "message": "Check before importing"
+  },
+  "optImportFrom": {
+    "message": "File exported on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSumWorks": {
+    "message": "Works in the file"
+  },
+  "optSumAdded": {
+    "message": "New"
+  },
+  "optSumUpdated": {
+    "message": "Updated"
+  },
+  "optSumSites": {
+    "message": "Sites"
+  },
+  "optImportMode": {
+    "message": "What to do with your current library"
+  },
+  "optMergeMode": {
+    "message": "Merge (recommended)"
+  },
+  "optMergeModeText": {
+    "message": "Your works stay, and the furthest progress is kept."
+  },
+  "optReplaceMode": {
+    "message": "Replace"
+  },
+  "optReplaceModeText": {
+    "message": "The library, sites and settings become those of the file."
+  },
+  "optReplaceWarnOne": {
+    "message": "The $P1$ work of your current library will be erased.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optReplaceWarnMany": {
+    "message": "The $P1$ works of your current library will be erased.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optReplaceNow": {
+    "message": "Replace my library"
+  },
+  "optImported": {
+    "message": "Import finished"
+  },
+  "optImportSame": {
+    "message": "Everything was already there: nothing has changed."
+  },
+  "optFeedback": {
+    "message": "Your ideas"
+  },
+  "optFeedbackText": {
+    "message": "Proposals are kept in a public list on GitHub: anyone can read them, and a GitHub account is needed to write one."
+  },
+  "optPropose": {
+    "message": "Propose an improvement"
+  },
+  "optProposals": {
+    "message": "See the proposals"
+  },
+  "panelTitle": {
+    "message": "My reading"
+  },
+  "panelWorkTitle": {
+    "message": "Work"
+  },
+  "panelAddTitle": {
+    "message": "Add"
+  },
+  "panelBackToLibrary": {
+    "message": "Back to the library"
+  },
+  "panelDock": {
+    "message": "Dock"
+  },
+  "panelUndock": {
+    "message": "Undock"
+  },
+  "panelSettings": {
+    "message": "Settings"
+  },
+  "panelClose": {
+    "message": "Close the panel"
+  },
+  "panelError": {
+    "message": "This did not work. Try again."
+  },
+  "panelNoAddress": {
+    "message": "No known address for this work. Open it on a site you follow."
+  },
+  "panelUndoLate": {
+    "message": "It is too late to undo."
+  },
+  "panelBackTo": {
+    "message": "Back to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelNow": {
+    "message": "You are reading"
+  },
+  "panelLast": {
+    "message": "Last read"
+  },
+  "panelLastWhen": {
+    "message": "Last read, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelMissing": {
+    "message": "Chapter not found on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelMissingKept": {
+    "message": "Your progress is kept: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelMissingOpen": {
+    "message": "Open on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelRetry": {
+    "message": "Try again"
+  },
+  "panelPageOpen": {
+    "message": "Open page: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelFollow": {
+    "message": "Follow"
+  },
+  "panelNotFollowed": {
+    "message": "This page is not followed. To follow it, right-click in the page, then “Follow this site”."
+  },
+  "panelFilter": {
+    "message": "Filter the library"
+  },
+  "panelFilterGoing": {
+    "message": "In progress $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelFilterDone": {
+    "message": "Completed $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSearch": {
+    "message": "Search for a work"
+  },
+  "panelAdd": {
+    "message": "Add or import"
+  },
+  "panelResults": {
+    "message": "Results"
+  },
+  "panelGroupReading": {
+    "message": "To continue"
+  },
+  "panelGroupUpToDate": {
+    "message": "Up to date, waiting for a new chapter"
+  },
+  "panelNothing": {
+    "message": "No work here."
+  },
+  "panelEmpty": {
+    "message": "Your library is empty"
+  },
+  "panelEmptyHow": {
+    "message": "Open a chapter on a reading site, then click the extension’s icon."
+  },
+  "panelAll": {
+    "message": "See the whole library"
+  },
+  "panelSites": {
+    "message": "$P1$ sites",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelShowWork": {
+    "message": "See the details of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSagaOpen": {
+    "message": "Expand $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSagaClose": {
+    "message": "Collapse $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSagaCountOne": {
+    "message": "$P1$ volumes, $P2$ read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "panelSagaCountOther": {
+    "message": "$P1$ volumes, $P2$ read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "panelVolume": {
+    "message": "Volume $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importNoteForward": {
+    "message": "Already followed, moves on to ch. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importNoteKept": {
+    "message": "Already followed, ch. $P1$ is kept",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importNoteKnown": {
+    "message": "Already followed"
+  },
+  "importNoteUnknown": {
+    "message": "Unknown progress"
+  },
+  "importTitle": {
+    "message": "Import from this page"
+  },
+  "importHelp": {
+    "message": "Open your reading list on a site, then start the analysis. Nothing is added without your approval."
+  },
+  "importScan": {
+    "message": "Analyse the page"
+  },
+  "importScanning": {
+    "message": "Analysing…"
+  },
+  "importFileTitle": {
+    "message": "Do you have an export file?"
+  },
+  "importFileOpen": {
+    "message": "Choose a file in the settings"
+  },
+  "importUnreadable": {
+    "message": "This page cannot be read. Follow this site first, then try again."
+  },
+  "importNothing": {
+    "message": "No list of works found in this page."
+  },
+  "importFoundOne": {
+    "message": "$P1$ work found",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importFoundOther": {
+    "message": "$P1$ works found",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importMore": {
+    "message": "Open the other tabs or pages of your list, then analyse again: each list displayed is added."
+  },
+  "importScanAgain": {
+    "message": "Analyse again"
+  },
+  "importListUnnamed": {
+    "message": "List without a name"
+  },
+  "importDestination": {
+    "message": "Destination of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importSkip": {
+    "message": "Do not import"
+  },
+  "importCheckOne": {
+    "message": "Check the work"
+  },
+  "importCheckOther": {
+    "message": "Check the $P1$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importReview": {
+    "message": "Check before importing"
+  },
+  "importRunOne": {
+    "message": "Import $P1$ work",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importRunOther": {
+    "message": "Import $P1$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importRunNone": {
+    "message": "No work chosen"
+  },
+  "importDone": {
+    "message": "Import finished"
+  },
+  "importAddedOne": {
+    "message": "$P1$ work added",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importAddedOther": {
+    "message": "$P1$ works added",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importUpdatedOne": {
+    "message": "$P1$ updated",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importUpdatedOther": {
+    "message": "$P1$ updated",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importUndo": {
+    "message": "Undo the import"
+  },
+  "importUndone": {
+    "message": "Import undone"
+  },
+  "importRestart": {
+    "message": "Start over"
+  },
+  "formNumberInvalid": {
+    "message": "Enter a number."
+  },
+  "formTitleMissing": {
+    "message": "A title is missing. Type it, or target it in the page."
+  },
+  "formCoverInvalid": {
+    "message": "This is not the address of an image."
+  },
+  "formSagaMissing": {
+    "message": "Give the saga a name."
+  },
+  "formTotalTooSmall": {
+    "message": "The total is lower than the chapter read."
+  },
+  "formCover": {
+    "message": "Cover"
+  },
+  "formCoverPlaceholder": {
+    "message": "Link of the image"
+  },
+  "formCoverHelp": {
+    "message": "Target an image of the page or paste a link."
+  },
+  "formTitle": {
+    "message": "Title"
+  },
+  "formChapter": {
+    "message": "Chapter read"
+  },
+  "formTotal": {
+    "message": "Total"
+  },
+  "formTotalUnknown": {
+    "message": "Unknown"
+  },
+  "formState": {
+    "message": "State"
+  },
+  "formSaga": {
+    "message": "Saga"
+  },
+  "formSagaNone": {
+    "message": "None"
+  },
+  "formSagaNew": {
+    "message": "New saga…"
+  },
+  "formSagaName": {
+    "message": "Name of the saga"
+  },
+  "formVolume": {
+    "message": "Volume"
+  },
+  "formPickCover": {
+    "message": "Target the cover in the page"
+  },
+  "formPickTitle": {
+    "message": "Target the title in the page"
+  },
+  "formPickTotal": {
+    "message": "Target the last chapter in the page"
+  },
+  "formPickNothing": {
+    "message": "Nothing usable in this element. Try another one."
+  },
+  "addThis": {
+    "message": "This work"
+  },
+  "addImport": {
+    "message": "Import a list"
+  },
+  "addSave": {
+    "message": "Add to my list"
+  },
+  "addLink": {
+    "message": "Already in your list? Link this page"
+  },
+  "addAdded": {
+    "message": "Added to your list"
+  },
+  "addKnown": {
+    "message": "This page is already followed: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "addKnownOpen": {
+    "message": "See the details"
+  },
+  "sheetAlso": {
+    "message": "Also known as $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetVolumeOf": {
+    "message": "$P1$, volume $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "sheetNoSite": {
+    "message": "No site to read it. Open it on a site you follow, then link the page."
+  },
+  "sheetCtrl": {
+    "message": "Ctrl + click to open in a new tab."
+  },
+  "sheetPeek": {
+    "message": "Just a look: chapter $P1$ is not counted.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetPeekCount": {
+    "message": "Count this reading"
+  },
+  "sheetTags": {
+    "message": "Tags"
+  },
+  "sheetTagNew": {
+    "message": "New tag"
+  },
+  "sheetTagAdd": {
+    "message": "Add"
+  },
+  "sheetTagRemove": {
+    "message": "Remove the tag $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetTagTwice": {
+    "message": "“$P1$” is already on this work.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetTagSuggestions": {
+    "message": "Existing tags"
+  },
+  "sheetNote": {
+    "message": "Personal note"
+  },
+  "sheetNotePlaceholder": {
+    "message": "Only for you"
+  },
+  "sheetNoteSaved": {
+    "message": "Saved"
+  },
+  "sheetSites": {
+    "message": "Read on"
+  },
+  "sheetSiteRead": {
+    "message": "Read $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteOpen": {
+    "message": "Open on $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteUnlink": {
+    "message": "Separate $P1$ from this work",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteUnlinked": {
+    "message": "$P1$ is separated from this work",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteGone": {
+    "message": "Site no longer followed"
+  },
+  "sheetChapters": {
+    "message": "Chapters"
+  },
+  "sheetChapter": {
+    "message": "Chapter $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChapterRead": {
+    "message": "Read"
+  },
+  "sheetChapterPage": {
+    "message": "Page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChapterOpen": {
+    "message": "Open chapter $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChapterMark": {
+    "message": "Chapter $P1$ is read",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChaptersBefore": {
+    "message": "Show earlier chapters"
+  },
+  "sheetChaptersAfter": {
+    "message": "Show later chapters"
+  },
+  "sheetFix": {
+    "message": "I have read up to chapter"
+  },
+  "sheetFixSave": {
+    "message": "Correct"
+  },
+  "sheetFixError": {
+    "message": "Enter a number from 0 to $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetFixed": {
+    "message": "Progress corrected"
+  },
+  "sheetEdit": {
+    "message": "Edit the details"
+  },
+  "sheetEdited": {
+    "message": "Details saved"
+  },
+  "sheetRemove": {
+    "message": "Remove from my list"
+  },
+  "sheetRemoved": {
+    "message": "$P1$ is removed",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "bgFollowSite": {
+    "message": "Follow this site"
+  },
+  "bgPickTitle": {
+    "message": "Click the title of the work"
+  },
+  "bgPickCover": {
+    "message": "Click the cover image"
+  },
+  "bgPickChapter": {
+    "message": "Click the chapter number"
+  },
+  "bgPickTotal": {
+    "message": "Click the last chapter"
+  },
+  "bgPickZone": {
+    "message": "Click the reading area"
+  },
+  "bgPickDone": {
+    "message": "Got it"
+  },
+  "grantTitle": {
+    "message": "Allow $P1$?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "grantText": {
+    "message": "Your reading on this site will be recognised. The browser will ask you to confirm."
+  },
+  "grantAllow": {
+    "message": "Allow"
+  },
+  "grantRefuse": {
+    "message": "Refuse"
+  },
+  "grantFailed": {
+    "message": "The site could not be added. Try again."
+  },
+  "grantInvalid": {
+    "message": "This address is not valid."
+  },
+  "pageFramePanel": {
+    "message": "Reading list"
+  },
+  "pageFrameToast": {
+    "message": "Reading Tracker message"
   }
 }

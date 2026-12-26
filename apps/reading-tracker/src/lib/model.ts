@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /** Data model of the library. Everything stored, exported or sent is validated with these schemas. */
 
@@ -8,20 +8,26 @@ const timestamp = z.number().int().nonnegative();
 /** Chapter number: decimals exist (10.5). */
 export const chapterNumber = z.number().finite().nonnegative().max(100_000);
 
+const parseWebUrl = (value: string): URL | null => {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+};
+
 /** Only web addresses: a stored link is opened or displayed later. */
 export const webUrl = z
   .string()
   .max(4_000)
-  .refine((value) => {
-    try {
-      return ["http:", "https:"].includes(new URL(value).protocol);
-    } catch {
-      return false;
-    }
-  }, "Expected an http(s) URL");
+  .refine((value) => parseWebUrl(value) !== null, "Expected an http(s) URL");
 
 /** "https://comix.li": scheme, host and port, without a path. */
-export const originSchema = webUrl.refine((value) => new URL(value).origin === value);
+export const originSchema = z
+  .string()
+  .max(300)
+  .refine((value) => parseWebUrl(value)?.origin === value, "Expected an http(s) origin");
 
 export const WORK_STATES = ["todo", "reading", "paused", "done"] as const;
 export const workStateSchema = z.enum(WORK_STATES);
@@ -36,7 +42,7 @@ export type KnownChapter = z.infer<typeof knownChapterSchema>;
 /** A work on one site. Its numbers are the site's own: see `offset`. */
 export const sourceSchema = z.object({
   siteId: id,
-  /** Identifies the work on this site, whatever the domain: "/title/n7ee-some-work". */
+  /** Identifies the work on this site, whatever the domain: "/n7ee-some-work" (lib/page/address.ts). */
   key: z.string().min(1).max(1_000),
   /** Page of the work (or a chapter when the work page is unknown). */
   url: webUrl,

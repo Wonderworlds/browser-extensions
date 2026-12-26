@@ -30,6 +30,8 @@
       "devDependencies": {
         "@repo/tsconfig": "workspace:*",
         "@repo/wxt-config": "workspace:*",
+        "@testing-library/dom": "catalog:",
+        "@testing-library/react": "catalog:",
         "@types/bun": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",

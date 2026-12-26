@@ -1,0 +1,421 @@
+/**
+ * End-to-end journeys in real, headless browsers, on the fake sites of scripts/fixture-site.ts.
+ *
+ *   bun run e2e            # builds, then Chrome and Firefox
+ *   bun e2e/run.ts chrome  # one browser, on an existing build
+ */
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { startFixtures } from "../scripts/fixture-site";
+import { launchChrome } from "./chrome";
+import { byText, type Driver, type FrameName, until } from "./driver";
+import { launchFirefox } from "./firefox";
+
+const ROOT = join(import.meta.dir, "..");
+const SHOTS = process.env["SHOTS"] ?? join(ROOT, ".output/e2e/shots");
+
+interface StoredWork {
+  title: string;
+  state: string;
+  readThrough: number;
+  extra: number[];
+  total: number | null;
+  tags: string[];
+  note: string;
+  sources: { siteId: string; key: string }[];
+  position: { chapter: number; page: number } | null;
+}
+interface StoredLibrary {
+  works: Record<string, StoredWork>;
+  tags: { value: string; label: string }[];
+  sites: { origins: string[] }[];
+  ignored: unknown[];
+}
+
+/** The host of the frames is what the mouse would touch where the toast is. */
+const TOAST_VISIBLE = `[0, 360, 372].some((panel) => {
+  const e = document.elementFromPoint(innerWidth - 12 - panel - 300, innerHeight - 24);
+  return e !== null && e !== document.body && e.parentElement === document.documentElement;
+})`;
+
+function tools(driver: Driver, sites: ReturnType<typeof startFixtures>) {
+  const text = async (name: FrameName) =>
+    ((await driver.frame<string>(name, "document.body.innerText")) ?? "").replace(/\s+/g, " ");
+  const sees = (name: FrameName, wanted: string, timeout?: number) =>
+    until(
+      `${name} shows "${wanted}"`,
+      async () => {
+        const shown = await text(name);
+        if (!shown.includes(wanted)) {
+          throw new Error(`shows: ${shown}`);
+        }
+        if (name === "toast" && !(await driver.page<boolean>(TOAST_VISIBLE))) {
+          throw new Error("the toast is there, but not visible");
+        }
+        return true;
+      },
+      timeout,
+    );
+  const press = (name: FrameName | "page", label: string, options?: { ctrl?: boolean }) =>
+    until(`${name}: click "${label}"`, () => driver.clickIn(name, byText(label), options));
+  /** The library as stored, read from a page of the extension opened in this tab. */
+  const stored = async (): Promise<StoredLibrary> => {
+    const back = await driver.url();
+    await driver.openOptions("#settings");
+    const all = await driver.page<{ library?: StoredLibrary }>(
+      "(globalThis.browser ?? chrome).storage.local.get('library')",
+    );
+    await driver.goto(back);
+    return all.library ?? { works: {}, tags: [], sites: [], ignored: [] };
+  };
+  const work = async (title: string) => {
+    const found = Object.values((await stored()).works).find((item) => item.title === title);
+    if (!found) {
+      throw new Error(`"${title}" is not in the library`);
+    }
+    return found;
+  };
+  const toEnd = () =>
+    driver.page(
+      "(() => { const r = document.querySelector('#reader'); if (r) { r.scrollTop = 6 * 900 - r.clientHeight + 40; } else { const t = document.querySelector('.texte'); scrollTo(0, t.offsetTop + t.offsetHeight - innerHeight + 40); } return true; })()",
+    );
+  /** The panel stays open from one page to the next: the icon would close it. */
+  const openPanel = async () => {
+    await Bun.sleep(1_200);
+    if (!(await text("panel"))) {
+      await driver.icon();
+      await until("panel", () => text("panel"));
+    }
+  };
+  /** Types a value in a field of React, and leaves the field. */
+  const fill = (name: FrameName, selector: string, value: string) =>
+    until(`fill ${selector}`, () =>
+      driver.frame<boolean>(
+        name,
+        `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; e.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+      ),
+    );
+  const shot = (name: string) => driver.shot(join(SHOTS, `${driver.name}-${name}.png`));
+  return { driver, sites, text, sees, press, stored, work, toEnd, openPanel, fill, shot };
+}
+type Tools = ReturnType<typeof tools>;
+
+const equal = (what: string, actual: unknown, expected: unknown) => {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+};
+
+const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
+  [
+    "the icon offers to follow a site, then the work",
+    async ({ driver, sites, sees, press, shot }) => {
+      await driver.goto(sites.scanUrl("iron-mist", 8));
+      await driver.icon();
+      await sees("toast", "à vos sites ?");
+      await shot("01-ask-site");
+      await press("toast", "Ajouter");
+      await driver.allow();
+      await sees("toast", "Vous êtes au chapitre 8");
+      await shot("02-new-work");
+      await press("toast", "Suivre");
+      await sees("toast", "Ajoutée à votre liste");
+    },
+  ],
+  [
+    "the end of a chapter marks it read, without asking",
+    async ({ toEnd, work }) => {
+      const before = await work("Iron Mist");
+      equal("read before", [before.readThrough, before.total, before.state], [7, 12, "reading"]);
+      await Bun.sleep(1_500);
+      await toEnd();
+      // Reading the library leaves the page: not before the chapter is counted.
+      await Bun.sleep(2_500);
+      equal("read after", (await work("Iron Mist")).readThrough, 8);
+    },
+  ],
+  [
+    "the site's next button marks the chapter read",
+    async ({ driver, sites, work }) => {
+      await driver.goto(sites.scanUrl("iron-mist", 9));
+      await Bun.sleep(1_500);
+      await driver.clickIn("page", "document.querySelector('#next')");
+      await Bun.sleep(1_500);
+      equal("address", new URL(await driver.url()).pathname.endsWith("-chapter-10"), true);
+      equal("read", (await work("Iron Mist")).readThrough, 9);
+    },
+  ],
+  [
+    "the position is saved and the panel resumes it, then goes back",
+    async ({ driver, sites, press, sees, openPanel, shot }) => {
+      await driver.goto(sites.scanUrl("iron-mist", 10));
+      await Bun.sleep(1_500);
+      await driver.page("(document.querySelector('#reader').scrollTop = 2750, true)");
+      await Bun.sleep(3_500);
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      await sees("panel", "Iron Mist");
+      await shot("03-panel");
+      await press("panel", "Reprendre");
+      await until("chapter opened", async () => (await driver.url()).endsWith("-chapter-10"));
+      await sees("toast", "Reprise à la page");
+      const top = await until("scrolled", () =>
+        driver.page<number>("document.querySelector('#reader')?.scrollTop"),
+      );
+      if (top < 1_700 || top > 3_700) {
+        throw new Error(`resumed at ${top}px instead of about 2700`);
+      }
+      await shot("04-resumed");
+      await press("panel", "Revenir à");
+      await until("back", async () => (await driver.url()).includes("/news/"));
+    },
+  ],
+  [
+    "ctrl+click opens another tab",
+    async ({ driver, sees, press }) => {
+      await sees("panel", "Iron Mist");
+      const before = await driver.tabCount();
+      await press("panel", "Reprendre", { ctrl: true });
+      await until("new tab", async () => (await driver.tabCount()) === before + 1);
+      equal("this tab", (await driver.url()).includes("/news/"), true);
+      await driver.closeOthers();
+    },
+  ],
+  [
+    "a jump asks, and marks the chapters in between",
+    async ({ driver, sites, sees, press, work }) => {
+      await driver.goto(sites.scanUrl("iron-mist", 12));
+      await sees("toast", "Vous sautez des chapitres");
+      await press("toast", "Marquer 10 à 11 comme lus");
+      await Bun.sleep(800);
+      equal("read", (await work("Iron Mist")).readThrough, 11);
+    },
+  ],
+  [
+    "the same work on another site is recognised by its other title",
+    async ({ driver, sites, sees, press, work, shot }) => {
+      await driver.goto(`${sites.novel}/roman/brume-de-fer/chapitre-12`);
+      await driver.icon();
+      await sees("toast", "à vos sites ?");
+      await press("toast", "Ajouter");
+      await driver.allow();
+      await sees("toast", "Est-ce la même œuvre ?");
+      await shot("05-same-work");
+      await press("toast", "Oui, relier");
+      await sees("toast", "Page associée à Iron Mist");
+      equal("sites", (await work("Iron Mist")).sources.length, 2);
+    },
+  ],
+  [
+    "the last chapter of a complete work finishes it",
+    async ({ driver, sites, toEnd, sees, work }) => {
+      await driver.goto(sites.scanUrl("iron-mist", 12));
+      await Bun.sleep(1_500);
+      await toEnd();
+      await sees("toast", "Œuvre terminée", 12_000);
+      const done = await work("Iron Mist");
+      equal("state", [done.state, done.readThrough], ["done", 12]);
+    },
+  ],
+  [
+    "an ignored work is never offered again",
+    async ({ driver, sites, sees, press, text, openPanel }) => {
+      await driver.goto(sites.scanUrl("kitsune-404", 3));
+      await openPanel();
+      await sees("panel", "Page ouverte");
+      await press("panel", "Suivre");
+      await sees("toast", "Kitsune 404");
+      await press("toast", "Ignorer");
+      await sees("toast", "ne sera plus proposée");
+      await driver.goto(sites.scanUrl("kitsune-404", 4));
+      await Bun.sleep(1_000);
+      await driver.goto(sites.scanUrl("kitsune-404", 5));
+      await Bun.sleep(2_000);
+      equal("toast", (await text("toast")).includes("Suivre cette"), false);
+    },
+  ],
+  [
+    "a list of the site is imported",
+    async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
+      await driver.goto(`${sites.scan}/user?tab=followed`);
+      await openPanel();
+      await press("panel", "Ajouter ou importer");
+      await until("import tab", () =>
+        driver.clickIn("panel", byText("Importer une liste", "button, [role=tab]")),
+      );
+      await press("panel", "Analyser la page");
+      await sees("panel", "2 œuvres trouvées");
+      await shot("06-import");
+      await press("panel", "Vérifier les 2 œuvres");
+      await press("panel", "Importer 2 œuvres");
+      await sees("panel", "Import terminé");
+      const { works } = await stored();
+      const titles = Object.values(works).map((item) => `${item.title} ${item.readThrough}`);
+      equal("works", titles.toSorted(), ["Iron Mist 12", "The Lantern Keeper’s Son 12"]);
+    },
+  ],
+  [
+    "a removed chapter offers the other site",
+    async ({ driver, sites, sees }) => {
+      sites.remove(sites.scanUrl("iron-mist", 11));
+      await driver.goto(sites.scanUrl("iron-mist", 11));
+      await sees("toast", "n’est plus sur");
+    },
+  ],
+  [
+    "the site at a new address is recognised",
+    async ({ driver, sites, sees, press, stored }) => {
+      await driver.goto(sites.moved + sites.scanPath("the-lantern-keepers-son", 13));
+      await driver.icon();
+      await sees("toast", "à une nouvelle adresse ?");
+      await press("toast", "Relier");
+      await driver.allow();
+      await Bun.sleep(1_500);
+      const { sites: known } = await stored();
+      equal("sites", [known.length, known.some((site) => site.origins.length === 2)], [2, true]);
+    },
+  ],
+  [
+    "the library page lists, filters and tags the works",
+    async ({ driver, stored, shot }) => {
+      await driver.openOptions("#library");
+      const body = () => driver.page<string>("document.body.innerText");
+      await until("table", async () => (await body()).includes("The Lantern Keeper’s Son"));
+      await shot("07-library");
+      await driver.openOptions("#settings");
+      await until("settings", async () => (await body()).includes("Exporter"));
+      await shot("08-settings");
+      equal("ignored", (await stored()).ignored.length, 1);
+    },
+  ],
+  [
+    "the sheet of a work keeps a note and tags",
+    async ({ driver, sites, sees, press, openPanel, fill, work, shot }) => {
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      await press("panel", "Voir la fiche de The Lantern Keeper’s Son");
+      await sees("panel", "Note personnelle");
+      await fill("panel", "textarea", "Relire le chapitre 3");
+      await fill(
+        "panel",
+        "input[placeholder='Nouveau tag'], input[aria-label='Nouveau tag']",
+        "Été à lire",
+      );
+      await press("panel", "Ajouter");
+      await sees("panel", "Été à lire");
+      await shot("09-sheet");
+      await Bun.sleep(1_500);
+      const { note, tags } = await work("The Lantern Keeper’s Son");
+      equal("note and tags", [note, tags], ["Relire le chapitre 3", ["etealire"]]);
+    },
+  ],
+  [
+    "the panel is docked beside the page, then detached",
+    async ({ driver, sites, press, openPanel, shot }) => {
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      const width = () => driver.page<number>("document.body.getBoundingClientRect().width");
+      const before = await width();
+      await press("panel", "Ancrer");
+      await until("docked", async () =>
+        driver.name === "chrome" ? driver.hasSidePanel() : (await width()) < before - 200,
+      );
+      await shot("10-docked");
+      await driver.undock();
+      await until(
+        "detached",
+        async () => !(await driver.hasSidePanel()) && (await width()) === before,
+      );
+    },
+  ],
+  [
+    "everything is exported to a file and imported in an empty browser",
+    async ({ driver, stored, shot }) => {
+      const before = await stored();
+      await driver.openOptions("#settings");
+      const click = (label: string) =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, "button")));
+      await until("settings", () => driver.page(`Boolean(${byText("Exporter", "button")})`));
+      // The file stays in the page instead of being downloaded.
+      await driver.page(
+        "(URL.createObjectURL = (blob) => { blob.text().then((text) => { window.savedFile = text; }); return 'blob:x'; }, HTMLAnchorElement.prototype.click = () => {}, true)",
+      );
+      await click("Exporter");
+      const file = await until("file", () => driver.page<string>("window.savedFile"));
+      await driver.page("(globalThis.browser ?? chrome).storage.local.clear().then(() => true)");
+      await driver.openOptions("#settings");
+      equal("emptied", Object.keys((await stored()).works).length, 0);
+      await driver.openOptions("#settings");
+      await until("settings", () => driver.page(`Boolean(${byText("Importer", "button")})`));
+      await driver.page(
+        `(() => { const files = new DataTransfer(); files.items.add(new File([${JSON.stringify(file)}], "backup.json", { type: "application/json" })); const input = document.querySelector("input[type=file]"); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`,
+      );
+      await until("dialog", () => driver.page("Boolean(document.querySelector('[role=dialog]'))"));
+      await Bun.sleep(400);
+      await shot("11-import-file");
+      await until("import", () =>
+        driver.clickIn(
+          "page",
+          "[...document.querySelectorAll('[role=dialog] button')].find((e) => e.textContent === 'Importer')",
+        ),
+      );
+      await until("imported", () =>
+        driver.page<boolean>("document.body.innerText.includes('Import terminé')"),
+      );
+      await shot("12-imported");
+      const after = await stored();
+      const content = ({ works, tags, sites, ignored }: StoredLibrary) => {
+        const sorted = Object.entries(works).toSorted(([a], [b]) => a.localeCompare(b));
+        return [sorted, tags, sites, ignored];
+      };
+      if (!Bun.deepEquals(content(after), content(before))) {
+        throw new Error(
+          `different after the import:\n${JSON.stringify(content(before))}\n${JSON.stringify(content(after))}`,
+        );
+      }
+    },
+  ],
+];
+
+async function runBrowser(name: string): Promise<boolean> {
+  const sites = startFixtures();
+  const driver =
+    name === "chrome"
+      ? await launchChrome(join(ROOT, ".output/e2e/chrome-mv3"))
+      : await launchFirefox(join(ROOT, ".output/e2e/firefox.zip"));
+  const t = tools(driver, sites);
+  let ok = true;
+  try {
+    for (const [title, run] of JOURNEY) {
+      try {
+        await run(t);
+        console.info(`✔ ${name}: ${title}`);
+      } catch (error) {
+        ok = false;
+        const frames = await Promise.all([t.text("toast"), t.text("panel")]).catch(() => []);
+        console.info(
+          `✖ ${name}: ${title}\n    ${String(error)}\n    url: ${await driver.url().catch(() => "?")}\n    toast: ${frames[0]?.slice(0, 300)}\n    panel: ${frames[1]?.slice(0, 300)}`,
+        );
+        await t
+          .shot(`failed-${JOURNEY.findIndex(([other]) => other === title) + 1}`)
+          .catch(() => {});
+      }
+    }
+    const errors = [...new Set(await driver.errors())];
+    if (errors.length > 0) {
+      ok = false;
+      console.info(`✖ ${name}: errors in the console\n    ${errors.join("\n    ")}`);
+    }
+  } finally {
+    await driver.close();
+    await sites.stop();
+  }
+  return ok;
+}
+
+await mkdir(SHOTS, { recursive: true });
+const wanted = process.argv.slice(2);
+const results = await Promise.all(
+  (wanted.length > 0 ? wanted : ["chrome", "firefox"]).map((name) => runBrowser(name)),
+);
+process.exit(results.every(Boolean) ? 0 : 1);

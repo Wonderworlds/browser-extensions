@@ -121,6 +121,17 @@ describe("sources", () => {
     expect(work(run(library, learn({ total: 141 }))).total).toBe(141);
   });
 
+  test("a long work only keeps the addresses around the reading point", () => {
+    const chapters = Array.from({ length: 1_200 }, (_, i) => ({
+      n: i + 1,
+      url: `https://a.test/w/${i + 1}`,
+    }));
+    const library = run(withWorks(makeWork({ readThrough: 600 })), learn({ chapters }));
+    const kept = work(library).sources[0]?.chapters ?? [];
+    expect([kept[0]?.n, kept.at(-1)?.n]).toEqual([550, 849]);
+    expect(run(library, learn({ chapters }))).toBe(library);
+  });
+
   test("learning nothing new returns the same library", () => {
     const library = withWorks(makeWork());
     expect(run(library, learn({}))).toBe(library);

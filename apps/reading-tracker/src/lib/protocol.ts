@@ -1,5 +1,5 @@
 import { defineMessaging } from "@repo/extension-kit/messaging";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { commandSchema } from "./commands";
 import { analysisSchema, chapterNumber, originSchema, scannedListSchema, webUrl } from "./model";
 import { pickedSchema, pickTargetSchema, toastSchema } from "./tab-state";
@@ -157,6 +157,11 @@ export const messaging = defineMessaging({
 
   "content.view": { input: pageViewSchema, output: done },
   "content.analyse": { input: none, output: analysisSchema },
+  /**
+   * Reads the page of the work without opening it (same site only): a chapter page rarely says how
+   * many chapters exist. null when it cannot be read.
+   */
+  "content.learn": { input: z.object({ url: webUrl }), output: analysisSchema.nullable() },
   "content.scan": { input: none, output: z.array(scannedListSchema) },
   "content.pick": {
     input: z.object({ target: pickTargetSchema, hint: z.string(), done: z.string() }),

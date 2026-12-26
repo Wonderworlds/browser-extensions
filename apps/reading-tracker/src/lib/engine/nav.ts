@@ -1,0 +1,117 @@
+import { browser } from "wxt/browser";
+import { libraryItem } from "../storage";
+import { EMPTY_TAB, type TabState } from "../tab-state";
+import { log } from "./log";
+import { type OpenRequest, openTarget } from "./open-target";
+import { isWebUrl } from "./origins";
+import { transact } from "./store";
+
+/** Links of the extension: they replace the current page, and offer a way back. */
+
+export interface OpenWorkRequest extends OpenRequest {
+  workId: string;
+  newTab: boolean;
+}
+
+/** The page being left. Its address is hidden by the browser on the sites not allowed. */
+async function pageLeft(tabId: number, state: TabState): Promise<TabState["back"]> {
+  const tab = await browser.tabs.get(tabId).catch(() => undefined);
+  const url = tab?.url ?? state.analysis?.url;
+  if (!isWebUrl(url)) {
+    return null;
+  }
+  return { url, title: (tab?.title || state.analysis?.title || url).slice(0, 500) };
+}
+
+export async function openIn(tabId: number | null, request: OpenWorkRequest): Promise<boolean> {
+  const url = await transact(async (transaction) => {
+    const work = (await transaction.library()).works[request.workId];
+    const target = work && openTarget(work, request);
+    if (!target) {
+      return null;
+    }
+    if (request.newTab || tabId === null) {
+      // Inside the transaction: the new page is only handled once `opening` is stored.
+      const created = await browser.tabs.create({
+        url: target.url,
+        active: !request.newTab,
+        ...(tabId === null ? {} : { openerTabId: tabId }),
+      });
+      if (created.id !== undefined) {
+        await transaction.setTab(created.id, { ...EMPTY_TAB, opening: target.opening });
+      }
+      return "";
+    }
+    const state = await transaction.tab(tabId);
+    const back = await pageLeft(tabId, state);
+    await transaction.setTab(tabId, {
+      ...state,
+      toast: null,
+      opening: target.opening,
+      back: back?.url === target.url ? state.back : back,
+    });
+    return target.url;
+  });
+  if (url && tabId !== null) {
+    await browser.tabs.update(tabId, { url });
+  }
+  return url !== null;
+}
+
+export async function goBack(tabId: number): Promise<void> {
+  const back = await transact(async (transaction) => {
+    const state = await transaction.tab(tabId);
+    if (state.back) {
+      await transaction.setTab(tabId, { ...state, back: null, opening: null, toast: null });
+    }
+    return state.back;
+  });
+  if (back) {
+    await browser.tabs.update(tabId, { url: back.url });
+  }
+}
+
+/** The options page already open: Chrome lists the extension's pages, Firefox shows their address. */
+async function findOptionsTab(page: string): Promise<number | undefined> {
+  try {
+    if (typeof browser.runtime.getContexts === "function") {
+      const contexts = await browser.runtime.getContexts({ contextTypes: ["TAB"] });
+      return contexts.find((item) => item.documentUrl?.startsWith(page))?.tabId;
+    }
+    return (await browser.tabs.query({})).find((tab) => tab.url?.startsWith(page))?.id;
+  } catch (error) {
+    log.debug("options page not searched", error);
+    return undefined;
+  }
+}
+
+export async function openOptions(section: "library" | "settings" | "tags"): Promise<void> {
+  const page = browser.runtime.getURL("/options.html");
+  const url = `${page}#${section}`;
+  const tabId = await findOptionsTab(page);
+  if (tabId === undefined) {
+    await browser.tabs.create({ url });
+    return;
+  }
+  const tab = await browser.tabs.update(tabId, { active: true, url });
+  if (tab?.windowId !== undefined) {
+    await browser.windows.update(tab.windowId, { focused: true });
+  }
+}
+
+/** Keyboard shortcut: the most recently read work, in the current tab. */
+export async function resumeLast(tabId: number | undefined): Promise<void> {
+  const library = await libraryItem.getValue();
+  const works = Object.values(library.works)
+    .filter((work) => work.lastReadAt !== null && work.state !== "done")
+    .toSorted((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
+  const work = works.find((item) => openTarget(item, {}) !== null);
+  if (work) {
+    await openIn(tabId ?? (await activeTab()), { workId: work.id, newTab: false });
+  }
+}
+
+export async function activeTab(): Promise<number | null> {
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  return tab?.id ?? null;
+}
