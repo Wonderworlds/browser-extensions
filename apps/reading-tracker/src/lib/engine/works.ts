@@ -2,7 +2,7 @@ import { applyUndo, type Command, undoOf } from "../commands";
 import { lastRead } from "../progress";
 import type { TabState, Toast } from "../tab-state";
 import { findTracked, followCommands, keyOf, linkCommands } from "./facts";
-import { isCutDifferently, type Separated, unknownWork } from "./questions";
+import { isCutDifferently, offerToken, type Separated, unknownWork } from "./questions";
 import { settle } from "./reading";
 import { worksOf } from "./reconcile";
 import { type Transaction, transact } from "./store";
@@ -44,6 +44,17 @@ export function undoCommand(id: string, tabId: number | null): Promise<boolean> 
     if (tab?.toast?.kind === "autoLinked" && tab.toast.undo === id) {
       // Otherwise the next page would link them again.
       await transaction.separate(pairsOf(tab, [tab.toast.workId]));
+    }
+    const key = tab?.analysis && keyOf(tab.analysis);
+    if (
+      tabId !== null &&
+      tab?.siteId &&
+      key &&
+      tab.toast?.kind === "added" &&
+      tab.toast.undo === id
+    ) {
+      // The user just changed their mind: not offered again at once.
+      await transaction.dismiss(tabId, offerToken(tab.siteId, key));
     }
     await transaction.setLibrary(applyUndo(await transaction.library(), undo));
     return true;

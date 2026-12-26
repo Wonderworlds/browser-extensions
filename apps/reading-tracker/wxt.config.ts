@@ -45,7 +45,7 @@ export default defineExtensionConfig({
         description: "__MSG_commandPanel__",
       },
       resume: {
-        suggested_key: { default: "Alt+Shift+R" },
+        suggested_key: { default: "Alt+Shift+K" },
         description: "__MSG_commandResume__",
       },
     },

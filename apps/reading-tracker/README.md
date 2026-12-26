@@ -2,33 +2,80 @@
 
 > One reading list for manga, comics and novels, across all your sites.
 
+Read as usual on the sites you follow: the extension notes the chapter and the page, marks
+chapters as read and keeps one library, whatever the site. Chrome 120+ and Firefox 140+.
+
 ## Commands
 
 ```bash
-bun run dev        # Chrome with hot reload
-bun run build      # production build in .output/chrome-mv3
-bun run zip        # store-ready zip in .output
-bun run typecheck
+bun --filter @apps/reading-tracker dev             # Chrome with hot reload (dev:firefox for Firefox)
+bun --filter @apps/reading-tracker build           # .output/chrome-mv3
+bun --filter @apps/reading-tracker build:firefox   # .output/firefox-mv3
+bun --filter @apps/reading-tracker zip             # store-ready zip (zip:firefox: + sources)
+bun --filter @apps/reading-tracker e2e             # journeys in real Chrome and Firefox, headless
+bun apps/reading-tracker/scripts/fixture-site.ts   # fake reading sites for manual tests
 ```
 
-Tests live next to the code (`src/lib/*.test.ts`) and run from the repository root with `bun test`.
+Unit tests live next to the code and run from the repository root with `bun test`.
+The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chrome` or `firefox` to
+`bun e2e/run.ts` to run a single browser on the last test build. Screenshots: `.output/e2e/shots`.
 
-## Structure
+### Install a build
 
-| Path                            | Role                                         |
-| ------------------------------- | -------------------------------------------- |
-| `src/entrypoints/background.ts` | Service worker: message handlers, badge      |
-| `src/entrypoints/popup/`        | Toolbar popup                                |
-| `src/entrypoints/options/`      | Options page (form validated with zod)       |
-| `src/entrypoints/content/`      | Content script, UI rendered in a Shadow DOM  |
-| `src/lib/protocol.ts`           | Typed message contract between contexts      |
-| `src/lib/storage.ts`            | Declared, validated, versioned storage items |
-| `public/_locales/`              | i18n messages (`en` is the default locale)   |
-| `public/icon/`                  | Placeholder icons: replace before publishing |
+- **Chrome**: `chrome://extensions` → developer mode → _Load unpacked_ → `.output/chrome-mv3`.
+- **Firefox**: `about:debugging#/runtime/this-firefox` → _Load Temporary Add-on_ →
+  `.output/firefox-mv3/manifest.json`. Firefox removes it when it closes, **with its data**: export
+  the library first. A permanent installation needs a file signed by addons.mozilla.org.
+
+## How it works
+
+| Piece                       | Role                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `lib/model.ts`              | The library: sites, works, sagas, tags. A work has one _source_ per site, each with its own chapter numbers.           |
+| `lib/commands.ts`           | Every change of the library is a command: a pure function, with a patch to undo it.                                    |
+| `lib/engine/`               | Background. `store.ts` is the single writer (one transaction at a time); `pages.ts` and `questions.ts` decide, purely. |
+| `lib/page/`                 | Reads a page without knowing the site: address, titles, chapters, reading area, position.                              |
+| `entrypoints/page.content/` | Injected at runtime into the followed sites only. Reads the page, follows the scrolling, displays the frames.          |
+| `entrypoints/toast/`        | Questions and messages about the page (follow this site? this work?), in a frame.                                      |
+| `entrypoints/panel/`        | The library, in a frame. Docked: the browser's side panel in Chrome, a narrowed page in Firefox.                       |
+| `entrypoints/options/`      | Library table (filters, tags) and settings (sites, ignored works, export and import).                                  |
+| `entrypoints/grant/`        | Small window that asks for the permission of a site, in Firefox: a frame in a page cannot.                             |
+
+### When a chapter counts as read
+
+- its end stayed on screen for a moment, after scrolling;
+- or the site's "next chapter" button was used;
+- or, for a site set to "chapters only", its page stayed open for ten seconds.
+
+Nothing is asked at the end of a chapter. Opening a chapter further than the next one asks first.
+
+### Another browser or computer
+
+Settings → _Data_ → **Export**, then **Import** in the other browser. Merging keeps the furthest
+progress and never duplicates a work; importing the same file twice changes nothing. Each browser
+then asks again for the permission of the sites: a file cannot grant it.
 
 ## Permissions
 
-| Permission                               | Why                                                              |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| `storage`                                | Persist user settings (sync) and the click counter (local).      |
-| `https://example.com/*` (content script) | Demo widget. Replace with the sites this extension really needs. |
+| Permission                                 | Why                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `storage`                                  | The library and the settings, on this device only.                                       |
+| `unlimitedStorage`                         | A library of a thousand works, with their chapters, may exceed the 10 MB of `storage`.   |
+| `activeTab`                                | Offer to follow the open site after a click on the icon, before any permission is given. |
+| `scripting`                                | Inject the content script into the followed sites only.                                  |
+| `contextMenus`                             | "Follow this site" in the menu of a page.                                                |
+| `sidePanel` (Chrome)                       | The docked panel.                                                                        |
+| `http://*/*`, `https://*/*` (**optional**) | Never granted at install: each site is asked for separately, when the user follows it.   |
+
+## Privacy
+
+There is no server. The extension only contacts the sites being read: it loads the covers they
+publish and, once per work, the work's own page, to know how many chapters exist. Feedback opens a
+public GitHub form in a tab; nothing is sent without the user.
+
+## Known limits
+
+- Sites are read without a dedicated adapter: when a title, a cover or the reading area is not
+  found, the user points at it once and it is remembered for the site.
+- Readers that show one page at a time are resumed at the chapter, not at the page.
+- New chapters are not looked for; there is no automatic synchronisation yet.

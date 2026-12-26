@@ -218,6 +218,19 @@ describe("following a work", () => {
     expect(await world.fromFrame(tabId, "library.undo", { undo })).toBe(false);
   });
 
+  test("is not offered again just after being undone", async () => {
+    await setLibrary();
+    await settings.setValue({ ...(await settings.getValue()), offer: "open" });
+    const { tabId } = await openTab();
+    expect((await world.state(tabId)).toast?.kind).toBe("newWork");
+    await world.fromFrame(tabId, "work.follow", given);
+    const { toast } = await world.state(tabId);
+    await world.fromFrame(tabId, "library.undo", { undo: toast && "undo" in toast && toast.undo });
+    expect((await world.library()).works).toEqual({});
+    await world.load(tabId, chapter(9));
+    expect((await world.state(tabId)).toast).toBeNull();
+  });
+
   test("ignoring it is remembered", async () => {
     await setLibrary();
     const { tabId } = await openTab();
