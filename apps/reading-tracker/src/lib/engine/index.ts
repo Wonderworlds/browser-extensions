@@ -7,7 +7,7 @@ import { log } from "./log";
 import { resumeLast } from "./nav";
 import { originPattern } from "./origins";
 import { createMenu, onIconClicked, onMenuClicked } from "./panel";
-import { syncIconBehavior } from "./platform";
+import { ownIconClicks } from "./platform";
 import { flushPosition, forgetPending, readCurrent } from "./reading";
 import { syncSites } from "./sites";
 import { type Changes, setCommitListener, transact } from "./store";
@@ -79,6 +79,7 @@ async function onPermissionRemoved(): Promise<void> {
 /** Must stay synchronous: a stopped background only receives the events registered at start. */
 export function startBackground(): void {
   registerHandlers();
+  launch(ownIconClicks());
   setCommitListener((changes) => launch(applyChanges(changes)));
   setChapterListener((tabId, url) => launch(readCurrent(tabId, url)));
 
@@ -106,16 +107,10 @@ export function startBackground(): void {
     }
   });
 
-  settings.watch(({ docked, language }) => {
-    launch(syncIconBehavior(docked));
+  settings.watch(({ language }) => {
     if (language !== getLanguage()) {
       launch(createMenu());
     }
   });
-  launch(
-    settings.getValue().then(({ docked, language }) => {
-      setLanguage(language);
-      return syncIconBehavior(docked);
-    }),
-  );
+  launch(settings.getValue().then(({ language }) => setLanguage(language)));
 }

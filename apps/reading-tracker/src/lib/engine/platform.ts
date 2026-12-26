@@ -1,4 +1,5 @@
 import { type Browser, browser } from "wxt/browser";
+import { settingsSchema } from "../storage";
 import { log } from "./log";
 
 export type Tab = Browser.tabs.Tab;
@@ -48,9 +49,36 @@ export async function closeNativePanel(tabId: number): Promise<void> {
   }
 }
 
-/** Chrome: when the panel is docked, the toolbar icon opens and closes the side panel. */
-export async function syncIconBehavior(docked: boolean): Promise<void> {
+/**
+ * Chrome: the icon always tells the extension. If the browser opened the side panel by itself, the
+ * click would not be received and would not give access to the page: a new site could not be added.
+ */
+export async function ownIconClicks(): Promise<void> {
   if (!IS_FIREFOX) {
-    await browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: docked });
+    await browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   }
+}
+
+/**
+ * Chrome, from a click on the icon: opens the side panel if the panel is docked, then calls `next`
+ * with what it was before. A callback and not a promise: after an `await`, Chrome no longer
+ * considers that the user clicked and refuses to open the panel.
+ */
+export function openIfDocked(
+  { id = 0, windowId }: Tab,
+  next: (docked: boolean, wasOpen: Promise<boolean>) => void,
+): void {
+  browser.storage.local.get("settings", (stored: Record<string, unknown>) => {
+    const docked = settingsSchema.safeParse(stored["settings"]).data?.docked === true;
+    if (!docked) {
+      next(false, Promise.resolve(false));
+      return;
+    }
+    // Asked before opening, so answered before.
+    const wasOpen = browser.runtime
+      .getContexts({ contextTypes: ["SIDE_PANEL"] })
+      .then((panels) => panels.some((panel) => panel.windowId === windowId));
+    openNativePanel(id).catch((error: unknown) => log.error("side panel not opened", error));
+    next(true, wasOpen);
+  });
 }

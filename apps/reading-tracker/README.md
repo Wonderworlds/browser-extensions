@@ -71,6 +71,7 @@ then asks again for the permission of the sites: a file cannot grant it.
 | `scripting`                                | Inject the content script into the followed sites only.                                  |
 | `contextMenus`                             | "Follow this site" in the menu of a page.                                                |
 | `sidePanel` (Chrome)                       | The docked panel.                                                                        |
+| `tabs` (**optional**)                      | Name the open site in the docked panel, to add it there. Asked on the first use only.    |
 | `http://*/*`, `https://*/*` (**optional**) | Never granted at install: each site is asked for separately, when the user follows it.   |
 
 ## Privacy

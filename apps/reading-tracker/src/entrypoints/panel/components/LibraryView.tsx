@@ -9,6 +9,7 @@ import type { Group } from "@/lib/progress";
 import type { TabState } from "@/lib/tab-state";
 import { buildUnits, rowOf, siteNamesOf, type Unit } from "../lib/units";
 import { usePanel } from "../lib/use-panel";
+import { OpenSiteCard } from "./OpenSiteCard";
 import {
   CurrentCard,
   currentWork,
@@ -26,7 +27,7 @@ const GOING = [
 ] as const satisfies readonly (readonly [Group, string])[];
 
 export function LibraryView({ library, tab }: { library: Library; tab: TabState }) {
-  const { actions, framed, go, tabId } = usePanel();
+  const { actions, go } = usePanel();
   const [showDone, setShowDone] = useState(false);
   const [query, setQuery] = useState("");
   const wanted = useDeferredValue(query.trim());
@@ -51,9 +52,7 @@ export function LibraryView({ library, tab }: { library: Library; tab: TabState 
         </button>
       )}
       <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-3">
-        {!framed && tabId !== null && tab.analysis === null && tab.siteId === null && (
-          <p className="text-muted-foreground text-xs">{t("panelNotFollowed")}</p>
-        )}
+        <OpenSiteCard sites={library.sites} tab={tab} />
         {unknown !== null && <UnknownWorkRow title={unknown} />}
         {showCard &&
           (current.live && tab.analysis?.missing ? (

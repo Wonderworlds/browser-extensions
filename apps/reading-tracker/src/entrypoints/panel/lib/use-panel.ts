@@ -1,10 +1,12 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { createContext, useContext, useMemo } from "react";
 import { toast } from "sonner";
+import { browser } from "wxt/browser";
 import type { Command } from "@/lib/commands";
 import { dockPanel } from "@/lib/dock";
 import { t } from "@/lib/i18n";
 import type { ScannedList } from "@/lib/model";
+import { askPermission, canAskPermission } from "@/lib/permission";
 import { messaging } from "@/lib/protocol";
 import type { PickTarget, Toast } from "@/lib/tab-state";
 
@@ -33,6 +35,10 @@ export interface PanelActions {
   dock: () => Promise<void>;
   undock: () => Promise<void>;
   close: () => Promise<void>;
+  /** Asks the browser for the site, then follows it. Call it directly in a click. */
+  followSite: (origin: string) => Promise<void>;
+  /** Asks the browser, once, to tell the address of the open tab. Call it directly in a click. */
+  allowAddresses: () => Promise<void>;
   link: (workId: string) => Promise<boolean>;
   /** Reads the page again: a work of the library may now be recognised. */
   readPage: () => Promise<void>;
@@ -126,6 +132,22 @@ function createActions(tabId: number | null, framed: boolean): PanelActions {
       send(async () => {
         await messaging.sendMessage("panel.close", tab);
         closeWindow(framed);
+      }),
+    followSite: (origin) =>
+      send(async () => {
+        if (!canAskPermission()) {
+          await messaging.sendMessage("site.askPermission", { ...tab, origin });
+        } else if (await askPermission([origin])) {
+          await messaging.sendMessage("site.granted", { ...tab, origin, granted: true });
+        } else {
+          toast.error(t("panelSiteRefused"));
+        }
+      }),
+    allowAddresses: () =>
+      send(async () => {
+        if (!(await browser.permissions.request({ permissions: ["tabs"] }))) {
+          toast.error(t("panelSiteAllowRefused"));
+        }
       }),
     link: (workId) =>
       attempt(async () => {

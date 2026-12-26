@@ -110,9 +110,26 @@ export function createBrowser() {
   const openPanel = mock(async (_options: object) => {});
   const closePanel = mock(async (_options: object) => {});
   const setPanelBehavior = mock(async (_options: object) => {});
+  /** Windows whose side panel is open. */
+  const sidePanels = new Set<number>();
+  const { local } = fakeBrowser.storage;
   const createWindow = mock(async (_options: { url: string }) => ({}));
 
   Object.assign(fakeBrowser, {
+    // The real one also accepts a callback, the only way to keep the user's gesture in Chrome.
+    storage: {
+      ...fakeBrowser.storage,
+      local: {
+        ...local,
+        get: (keys: never, callback?: (items: object) => void) => {
+          const items = local.get(keys);
+          return callback ? void items.then(callback) : items;
+        },
+      },
+    },
+    runtime: Object.assign(Object.create(fakeBrowser.runtime), {
+      getContexts: async () => [...sidePanels].map((windowId) => ({ windowId })),
+    }),
     tabs: {
       onRemoved: events.tabRemoved,
       onUpdated: events.updated,
@@ -189,6 +206,7 @@ export function createBrowser() {
     fromFrame,
     openPanel,
     closePanel,
+    sidePanels,
     setPanelBehavior,
     createWindow,
     state: async (tabId: number): Promise<TabState> =>

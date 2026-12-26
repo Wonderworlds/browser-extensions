@@ -22,6 +22,8 @@ export interface Driver {
   tabCount(): Promise<number>;
   /** The browser's own side panel shows the extension (never in Firefox: the page is narrowed). */
   hasSidePanel(): Promise<boolean>;
+  /** Chrome only: clicks a button of the side panel. false when it is not there. */
+  clickInSidePanel(label: string): Promise<boolean>;
   /** Clicks "Détacher" where the docked panel is. */
   undock(): Promise<unknown>;
   /** Closes the tabs opened besides the current one. */

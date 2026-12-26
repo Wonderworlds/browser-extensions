@@ -190,6 +190,16 @@ export async function launchChrome(extension: string, language = "en"): Promise<
     openOptions: (hash) => goto(`${root}/options.html${hash}`),
     tabCount: async () => (await targets()).filter((target) => target.type === "page").length,
     hasSidePanel: async () => (await sidePanel()) !== undefined,
+    clickInSidePanel: async (label) => {
+      const panel = await sidePanel();
+      return (
+        panel !== undefined &&
+        evaluate<boolean>(
+          await attach(panel.targetId),
+          `(() => { const e = ${byText(label)}; e?.click(); return Boolean(e); })()`,
+        )
+      );
+    },
     undock: () =>
       until("undock", async () => {
         const panel = await sidePanel();

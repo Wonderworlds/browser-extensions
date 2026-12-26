@@ -1629,8 +1629,26 @@
   "panelFollow": {
     "message": "Follow"
   },
-  "panelNotFollowed": {
-    "message": "This page is not followed. To follow it, right-click in the page, then “Follow this site”."
+  "panelSiteTitle": {
+    "message": "Open site"
+  },
+  "panelSiteNew": {
+    "message": "This site is not followed yet."
+  },
+  "panelSiteFollow": {
+    "message": "Follow this site"
+  },
+  "panelSiteHidden": {
+    "message": "Allow the extension once to see which site is open, and you can add it from here. The browser may mention your history: only the address of the open tab is read."
+  },
+  "panelSiteAllow": {
+    "message": "Allow"
+  },
+  "panelSiteRefused": {
+    "message": "The site was not allowed: it is not followed."
+  },
+  "panelSiteAllowRefused": {
+    "message": "Not allowed. You can still add the site with the icon of the extension."
   },
   "panelFilter": {
     "message": "Filter the library"

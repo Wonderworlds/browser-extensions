@@ -190,6 +190,7 @@ export async function launchFirefox(archive: string): Promise<Driver> {
     openOptions: (hash) => cmd("POST", "/url", { url: `${extensionRoot}options.html${hash}` }),
     tabCount: async () => (await cmd<string[]>("GET", "/window/handles")).length,
     hasSidePanel: async () => false,
+    clickInSidePanel: async () => false,
     undock: () => until("undock", () => withFrame("panel", () => click(byText("Détacher"), false))),
     closeOthers: async () => {
       const main = await cmd<string>("GET", "/window");

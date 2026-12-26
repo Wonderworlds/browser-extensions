@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fakeBrowser } from "wxt/testing/fake-browser";
 import { applyCommand, type Command, commandSchema } from "@/lib/commands";
 import { EMPTY_LIBRARY, type Library, type ScannedList } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
@@ -249,4 +250,72 @@ test("checks several tags of the stored list, and creates one", async () => {
   await waitFor(async () =>
     expect((await libraryItem.getValue()).works["kitsune"]?.tags).toEqual(["steampunk", "ete"]),
   );
+});
+
+describe("open site, in the browser's side panel", () => {
+  const original = { tabs: fakeBrowser.tabs, permissions: fakeBrowser.permissions };
+  afterEach(() => {
+    cleanup(); // Before the events are put back.
+    Object.assign(fakeBrowser, original);
+  });
+  const event = { addListener: () => {}, removeListener: () => {} };
+
+  /** `url` undefined: hidden by the browser. */
+  async function showBeside(url: string | undefined, granted = true) {
+    const request = mock(async (_wanted: object) => granted);
+    Object.assign(fakeBrowser, {
+      tabs: { onUpdated: event, get: async () => ({ id: 1, url }) },
+      permissions: {
+        onAdded: event,
+        onRemoved: event,
+        request,
+        contains: async ({ permissions }: { permissions?: string[] }) => !permissions,
+      },
+    });
+    await libraryItem.setValue(library);
+    await tabStates.setValue({});
+    render(<App framed={false} />);
+    await screen.findByRole("heading", { name: "Ma lecture" });
+    return request;
+  }
+  const sent = () => (messaging.sendMessage as ReturnType<typeof mock>).mock.calls;
+
+  test("a new site is followed in one click", async () => {
+    const request = await showBeside("https://www.new.test/w/8");
+    await screen.findByText("new.test");
+    fireEvent.click(screen.getByRole("button", { name: "Suivre ce site" }));
+    expect(request).toHaveBeenCalledWith({ origins: ["https://www.new.test/*"] });
+    await waitFor(() =>
+      expect(sent()).toContainEqual([
+        "site.granted",
+        { tabId: 1, origin: "https://www.new.test", granted: true },
+      ]),
+    );
+  });
+
+  test("a site refused by the user is not followed", async () => {
+    await showBeside("https://new.test/w/8", false);
+    fireEvent.click(await screen.findByRole("button", { name: "Suivre ce site" }));
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "Suivre ce site" }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    expect(sent().map(([type]) => type)).not.toContain("site.granted");
+  });
+
+  test("the address is asked for once when the browser hides it", async () => {
+    const request = await showBeside(undefined);
+    fireEvent.click(await screen.findByRole("button", { name: "Autoriser" }));
+    expect(request).toHaveBeenCalledWith({ permissions: ["tabs"] });
+  });
+
+  test("nothing is offered on a followed site or a page of the browser", async () => {
+    for (const url of ["https://a.test/w/8", "chrome://newtab/"]) {
+      await showBeside(url);
+      await Bun.sleep(20);
+      expect(screen.queryByRole("region", { name: "Site ouvert" })).toBeNull();
+      cleanup();
+    }
+  });
 });

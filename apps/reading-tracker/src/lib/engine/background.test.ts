@@ -458,11 +458,48 @@ describe("panel", () => {
     await world.fromFrame(tabId, "panel.dock", { docked: true });
     await settled();
     expect(world.get(tabId).view?.panel).toBe("closed");
-    expect(world.setPanelBehavior).toHaveBeenLastCalledWith({ openPanelOnActionClick: true });
     await world.fromFrame(tabId, "panel.dock", { docked: false });
     await settled();
     expect(world.closePanel).toHaveBeenCalledWith({ windowId: 1 });
     expect(world.get(tabId).view?.panel).toBe("floating");
+  });
+
+  test("docked, the icon still offers to follow a new site", async () => {
+    await setLibrary();
+    await settings.setValue({ ...settings.fallback, docked: true });
+    // Otherwise the browser keeps the click for itself.
+    expect(world.setPanelBehavior).toHaveBeenLastCalledWith({ openPanelOnActionClick: false });
+    const page = chapter(8, { url: "https://new.test/w/8", origin: "https://new.test" });
+    const tabId = world.addTab(page.url, { analysis: page });
+    world.sidePanels.add(1);
+    const click = async () => {
+      world.events.clicked.emit({ id: tabId, windowId: 1, url: page.url });
+      await settled();
+    };
+    await click();
+    expect((await world.state(tabId)).toast).toEqual({ kind: "askSite", origin: page.origin });
+    expect(world.closePanel).not.toHaveBeenCalled();
+    await click();
+    expect((await world.state(tabId)).toast).toBeNull();
+    expect(world.closePanel).toHaveBeenCalledWith({ windowId: 1 });
+  });
+
+  test("docked, the icon opens and closes the side panel on a followed site", async () => {
+    await setLibrary();
+    await settings.setValue({ ...settings.fallback, docked: true });
+    const { tabId } = await openTab();
+    const { toast } = await world.state(tabId);
+    const click = async () => {
+      world.events.clicked.emit({ id: tabId, windowId: 1, url: world.get(tabId).url });
+      await settled();
+    };
+    await click();
+    expect(world.openPanel).toHaveBeenCalledWith({ tabId });
+    expect(world.closePanel).not.toHaveBeenCalled();
+    world.sidePanels.add(1);
+    await click();
+    expect(world.closePanel).toHaveBeenCalledWith({ windowId: 1 });
+    expect((await world.state(tabId)).toast).toEqual(toast);
   });
 
   test("the open panel comes back on the next page of the site", async () => {

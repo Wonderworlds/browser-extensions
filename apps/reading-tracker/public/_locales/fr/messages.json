@@ -1629,8 +1629,26 @@
   "panelFollow": {
     "message": "Suivre"
   },
-  "panelNotFollowed": {
-    "message": "Cette page n’est pas suivie. Pour la suivre, faites un clic droit dans la page, puis « Suivre ce site »."
+  "panelSiteTitle": {
+    "message": "Site ouvert"
+  },
+  "panelSiteNew": {
+    "message": "Ce site n’est pas encore suivi."
+  },
+  "panelSiteFollow": {
+    "message": "Suivre ce site"
+  },
+  "panelSiteHidden": {
+    "message": "Autorisez une fois l’extension à voir quel site est ouvert, et vous pourrez l’ajouter d’ici. Le navigateur peut parler d’historique : seule l’adresse de l’onglet ouvert est lue."
+  },
+  "panelSiteAllow": {
+    "message": "Autoriser"
+  },
+  "panelSiteRefused": {
+    "message": "Le site n’a pas été autorisé : il n’est pas suivi."
+  },
+  "panelSiteAllowRefused": {
+    "message": "Refusé. Vous pouvez toujours ajouter le site avec l’icône de l’extension."
   },
   "panelFilter": {
     "message": "Filtrer la bibliothèque"

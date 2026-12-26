@@ -1,10 +1,10 @@
 import { CheckIcon, CrosshairIcon, GlobeIcon, LinkIcon, LockIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { t } from "@/lib/i18n";
+import { askPermission, canAskPermission } from "@/lib/permission";
 import { messaging } from "@/lib/protocol";
 import { closeToast, pickInPage, useToast } from "./context";
 import { hostOf } from "./facts";
-import { askPermission, canAskPermission } from "./permission";
 import { ToastButton, ToastCard, ToastIcon } from "./ToastCard";
 import type { ToastProps } from "./types";
 

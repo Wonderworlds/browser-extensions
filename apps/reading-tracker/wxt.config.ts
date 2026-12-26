@@ -41,6 +41,7 @@ export default defineExtensionConfig({
       "unlimitedStorage",
       ...(browser === "firefox" ? [] : ["sidePanel"]),
     ],
+    optional_permissions: ["tabs"],
     optional_host_permissions: HOSTS,
     ...testHosts,
     action: { default_title: "__MSG_actionTitle__" },

@@ -333,6 +333,44 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     },
   ],
   [
+    "docked, a new site is followed with the icon or with the panel",
+    async ({ driver, sites, sees, press, text, stored }) => {
+      if (driver.name === "firefox") {
+        return; // The docked panel belongs to the page: the icon already works the same way.
+      }
+      const novel = `${sites.novel}/roman/brume-de-fer/chapitre-9`;
+      const follows = async () =>
+        (await stored()).sites.some((site) => site.origins.includes(sites.novel));
+      const forget = async () => {
+        await driver.openOptions("#settings");
+        await driver.page(
+          `(async () => { const { library } = await chrome.storage.local.get("library"); library.sites = library.sites.filter((site) => !site.origins.includes("${sites.novel}")); await chrome.storage.local.set({ library }); return true; })()`,
+        );
+        equal("forgotten", await follows(), false);
+      };
+      await forget();
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await driver.icon();
+      await press("panel", "Ancrer");
+      await until("docked", () => driver.hasSidePanel());
+
+      await driver.goto(novel);
+      await Bun.sleep(1_000);
+      await driver.icon();
+      await sees("toast", "à vos sites ?");
+      equal("panel kept", await driver.hasSidePanel(), true);
+      await press("toast", "Pas maintenant");
+      await until("closed toast", async () => !(await text("toast")));
+
+      await until("panel button", () => driver.clickInSidePanel("Suivre ce site"));
+      await Bun.sleep(1_500);
+      equal("followed", await follows(), true);
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await driver.undock();
+      await until("detached", async () => !(await driver.hasSidePanel()));
+    },
+  ],
+  [
     "everything is exported to a file and imported in an empty browser",
     async ({ driver, stored, shot }) => {
       const before = await stored();

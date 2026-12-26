@@ -9,6 +9,7 @@ import {
   closeNativePanel,
   hasNativePanel,
   IS_FIREFOX,
+  openIfDocked,
   openNativePanel,
   type Tab,
 } from "./platform";
@@ -56,7 +57,39 @@ export async function onIconClicked(tab: Tab): Promise<void> {
     await openNativePanel(id);
     return;
   }
-  await toggle(id, origin);
+  if (IS_FIREFOX) {
+    await toggle(id, origin);
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    openIfDocked(tab, (docked, wasOpen) => {
+      (docked ? toggleDocked(id, origin, wasOpen) : toggle(id, origin)).then(resolve, reject);
+    });
+  });
+}
+
+/** The side panel was just opened, if it was not already. */
+async function toggleDocked(
+  tabId: number,
+  origin: string,
+  wasOpen: Promise<boolean>,
+): Promise<void> {
+  const opened = !(await wasOpen);
+  const state = await stateOf(tabId);
+  const asking = state.toast !== null && SITE_TOASTS.includes(state.toast.kind);
+  if (asking && (await pushView(tabId, state))) {
+    if (!opened) {
+      await patchTab(tabId, { toast: null });
+      await closeNativePanel(tabId);
+    }
+    return;
+  }
+  const library = await transact((transaction) => transaction.library());
+  if (!(await followedSite(library, origin))) {
+    await askSite(tabId, origin, false);
+  } else if (!opened) {
+    await closeNativePanel(tabId);
+  }
 }
 
 export async function showPanel(tabId: number, workId?: string): Promise<void> {
