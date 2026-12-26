@@ -2,6 +2,7 @@ import type { Library, Source } from "../model";
 import { messaging } from "../protocol";
 import type { TabState } from "../tab-state";
 import { findTracked, keyOf, learn } from "./facts";
+import { learnedItem, MAX_LEARNED } from "./memory";
 import { transact } from "./store";
 import { toContent } from "./view";
 
@@ -9,8 +10,6 @@ import { toContent } from "./view";
  * Number of chapters of a work just opened: read once on the work's own page, when the chapter
  * page does not say it. One request to the site being read, per work and browser session.
  */
-
-const asked = new Set<string>();
 
 /** Page of the work to read, null when nothing is missing or when it is the displayed one. */
 export function pageToLearn(
@@ -32,13 +31,18 @@ export function pageToLearn(
 }
 
 export async function learnTotal(tabId: number): Promise<void> {
-  const source = await transact(async (transaction) =>
-    pageToLearn(await transaction.library(), await transaction.tab(tabId)),
-  );
-  if (!source || asked.has(source.url)) {
+  const source = await transact(async (transaction) => {
+    const found = pageToLearn(await transaction.library(), await transaction.tab(tabId));
+    const known = found ? await learnedItem.getValue() : [];
+    if (!found || known.includes(found.url)) {
+      return null;
+    }
+    await learnedItem.setValue([...known, found.url].slice(-MAX_LEARNED));
+    return found;
+  });
+  if (!source) {
     return;
   }
-  asked.add(source.url);
   const answer = await toContent(tabId, (target) =>
     messaging.sendMessage("content.learn", { url: source.url }, target),
   );

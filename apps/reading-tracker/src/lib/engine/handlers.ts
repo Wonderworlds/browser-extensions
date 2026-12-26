@@ -134,14 +134,14 @@ export function registerHandlers(): void {
 
   onMessage(
     "site.granted",
-    trusted(({ tabId, origin, granted }, sender) =>
-      nothing(onSiteGranted(tabId ?? frameTab(sender), origin, granted)),
+    trusted(({ tabId, origin, granted, siteId }, sender) =>
+      nothing(onSiteGranted(tabId ?? frameTab(sender), origin, granted, siteId)),
     ),
   );
   onMessage(
     "site.askPermission",
-    trusted(({ tabId, origin }, sender) =>
-      nothing(openPermissionWindow(tabId ?? frameTab(sender), origin)),
+    trusted(({ tabId, origin, siteId }, sender) =>
+      nothing(openPermissionWindow(tabId ?? frameTab(sender), origin, siteId)),
     ),
   );
   onMessage(

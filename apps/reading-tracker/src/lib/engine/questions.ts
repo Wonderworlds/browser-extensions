@@ -3,6 +3,7 @@ import type { Library, PageAnalysis, Site, Work } from "../model";
 import { isJump, lastRead } from "../progress";
 import type { Settings } from "../storage";
 import type { TabState, Toast, ToastKind } from "../tab-state";
+import { titleKey } from "../text";
 import { keyOf } from "./facts";
 
 /** Which toast a page deserves. Pure functions. */
@@ -123,11 +124,14 @@ export function isIgnored(
   library: Library,
   siteId: string,
   key: string,
-  externalIds: Readonly<Record<string, string>>,
+  page: Pick<PageAnalysis, "title" | "altTitles" | "externalIds">,
 ): boolean {
+  const { externalIds } = page;
+  const titles = [page.title ?? "", ...page.altTitles].map(titleKey).filter(Boolean);
   return library.ignored.some(
     (item) =>
       (item.siteId === siteId && item.key === key) ||
+      titles.includes(titleKey(item.title)) ||
       Object.entries(externalIds).some(([name, value]) => item.externalIds[name] === value),
   );
 }
@@ -144,7 +148,7 @@ export function offer(
   key: string,
   ready: boolean,
 ): { link: Work } | { toast: Toast | null } {
-  if (isIgnored(library, siteId, key, analysis.externalIds)) {
+  if (isIgnored(library, siteId, key, analysis)) {
     return { toast: null };
   }
   const matches = findMatches(library, analysis).filter(

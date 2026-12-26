@@ -150,6 +150,21 @@ const draw=(i)=>{cards.innerHTML=lists[i].map(w=>'<div class="card"><a href="'+w
 document.querySelectorAll("[role=tab]").forEach((b)=>b.onclick=()=>draw(+b.dataset.i));draw(0)</script>`,
   );
 
+/** Reader that adds the next chapter under the current one, and changes the address meanwhile. */
+const ENDLESS_LAST = 6;
+const endless = (n: number) =>
+  html(
+    `Endless Tide - Chapter ${n} - Scans`,
+    `${scanHeader}<main id="strip"></main>
+<script>let last=${n},now=${n};
+const add=(c)=>{const d=document.createElement("div");d.dataset.c=c;d.innerHTML=[1,2,3].map(i=>'<img alt="Page '+i+'" src="/page/'+c+'/'+i+'.svg" width="600" height="900" style="display:block;margin:auto">').join("");strip.append(d)};
+add(last);
+addEventListener("scroll",()=>{if(last<${ENDLESS_LAST}&&innerHeight+scrollY>strip.offsetHeight-900)add(++last);
+const seen=[...strip.children].filter(d=>d.getBoundingClientRect().top<innerHeight/2).at(-1);
+if(seen&&+seen.dataset.c!==now){now=+seen.dataset.c;history.replaceState(null,"","/manga/endless-tide/"+now);document.title="Endless Tide - Chapter "+now+" - Scans"}});
+</script>`,
+  );
+
 /** Addresses that the site does not serve any more. */
 const removed = new Set<string>();
 
@@ -171,6 +186,10 @@ function scans(request: Request): Response {
       "Server update 2026 - Scans",
       `${scanHeader}<article><h1>Server update 2026</h1><p>${"All servers were updated tonight. ".repeat(40)}</p></article>`,
     );
+  }
+  const strip = /^\/manga\/endless-tide\/(\d+)$/.exec(url.pathname);
+  if (strip) {
+    return endless(Number(strip[1]));
   }
   const work = WORKS.find((item) => url.pathname.startsWith(scanPath(item)));
   if (work) {

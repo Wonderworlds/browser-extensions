@@ -206,10 +206,13 @@ export async function launchFirefox(archive: string): Promise<Driver> {
       const data = await cmd<string>("GET", "/screenshot");
       await Bun.write(path, Buffer.from(data, "base64"));
     },
-    errors: () =>
-      inChrome<string[]>(
+    errors: async () => {
+      const all = await inChrome<string[]>(
         `return Services.console.getMessageArray().filter((m) => m instanceof Ci.nsIScriptError && !(m.flags & 1) && String(m.sourceName).startsWith("moz-extension:")).map((m) => m.errorMessage + " @ " + m.sourceName.split("/").slice(3).join("/") + ":" + m.lineNumber)`,
-      ),
+      );
+      // Firefox says so when the user leaves a page during a message: nothing is lost.
+      return all.filter((text) => !text.includes("Promise resolved after context unloaded"));
+    },
     close: async () => {
       await cmd("DELETE", "").catch(() => {});
       await stop();

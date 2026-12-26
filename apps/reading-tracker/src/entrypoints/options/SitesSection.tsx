@@ -17,7 +17,7 @@ import { announce, runCommand } from "./actions";
 import { BlockedSites } from "./BlockedSites";
 import { Box, Section } from "./Section";
 import { currentOrigin } from "./sites";
-import { allowOrigins, allowSites, followOrigins } from "./use-permissions";
+import { allowOrigins, allowSites, followOrigins, removeSite } from "./use-permissions";
 
 function countBySite(library: Library): Map<string, number> {
   const counts = new Map<string, number>();
@@ -209,7 +209,7 @@ function SiteDetails({ site, sites }: { site: Site; sites: readonly Site[] }) {
           size="sm"
           variant="ghost"
           className="text-destructive hover:text-destructive"
-          onClick={() => void runCommand({ type: "removeSite", id }, t("optSiteRemoved", name))}
+          onClick={() => void removeSite(site, sites)}
         >
           {t("optRemoveSite")}
         </Button>

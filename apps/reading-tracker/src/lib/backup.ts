@@ -64,7 +64,11 @@ export function parseBackup(text: string): ParsedBackup {
     return { ok: false, error: "newerVersion" };
   }
   try {
-    return { ok: true, backup: backupSchema.parse(json) };
+    const backup = backupSchema.parse(json);
+    const { works } = backup.library;
+    // Works are looked up by their id: "constructor" would be found in any object.
+    const isSound = Object.entries(works).every(([key, { id }]) => key === id && !(id in {}));
+    return isSound ? { ok: true, backup } : { ok: false, error: "damaged" };
   } catch {
     return { ok: false, error: "damaged" }; // `originSchema` throws on a text that is not a URL.
   }

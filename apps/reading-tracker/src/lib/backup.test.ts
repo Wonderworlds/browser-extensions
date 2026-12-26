@@ -88,3 +88,10 @@ describe("summarizeImport", () => {
     expect(summarizeImport(imported, library)).toMatchObject({ added: 0, updated: 0 });
   });
 });
+
+test.each(["constructor", "other"])("refuses a work stored under a wrong id: %p", (key) => {
+  const id = key === "other" ? "work" : key;
+  const library = { ...EMPTY_LIBRARY, works: { [key]: makeWork({ id }) } };
+  const text = JSON.stringify(createBackup(library, settings.fallback, now));
+  expect(parseBackup(text)).toEqual({ ok: false, error: "damaged" });
+});

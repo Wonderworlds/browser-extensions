@@ -22,6 +22,10 @@ const testHosts =
       }
     : {};
 
+if (process.env["E2E"] === "1" && !process.env["OUT_DIR"]) {
+  throw new Error("E2E=1 is for test builds only: run scripts/build-e2e.ts");
+}
+
 // Each permission and host pattern is justified in README.md.
 export default defineExtensionConfig({
   // Test builds never replace the ones to install.

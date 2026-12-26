@@ -39,7 +39,12 @@ export function decideRead(
 ): Command | null {
   const found = context.tab.url === url ? countable(context) : null;
   return found && !isRead(found.work, found.chapter)
-    ? { type: "readChapters", id: found.work.id, chapters: [found.chapter] }
+    ? {
+        type: "readChapters",
+        id: found.work.id,
+        chapters: [found.chapter],
+        ...(context.tab.siteId ? { siteId: context.tab.siteId } : {}),
+      }
     : null;
 }
 

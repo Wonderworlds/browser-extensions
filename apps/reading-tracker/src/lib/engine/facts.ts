@@ -28,9 +28,18 @@ export function findTracked(library: Library, siteId: string, key: string): Trac
   return null;
 }
 
+/** Address without its last number: the page, on the sites with one address per page. */
+const withoutPage = (url: string) =>
+  url.replace(/[/?&_-](?:p(?:age)?[=_-]?)?\d+(?:\.html?)?\/?$/, "");
+
+const isOtherPage = (url: string, known: string) =>
+  url !== known && [known, withoutPage(known)].includes(withoutPage(url));
+
 /** Chapters whose address is known by the page, with its own one, sorted. */
 function chaptersOf(analysis: PageAnalysis, known: readonly KnownChapter[] = []): KnownChapter[] {
-  const byNumber = new Map(analysis.chapters.map((item) => [item.n, item]));
+  const isKept = ({ n, url }: KnownChapter) =>
+    !known.some((item) => item.n === n && isOtherPage(url, item.url));
+  const byNumber = new Map(analysis.chapters.filter(isKept).map((item) => [item.n, item]));
   const { chapter } = analysis;
   // Some sites have one address per page: the first one seen is kept.
   const named =

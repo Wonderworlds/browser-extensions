@@ -213,6 +213,30 @@ describe("import of a file", () => {
     expect(work(merge(mine, later)).id).toBe("work");
   });
 
+  test("translates the numbers of a work counted differently", () => {
+    const b = { siteId: "b", key: "/b", url: "https://b.test/b" };
+    const mine = withWorks(
+      makeWork({ readThrough: 10, sources: [makeSource(), makeSource({ ...b, offset: 100 })] }),
+    );
+    const file = withWorks(
+      makeWork({ id: "other", readThrough: 112, sources: [makeSource({ ...b, offset: 0 })] }),
+    );
+    const merged = work(merge(mine, file));
+    expect(merged.readThrough).toBe(12);
+    expect(merged.sources.map(({ siteId, offset }) => [siteId, offset]).toSorted()).toEqual([
+      ["b", 100],
+      ["site", 0],
+    ]);
+  });
+
+  test("never removes a work of this browser", () => {
+    const mine = withWorks(makeWork({ updatedAt: 50 }));
+    const file = { ...EMPTY_LIBRARY, removed: [{ id: "work", at: 9_999_999_999_999 }] };
+    const merged = merge(mine, file);
+    expect(Object.keys(merged.works)).toEqual(["work"]);
+    expect(merged.removed).toEqual([]);
+  });
+
   test("importing twice changes nothing more", () => {
     const file = withWorks(makeWork({ readThrough: 8, tags: ["a"] }));
     const once = merge(withWorks(makeWork({ readThrough: 3 })), file);

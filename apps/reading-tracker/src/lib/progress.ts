@@ -27,6 +27,9 @@ export function nextChapter(work: Pick<Work, "readThrough" | "extra">): number {
   return Math.floor(work.readThrough) + 1;
 }
 
+/** Chapters cut into parts (11.1, 11.2) count as the whole one; 10.5 is a bonus after 10. */
+const wholeOf = (chapter: number): number => (chapter % 1 < 0.45 ? Math.floor(chapter) : chapter);
+
 /** Moves the chapters that follow `readThrough` without a gap out of `extra`. */
 function absorb(
   readThrough: number,
@@ -35,7 +38,7 @@ function absorb(
   let through = readThrough;
   const rest: number[] = [];
   for (const n of [...new Set(extra)].sort((a, b) => a - b)) {
-    if (n > 0 && n <= Math.floor(through) + 1) {
+    if (n > 0 && wholeOf(n) <= Math.floor(through) + 1) {
       through = Math.max(through, n);
     } else if (n > through || n === 0) {
       rest.push(n);
@@ -70,7 +73,11 @@ export function markUnread(
 
 /** Opening `chapter` skips unread ones (13 to 19 when 12 is read and 20 is opened). */
 export function isJump(work: Pick<Work, "readThrough" | "extra">, chapter: number): boolean {
-  return lastRead(work) > 0 && !isRead(work, chapter) && chapter > Math.floor(lastRead(work)) + 1;
+  return (
+    lastRead(work) > 0 &&
+    !isRead(work, chapter) &&
+    wholeOf(chapter) > Math.floor(lastRead(work)) + 1
+  );
 }
 
 /** All known chapters are read. */
@@ -125,6 +132,14 @@ export function resumeTarget(work: Work, siteId?: string): ResumeTarget | null {
   const nextUrl = find(next);
   if (nextUrl) {
     return { url: nextUrl, siteId: source.siteId, kind: "next", chapter: next };
+  }
+  // No chapter 11, but 11.1 and 11.2.
+  const part = source.chapters
+    .map((c) => ({ url: c.url, n: toWorkNumber(source, c.n) }))
+    .filter(({ n }) => n > work.readThrough && n < next + 1 && n % 1 > 0 && n % 1 < 0.45)
+    .toSorted((a, b) => a.n - b.n)[0];
+  if (part) {
+    return { url: part.url, siteId: source.siteId, kind: "next", chapter: part.n };
   }
   const last = lastRead(work);
   const lastUrl = last > 0 ? find(last) : undefined;

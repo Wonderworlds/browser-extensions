@@ -68,11 +68,15 @@ export const messaging = defineMessaging({
 
   /** The site was allowed (or refused) by the browser: follows it, reads the tab. */
   "site.granted": {
-    input: tab.extend({ origin: originSchema, granted: z.boolean() }),
+    /** `siteId`: the origin is the new address of this site. */
+    input: tab.extend({ origin: originSchema, granted: z.boolean(), siteId: id.optional() }),
     output: done,
   },
   /** Opens the small permission window (Firefox: a frame in a page cannot ask by itself). */
-  "site.askPermission": { input: tab.extend({ origin: originSchema }), output: done },
+  "site.askPermission": {
+    input: tab.extend({ origin: originSchema, siteId: id.optional() }),
+    output: done,
+  },
   /** Links the address to a site that moved (after permission). */
   "site.moved": { input: tab.extend({ origin: originSchema, siteId: id }), output: done },
 

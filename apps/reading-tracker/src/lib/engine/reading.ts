@@ -191,6 +191,7 @@ export function setChapter(tabId: number, chapter: number): Promise<void> {
     await settle(transaction, tabId, {
       ...tab,
       analysis: { ...analysis, kind: "chapter", chapter },
+      givenChapter: chapter,
       chapter: toWorkNumber(found.source, chapter),
       peek: false,
     });

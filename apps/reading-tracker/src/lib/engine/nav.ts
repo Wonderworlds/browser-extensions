@@ -3,7 +3,7 @@ import { libraryItem } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { log } from "./log";
 import { type OpenRequest, openTarget } from "./open-target";
-import { isWebUrl } from "./origins";
+import { currentUrl, isWebUrl } from "./origins";
 import { transact } from "./store";
 
 /** Links of the extension: they replace the current page, and offer a way back. */
@@ -25,11 +25,13 @@ async function pageLeft(tabId: number, state: TabState): Promise<TabState["back"
 
 export async function openIn(tabId: number | null, request: OpenWorkRequest): Promise<boolean> {
   const url = await transact(async (transaction) => {
-    const work = (await transaction.library()).works[request.workId];
-    const target = work && openTarget(work, request);
-    if (!target) {
+    const { works, sites } = await transaction.library();
+    const work = works[request.workId];
+    const found = work && openTarget(work, request);
+    if (!found) {
       return null;
     }
+    const target = { ...found, url: currentUrl(found.url, sites) };
     if (request.newTab || tabId === null) {
       // Inside the transaction: the new page is only handled once `opening` is stored.
       const created = await browser.tabs.create({

@@ -22,7 +22,7 @@ export function App({ framed = window.self !== window.top }: { framed?: boolean 
 
   // Any site can put this page in a frame and lure the user into clicking: it stays empty unless
   // the user opened the panel in this tab.
-  if (framed && !(tabLoaded && tab.panelOpen)) {
+  if (framed && (window.parent !== window.top || !(tabLoaded && tab.panelOpen))) {
     return null;
   }
   if (!loaded) {

@@ -15,10 +15,12 @@ export function App() {
   const [state, stateLoaded] = useTabState(useTabId());
   const [library, libraryLoaded] = useLibrary();
   const { toast } = state;
+  // A frame inside the page (an advertisement for instance) must not get the toast of the tab.
+  const isNested = window.parent !== window.top;
 
   return (
     <main ref={frame} className="bg-popover text-popover-foreground">
-      {toast && stateLoaded && libraryLoaded && (
+      {!isNested && toast && stateLoaded && libraryLoaded && (
         <ToastView
           key={`${state.url} ${JSON.stringify(toast)}`}
           toast={toast}

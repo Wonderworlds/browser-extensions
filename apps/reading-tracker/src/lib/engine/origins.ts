@@ -37,3 +37,10 @@ export const siteOfOrigin = (sites: readonly Site[], origin: string): Site | und
   sites.find((site) => site.origins.includes(origin));
 
 export const isWebUrl = (url: string | undefined): url is string => webUrl.safeParse(url).success;
+
+/** The site may have moved since the address was saved: its last origin is the current one. */
+export function currentUrl(url: string, sites: readonly Site[]): string {
+  const { origin } = new URL(url);
+  const current = siteOfOrigin(sites, origin)?.origins.at(-1);
+  return current && current !== origin ? current + url.slice(origin.length) : url;
+}

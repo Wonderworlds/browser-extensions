@@ -4,6 +4,7 @@ import { readAddress } from "@/lib/page/address";
 import { isBetter, isSettled, type PageReading, pageUrl, readPage } from "@/lib/page/analyse";
 import { imageUrl, textOf } from "@/lib/page/dom";
 import { findZone, type Zone } from "@/lib/page/zone";
+import { spanOf } from "./geometry";
 
 /** Reads the page when it is ready, again when it changes, and says when there is news. */
 
@@ -55,9 +56,32 @@ export function createReader(ctx: ContentScriptContext, { selectors, onRead }: R
   ctx.addEventListener(document, "load", markDirty, { capture: true });
   ctx.onInvalidated(() => observer.disconnect());
 
-  const read = (): PageReading => {
+  /** Images of the chapter before an address change, with their file. */
+  let left = new Map<Element, string | null>();
+  /** Among them, those already scrolled out: the site adds the chapters one after the other. */
+  let passed: Element[] = [];
+  const isLeft = (image: Element) =>
+    image.isConnected && left.has(image) && left.get(image) === imageUrl(image, location.href);
+
+  /** The reading area without the end of the previous chapter. */
+  const ownZone = (zone: Zone | null): Zone | null => {
+    const images = zone?.images.filter((image) => !(passed.includes(image) && isLeft(image)));
+    return zone && images && images.length > 0 ? { ...zone, images } : zone;
+  };
+
+  const leave = () => {
+    const images = current?.zone?.images ?? [];
+    left = new Map(images.map((image) => [image, imageUrl(image, location.href)]));
+    passed = images.filter((image) => spanOf(image).bottom <= window.innerHeight / 2);
+  };
+
+  const read = (href = location.href): PageReading => {
     isDirty = false;
-    const reading = readPage(document, location.href, chosen);
+    const found = readPage(document, href, chosen);
+    const zone = ownZone(found.zone);
+    const count = zone?.images.length ?? 0;
+    const isCut = count !== (found.zone?.images.length ?? 0);
+    const reading = isCut ? { zone, analysis: { ...found.analysis, pages: count } } : found;
     const { analysis } = reading;
     const isGone = (status === 404 || status === 410) && analysis.url === loadedUrl;
     return isGone && !analysis.hasZone
@@ -107,7 +131,14 @@ export function createReader(ctx: ContentScriptContext, { selectors, onRead }: R
 
   return {
     /** The reading area again, when the site replaced it. */
-    findZone: () => findZone(document, location.href, readAddress(location.href), chosen.zone),
+    findZone: () =>
+      ownZone(findZone(document, location.href, readAddress(location.href), chosen.zone)),
+
+    /** The page as it is, for an address that is being left. */
+    readNow: (url: string): PageReading => read(url),
+
+    /** The previous chapter is still above: the user scrolled through it. */
+    hasPassed: () => passed.length > 0 && passed.every(isLeft),
 
     /** Waits for the page to be ready, then reads it. */
     async start(isChange: boolean) {
@@ -115,6 +146,12 @@ export function createReader(ctx: ContentScriptContext, { selectors, onRead }: R
       const url = pageUrl(location.href);
       const previous = isChange ? signature(current?.zone ?? null) : null;
       const before = current?.analysis;
+      if (isChange) {
+        leave();
+      } else {
+        left.clear();
+        passed = [];
+      }
       chosen = await selectors();
       if (ctx.isInvalid || pageUrl(location.href) !== url) {
         return; // Changed again meanwhile: another start is coming.
@@ -124,9 +161,13 @@ export function createReader(ctx: ContentScriptContext, { selectors, onRead }: R
       markDirty();
       observer.observe(document, { childList: true, subtree: true });
       let reading: PageReading | null = null;
+      const isOld = (zone: Zone | null) =>
+        zone !== null && zone.images.length > 0
+          ? zone.images.every(isLeft)
+          : signature(zone) === previous;
       const isStale = ({ analysis, zone }: PageReading) =>
         previous !== null &&
-        signature(zone) === previous &&
+        isOld(zone) &&
         (analysis.key !== before?.key || analysis.chapter !== before.chapter);
 
       const isReady = (candidate: PageReading, quiet: number, elapsed: number) => {

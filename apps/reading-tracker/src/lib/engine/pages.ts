@@ -43,11 +43,14 @@ const isSameChapter = (a: PageAnalysis | null, b: PageAnalysis): boolean =>
 function pageState(tab: TabState, analysis: PageAnalysis, siteId: string | null): TabState {
   const same = tab.url === analysis.url && tab.analysis !== null;
   // The chapter given by the user is not forgotten when the page is analysed again.
-  const chapter = analysis.chapter ?? (same ? (tab.analysis?.chapter ?? null) : null);
+  const givenChapter = same ? tab.givenChapter : null;
+  const chapter =
+    givenChapter ?? analysis.chapter ?? (same ? (tab.analysis?.chapter ?? null) : null);
   return {
     ...tab,
     url: analysis.url,
-    analysis: { ...analysis, chapter },
+    analysis: { ...analysis, chapter, ...(givenChapter === null ? {} : { kind: "chapter" }) },
+    givenChapter,
     siteId,
     workId: null,
     chapter: null,
@@ -198,7 +201,7 @@ function decideUnknown(visit: Visit, key: string, force: boolean): Decided {
     const linked: Toast = { kind: "autoLinked", workId: id, undo: null };
     return decideTracked({ ...visit, next }, key, linkCommands(id, page, site.id, key), linked);
   }
-  const ignored = isIgnored(library, site.id, key, page.externalIds);
+  const ignored = isIgnored(library, site.id, key, page);
   const valid = kept && isStillValid(kept, next, null, ignored) ? kept : null;
   // Same page: the question already displayed (maybe further in its steps) stays.
   const toast = same && !force ? (valid ?? found.toast) : (found.toast ?? valid);

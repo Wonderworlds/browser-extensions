@@ -121,8 +121,11 @@ describe("following a site", () => {
     world.events.clicked.emit({ id: tabId, url: page.url });
     await settled();
     expect((await world.state(tabId)).toast).toMatchObject({ kind: "siteMoved", siteId: "site" });
+    const moved = { origin: "https://new.test", siteId: "site" };
+    await world.fromFrame(tabId, "site.granted", { ...moved, granted: false });
+    expect((await world.library()).sites[0]?.origins).toEqual(["https://a.test"]);
     world.allowed.add("https://new.test/*");
-    await world.fromFrame(tabId, "site.moved", { origin: "https://new.test", siteId: "site" });
+    await world.fromFrame(tabId, "site.granted", { ...moved, granted: true });
     expect(await world.state(tabId)).toMatchObject({ workId: "work", chapter: 8 });
   });
 
@@ -408,6 +411,42 @@ describe("navigation", () => {
     world.events.updated.emit(tabId, { status: "complete" });
     await settled();
     expect(await world.state(tabId)).toEqual({ ...EMPTY_TAB, panelOpen: true });
+  });
+});
+
+describe("sites that change", () => {
+  test("after a move, links open the new address", async () => {
+    const site = makeSite({ origins: ["https://a.test", "https://new.test"] });
+    const source = makeSource({ chapters: [{ n: 8, url: "https://a.test/w/8" }] });
+    await setLibrary([makeWork({ readThrough: 7, sources: [source] })], { sites: [site] });
+    const { tabId } = await openTab(chapter(3));
+    await world.fromFrame(tabId, "nav.openWork", { workId: "work", newTab: false });
+    expect(world.get(tabId).url).toBe("https://new.test/w/8");
+  });
+
+  test("a site removed then added again finds its works", async () => {
+    await setLibrary([makeWork({ readThrough: 7 })], { sites: [] });
+    const tabId = world.addTab("https://a.test/w/8", { analysis: chapter(8) });
+    await world.fromFrame(tabId, "site.granted", { origin: "https://a.test", granted: true });
+    expect(await world.state(tabId)).toMatchObject({ workId: "work", chapter: 8 });
+  });
+
+  test("the chapter corrected by the user survives a new analysis", async () => {
+    await setLibrary();
+    const { tabId } = await openTab(chapter(2));
+    const given = { title: "Work", cover: null, chapter: 13, total: null, previousRead: true };
+    await world.fromFrame(tabId, "work.follow", given);
+    await world.load(tabId, chapter(2, { total: 20 }));
+    expect((await world.state(tabId)).chapter).toBe(13);
+    await world.load(tabId, chapter(3));
+    expect((await world.state(tabId)).chapter).toBe(3);
+  });
+
+  test("a chapter read makes its site the one to open", async () => {
+    await setLibrary([makeWork({ readThrough: 7 })]);
+    const { tabId } = await openTab();
+    await world.fromPage(tabId, "page.next", { url: "https://a.test/w/8" });
+    expect((await workOf())?.sources[0]?.lastReadAt).not.toBeNull();
   });
 });
 

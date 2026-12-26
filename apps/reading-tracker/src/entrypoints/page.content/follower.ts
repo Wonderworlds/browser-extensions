@@ -96,9 +96,11 @@ export function createFollower(ctx: ContentScriptContext, options: FollowerOptio
   let searchedZoneAt = 0;
   let searchedIndicatorAt = 0;
   let indicator: FoundIndicator | null = null;
+  /** "5 / 20" in chapter 5: its page, or the counter of chapters. */
+  let isDoubtful = false;
 
   const reset = () => {
-    moved = false;
+    moved = isDoubtful = false;
     end = NO_END;
     latest = sent = indicator = null;
     sentAt = measuredAt = searchedZoneAt = searchedIndicatorAt = 0;
@@ -128,6 +130,7 @@ export function createFollower(ctx: ContentScriptContext, options: FollowerOptio
     if (now - searchedIndicatorAt > SEARCH_MS) {
       searchedIndicatorAt = now;
       indicator = findIndicator(document, number);
+      isDoubtful = indicator === null && findIndicator(document, null) !== null;
     }
     return indicator;
   };
@@ -135,7 +138,11 @@ export function createFollower(ctx: ContentScriptContext, options: FollowerOptio
   const read = (zone: Zone, now: number): Measure => {
     const announced = zone.images.length > 0 ? currentIndicator(now) : null;
     const view = viewOf(scrollerOf(zone.element));
-    return measurePaged(zone, view, announced) ?? measureStrip(zone, view, announced);
+    const measured = measurePaged(zone, view, announced) ?? measureStrip(zone, view, announced);
+    // The only image may be one page among others: the "next" button will tell.
+    return isDoubtful && zone.images.length === 1
+      ? { ...measured, reading: { ...measured.reading, atEnd: false } }
+      : measured;
   };
 
   const send = (reading: Reading, isEnd: boolean, now: number) => {

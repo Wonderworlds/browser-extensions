@@ -7,7 +7,7 @@ import { originPattern } from "@/lib/engine/origins";
 import { t } from "@/lib/i18n";
 import type { Site } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
-import { attempt } from "./actions";
+import { attempt, runCommand } from "./actions";
 import { currentOrigin } from "./sites";
 
 /** Followed sites that this browser has not allowed yet, for example after an import. */
@@ -72,3 +72,17 @@ export const allowSites = (sites: readonly Site[]): Promise<boolean> => {
   const origins = sites.map(currentOrigin);
   return allowOrigins(origins, () => followOrigins(origins));
 };
+
+/** Removes a site, and gives back its permission unless another site needs it. */
+export async function removeSite(site: Site, sites: readonly Site[]): Promise<void> {
+  if (!(await runCommand({ type: "removeSite", id: site.id }, t("optSiteRemoved", site.name)))) {
+    return;
+  }
+  const kept = new Set(
+    sites.filter(({ id }) => id !== site.id).flatMap(({ origins }) => origins.map(originPattern)),
+  );
+  const origins = site.origins.map(originPattern).filter((pattern) => !kept.has(pattern));
+  if (origins.length > 0) {
+    await attempt(() => browser.permissions.remove({ origins }));
+  }
+}

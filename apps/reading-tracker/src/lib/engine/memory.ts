@@ -30,6 +30,12 @@ export const noZoneItem = defineValidatedItem("session:noZone", {
   fallback: [],
 });
 
+/** Works whose page was already read for their number of chapters, by address. */
+export const learnedItem = defineValidatedItem("session:learned", {
+  schema: z.array(z.string()),
+  fallback: [],
+});
+
 /** "It is another work": pairs that are never compared again. */
 export const separatedItem = defineValidatedItem("local:separated", {
   schema: z.array(z.object({ workId: z.string(), siteId: z.string(), key: z.string() })),
@@ -37,6 +43,7 @@ export const separatedItem = defineValidatedItem("local:separated", {
   version: 1,
 });
 
+export const MAX_LEARNED = 1_000;
 const last = <T>(items: readonly T[], max: number): T[] => items.slice(-max);
 
 export const lastUndos = <T>(items: readonly T[]) => last(items, MAX_UNDO);

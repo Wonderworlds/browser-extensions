@@ -2,6 +2,7 @@ import { createLogger } from "@repo/extension-kit/logger";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { t } from "@/lib/i18n";
 import type { Library, PageAnalysis } from "@/lib/model";
+import { isLaterChapter } from "@/lib/page/address";
 import { type PageReading, pageUrl } from "@/lib/page/analyse";
 import { scanLists } from "@/lib/page/scan";
 import { messaging, type PageView } from "@/lib/protocol";
@@ -63,6 +64,10 @@ export default defineContentScript({
     scope[INSTALLED] = true;
 
     let url = pageUrl(location.href);
+    /** Address already told to the background. */
+    let announced: string | null = null;
+    /** Address left by a change without loading. */
+    let previousUrl: string | null = null;
     let following = false;
     let unwatch: (() => void) | null = null;
     const stopWatching = () => {
@@ -90,6 +95,11 @@ export default defineContentScript({
     const restorer = createRestorer(ctx, follower.zone, follower.setHeld);
     const next = watchNext(ctx, (from) => {
       follower.flush();
+      if (announced !== pageUrl(from)) {
+        // Left before it was read: the chapter would not be counted.
+        announced = pageUrl(from);
+        void quietly(messaging.sendMessage("page.seen", reader.readNow(from).analysis));
+      }
       void quietly(messaging.sendMessage("page.next", { url: pageUrl(from) }));
     });
     const pick = createPick(
@@ -121,6 +131,11 @@ export default defineContentScript({
     async function tellSeen(reading: PageReading, first: boolean) {
       const { analysis } = reading;
       setChapter(reading);
+      if (first && previousUrl && isLaterChapter(previousUrl, url) && reader.hasPassed()) {
+        void quietly(messaging.sendMessage("page.next", { url: previousUrl }));
+      }
+      previousUrl = null;
+      announced = analysis.url;
       const answer = await quietly(messaging.sendMessage("page.seen", analysis));
       if (!answer || ctx.isInvalid || analysis.url !== url) {
         return;
@@ -154,6 +169,7 @@ export default defineContentScript({
       follower.setEnabled(false);
       restorer.stop();
       stopWatching();
+      previousUrl = url;
       url = now;
       void reader.start(true);
     };

@@ -75,9 +75,7 @@ export function SiteMoved({ toast }: ToastProps<"siteMoved">) {
       }
       await messaging.sendMessage("site.moved", { origin, siteId });
     } else {
-      // The address belongs to the site first: once allowed, it is not added as another one.
-      await messaging.sendMessage("site.moved", { origin, siteId });
-      await messaging.sendMessage("site.askPermission", { origin });
+      await messaging.sendMessage("site.askPermission", { origin, siteId });
     }
     return undefined;
   };

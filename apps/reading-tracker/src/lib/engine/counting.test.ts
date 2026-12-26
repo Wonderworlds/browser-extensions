@@ -57,7 +57,7 @@ describe("progress in a chapter", () => {
     });
     expect(decision?.read).toBeNull();
     const end = decideProgress(contextOf(), at({ page: 10, end: true }));
-    expect(end?.read).toEqual({ type: "readChapters", id: "work", chapters: [8] });
+    expect(end?.read).toEqual({ type: "readChapters", id: "work", siteId: "site", chapters: [8] });
     expect(end?.position).toBeNull();
   });
 
@@ -92,7 +92,12 @@ describe("progress in a chapter", () => {
 
   test("a chapter far from the start does not mark the ones before", () => {
     const context = contextOf({ readThrough: 0 }, { chapter: 40 });
-    expect(decideRead(context, url)).toEqual({ type: "readChapters", id: "work", chapters: [40] });
+    expect(decideRead(context, url)).toEqual({
+      type: "readChapters",
+      id: "work",
+      siteId: "site",
+      chapters: [40],
+    });
   });
 
   test("offers an unknown work after a few pages, or part of a text", () => {

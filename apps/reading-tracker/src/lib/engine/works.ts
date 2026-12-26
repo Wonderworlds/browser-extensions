@@ -145,7 +145,7 @@ export function followWork(tabId: number, given: FollowRequest): Promise<{ workI
     await showLinked(
       transaction,
       tabId,
-      { ...page, tab: { ...tab, analysis } },
+      { ...page, tab: { ...tab, analysis, givenChapter: given.chapter } },
       { kind: "added", workId: id, undo },
     );
     return { workId: id };

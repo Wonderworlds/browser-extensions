@@ -375,6 +375,25 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       }
     },
   ],
+  [
+    "chapters added one under the other are counted while scrolling",
+    async ({ driver, sites, sees, press, openPanel, work }) => {
+      await driver.goto(`${sites.scan}/manga/endless-tide/1`);
+      await openPanel();
+      await press("panel", "Suivre");
+      await press("toast", "Suivre");
+      await sees("toast", "Ajoutée à votre liste");
+      // Three chapters of 2700 px, like a reader would.
+      for (let y = 300; y <= 6_600; y += 300) {
+        await driver.page(`(scrollTo(0, ${y}), true)`);
+        await Bun.sleep(350);
+      }
+      await Bun.sleep(1_500);
+      equal("address", new URL(await driver.url()).pathname, "/manga/endless-tide/3");
+      const { readThrough, extra } = await work("Endless Tide");
+      equal("read", [readThrough, extra], [2, []]);
+    },
+  ],
 ];
 
 async function runBrowser(name: string): Promise<boolean> {

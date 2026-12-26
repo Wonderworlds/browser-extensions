@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import type { Command } from "../commands";
-import { hostOf, siteOfOrigin } from "./origins";
+import type { Library } from "../model";
+import { hostOf, originOf, siteOfOrigin } from "./origins";
 import { siteQuestion } from "./questions";
 import { isAllowed, syncSites } from "./sites";
 import { transact } from "./store";
@@ -37,8 +38,16 @@ export async function askSite(tabId: number, origin: string, withPanel: boolean)
 }
 
 /** Small window where the user allows the site: a frame in a page cannot ask in Firefox. */
-export async function openPermissionWindow(tabId: number | null, origin: string): Promise<void> {
-  const query = new URLSearchParams({ origin, ...(tabId === null ? {} : { tab: `${tabId}` }) });
+export async function openPermissionWindow(
+  tabId: number | null,
+  origin: string,
+  siteId?: string,
+): Promise<void> {
+  const query = new URLSearchParams({
+    origin,
+    ...(tabId === null ? {} : { tab: `${tabId}` }),
+    ...(siteId === undefined ? {} : { site: siteId }),
+  });
   const url = `${browser.runtime.getURL("/grant.html")}?${query}`;
   try {
     await browser.windows.create({ url, type: "popup", ...WINDOW });
@@ -55,10 +64,20 @@ async function follow(tabId: number | null, commands: Command[]): Promise<void> 
   }
 }
 
+/** Id that the works still have for a site removed earlier: added again, it finds them. */
+function removedSiteId({ works, sites }: Library, origin: string): string | undefined {
+  return Object.values(works)
+    .flatMap((work) => work.sources)
+    .find(
+      ({ url, siteId }) => originOf(url) === origin && !sites.some((site) => site.id === siteId),
+    )?.siteId;
+}
+
 export async function onSiteGranted(
   tabId: number | null,
   origin: string,
   granted: boolean,
+  siteId?: string,
 ): Promise<void> {
   // The browser decides, not the message.
   if (!granted || !(await isAllowed(origin))) {
@@ -70,14 +89,19 @@ export async function onSiteGranted(
     }
     return;
   }
-  const { sites } = await transact((transaction) => transaction.library());
+  if (siteId !== undefined) {
+    await onSiteMoved(tabId, origin, siteId);
+    return;
+  }
+  const library = await transact((transaction) => transaction.library());
+  const { sites } = library;
   const site = siteOfOrigin(sites, origin);
   const command: Command = site
     ? { type: "editSite", id: site.id, patch: { enabled: true } }
     : {
         type: "addSite",
         site: {
-          id: crypto.randomUUID(),
+          id: removedSiteId(library, origin) ?? crypto.randomUUID(),
           name: hostOf(origin).slice(0, 200),
           origins: [origin],
           enabled: true,
@@ -88,16 +112,14 @@ export async function onSiteGranted(
   await follow(tabId, site?.enabled ? [] : [command]);
 }
 
-/** In Firefox the permission is only asked afterwards, and `site.granted` then follows the page. */
+/** The site has a new address, already allowed by the browser. */
 export async function onSiteMoved(
   tabId: number | null,
   origin: string,
   siteId: string,
 ): Promise<void> {
-  const command: Command = { type: "addOrigin", id: siteId, origin };
+  // Refused, it must not become the address where the site is opened.
   if (await isAllowed(origin)) {
-    await follow(tabId, [command]);
-  } else {
-    await transact((transaction) => transaction.run([command]));
+    await follow(tabId, [{ type: "addOrigin", id: siteId, origin }]);
   }
 }

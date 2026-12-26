@@ -24,6 +24,14 @@ describe("read chapters", () => {
     expect(markRead({ readThrough: 10.5, extra: [] }, 11).readThrough).toBe(11);
   });
 
+  test("chapters cut into parts replace the whole one", () => {
+    const parts = [11.1, 11.2, 12.1].reduce(markRead, { readThrough: 10, extra: [] as number[] });
+    expect(parts).toEqual({ readThrough: 12.1, extra: [] });
+    expect(isJump({ readThrough: 10, extra: [] }, 11.1)).toBe(false);
+    expect(isJump({ readThrough: 10, extra: [] }, 11.5)).toBe(true);
+    expect(isJump({ readThrough: 10, extra: [] }, 12.1)).toBe(true);
+  });
+
   test("a chapter read ahead waits in extra until the gap is filled", () => {
     const ahead = markRead({ readThrough: 1, extra: [] }, 3);
     expect(ahead).toEqual({ readThrough: 1, extra: [3] });

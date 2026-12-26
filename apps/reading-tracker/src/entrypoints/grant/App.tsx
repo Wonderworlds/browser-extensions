@@ -8,7 +8,7 @@ import { messaging } from "@/lib/protocol";
 import { useTheme } from "@/lib/use-theme";
 import { type GrantParams, readParams } from "./params";
 
-function Grant({ origin, tab }: GrantParams) {
+function Grant({ origin, tab, site }: GrantParams) {
   const [failed, setFailed] = useState(false);
   const host = hostOf(origin);
 
@@ -16,7 +16,10 @@ function Grant({ origin, tab }: GrantParams) {
     setFailed(false);
     try {
       const granted = await request;
-      const target = tab === undefined ? {} : { tabId: tab };
+      const target = {
+        ...(tab === undefined ? {} : { tabId: tab }),
+        ...(site === undefined ? {} : { siteId: site }),
+      };
       await messaging.sendMessage("site.granted", { ...target, origin, granted });
       window.close();
     } catch {

@@ -76,7 +76,12 @@ const commands = [
   }),
 
   // Reading. Chapters are the work's numbers.
-  z.object({ type: z.literal("readChapters"), id, chapters: z.array(chapterNumber).min(1) }),
+  z.object({
+    type: z.literal("readChapters"),
+    id,
+    chapters: z.array(chapterNumber).min(1),
+    siteId: id.optional(),
+  }),
   z.object({ type: z.literal("unreadChapter"), id, chapter: chapterNumber }),
   /** "I have read up to chapter N": corrects the progress in both directions. */
   z.object({ type: z.literal("setReadThrough"), id, chapter: chapterNumber }),
@@ -277,6 +282,9 @@ function readChapters(library: Library, command: CommandOf<"readChapters">, now:
       position: finished ? null : position,
       history: [...work.history, ...command.chapters.map((chapter) => ({ chapter, at: now }))],
       lastReadAt: now,
+      sources: work.sources.map((item) =>
+        item.siteId === command.siteId ? { ...item, lastReadAt: now } : item,
+      ),
     };
   });
 }
@@ -367,6 +375,37 @@ function mergeWork(a: Work, b: Work): Work {
   };
 }
 
+/** The same work, in other numbers: 1 becomes 1 + `by`. */
+function shiftWork(work: Work, by: number): Work {
+  const shift = (n: number) => n + by;
+  const { position, total } = work;
+  return {
+    ...work,
+    readThrough: work.readThrough > 0 ? Math.max(0, shift(work.readThrough)) : 0,
+    extra: work.extra.map(shift).filter((n) => n > 0),
+    total: total === null ? null : Math.max(0, shift(total)),
+    position:
+      position && shift(position.chapter) >= 0
+        ? { ...position, chapter: shift(position.chapter) }
+        : null,
+    history: work.history
+      .map((item) => ({ ...item, chapter: shift(item.chapter) }))
+      .filter((item) => item.chapter >= 0),
+    sources: work.sources.map((item) => ({ ...item, offset: item.offset - by })),
+  };
+}
+
+/** Uses the numbers of `mine`, known by a source that both have. */
+function alignNumbers(work: Work, mine: Work): Work {
+  for (const item of work.sources) {
+    const same = mine.sources.find((s) => s.siteId === item.siteId && s.key === item.key);
+    if (same) {
+      return same.offset === item.offset ? work : shiftWork(work, item.offset - same.offset);
+    }
+  }
+  return work;
+}
+
 /** Rewrites the ids of `file` that name something `library` already has under another id. */
 function alignIds(library: Library, file: Library): Library {
   const siteIds = new Map<string, string>();
@@ -386,7 +425,7 @@ function alignIds(library: Library, file: Library): Library {
   const known = Object.values(library.works);
   const works: Library["works"] = {};
   for (const given of Object.values(file.works)) {
-    const work: Work = {
+    const renamed: Work = {
       ...given,
       sources: given.sources.map((item) => ({ ...item, siteId: siteOf(item.siteId) })),
       position: given.position && {
@@ -395,14 +434,15 @@ function alignIds(library: Library, file: Library): Library {
       },
       saga: given.saga && { ...given.saga, id: sagaIds.get(given.saga.id) ?? given.saga.id },
     };
-    const same = library.works[work.id]
-      ? undefined
-      : known.find((other) =>
-          other.sources.some((a) =>
-            work.sources.some((b) => a.siteId === b.siteId && a.key === b.key),
-          ),
-        );
-    const workId = same?.id ?? work.id;
+    const same =
+      library.works[renamed.id] ??
+      known.find((other) =>
+        other.sources.some((a) =>
+          renamed.sources.some((b) => a.siteId === b.siteId && a.key === b.key),
+        ),
+      );
+    const workId = same?.id ?? renamed.id;
+    const work = same ? alignNumbers(renamed, same) : renamed;
     const twin = works[workId];
     works[workId] = twin ? mergeWork(twin, { ...work, id: workId }) : { ...work, id: workId };
   }
@@ -427,7 +467,8 @@ export function mergeLibraries(library: Library, given: Library): Library {
     const mine = library.works[workId];
     const theirs = file.works[workId];
     const work = mine && theirs ? mergeWork(mine, theirs) : (mine ?? theirs);
-    if (work && work.updatedAt > (removedAt.get(workId) ?? -1)) {
+    // A file never removes a work of this browser, even one removed elsewhere since.
+    if (work && (mine || work.updatedAt > (removedAt.get(workId) ?? -1))) {
       works[workId] = work;
     }
   }

@@ -61,6 +61,8 @@ const TABS = set(
 const LANGUAGE =
   /^(?:en|fr|es|de|it|pt|ru|id|vi|th|tr|pl|ar|ko|ja|jp|kr|cn|zh|vf|vo|us|uk)(?:-[a-z]{2,4})?$/;
 const VOLUME = /^(?:volume|vol|v|tome|t|season|saison|s)[-_.]?\d+$/;
+/** Its chapters start again at 1: another work. */
+const LATER_SEASON = /^(?:season|saison|s)[-_.]?0*(?:[2-9]|[1-9]\d+)$/;
 const YEAR = /^(?:19|20)\d{2}$/;
 const DIGITS = /^\d+$/;
 
@@ -135,7 +137,7 @@ function workPart(segments: readonly string[]): WorkPart {
       start += 1;
     }
   }
-  const noise = (s: string) => VOLUME.test(s) || LANGUAGE.test(s);
+  const noise = (s: string) => (VOLUME.test(s) && !LATER_SEASON.test(s)) || LANGUAGE.test(s);
   const tab = segments.findIndex((s, i) => i > start && TABS.has(s));
   if (tab > 0) {
     end = tab;

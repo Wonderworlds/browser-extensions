@@ -73,6 +73,10 @@ There is no server. The extension only contacts the sites being read: it loads t
 publish and, once per work, the work's own page, to know how many chapters exist. Feedback opens a
 public GitHub form in a tab; nothing is sent without the user.
 
+Covers are loaded from the site that published them each time they are displayed, without telling
+which page is open. A followed site can notice that a message is displayed on its own pages, but
+never read it, nor the library.
+
 ## Known limits
 
 - Sites are read without a dedicated adapter: when a title, a cover or the reading area is not

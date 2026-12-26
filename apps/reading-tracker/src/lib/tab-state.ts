@@ -107,6 +107,8 @@ export const tabStateSchema = z.object({
   workId: id.nullable(),
   /** Chapter displayed, in the work's numbers. */
   chapter: chapterNumber.nullable(),
+  /** Chapter corrected by the user, in the site's numbers: a new analysis keeps it. */
+  givenChapter: chapterNumber.nullable(),
   page: z.number().int().nonnegative(),
   pages: z.number().int().nonnegative(),
   /** "Just a look": this chapter is not counted. */
@@ -139,6 +141,7 @@ export const EMPTY_TAB: TabState = {
   siteId: null,
   workId: null,
   chapter: null,
+  givenChapter: null,
   page: 0,
   pages: 0,
   peek: false,
