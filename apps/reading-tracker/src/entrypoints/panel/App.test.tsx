@@ -80,8 +80,7 @@ const openSheet = async (title: string) => {
 const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }));
 const openFold = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const openAdd = async () => {
-  fireEvent.keyDown(screen.getByRole("button", { name: "Plus d’actions" }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Ajouter ou importer" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ajouter ou importer" }));
 };
 
 test("shows nothing in a frame that the user did not open", async () => {
@@ -588,4 +587,47 @@ test("asks for the password of a protected list, and locks it again", async () =
   await screen.findByText("Nuit d’ambre");
   expect(password).toBe("star");
   await listsItem.setValue([{ id: "main", name: null }]);
+});
+
+test("the actions of the header are icons with a name; a work is removed from its sheet", async () => {
+  await show();
+  for (const name of ["Ancrer", "Ajouter ou importer", "Réglages"]) {
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+  }
+  expect(screen.queryByRole("button", { name: "Retirer de ma liste" })).toBeNull();
+  await openSheet("Kitsune 404");
+  fireEvent.click(screen.getByRole("button", { name: "Retirer de ma liste" }));
+  await waitFor(() => expect(commands).toEqual([{ type: "removeWorks", ids: ["kitsune"] }]));
+});
+
+test("the sheet leads to the other versions of the work", async () => {
+  const works = {
+    iron: { ...iron, typeId: "manga", familyId: "f" },
+    kitsune: { ...kitsune, typeId: "novel", familyId: "f" },
+  };
+  await show({}, { ...library, works });
+  await openSheet("Brume de fer");
+  openTab("Infos");
+  fireEvent.click(await screen.findByRole("button", { name: "Voir la version Kitsune 404" }));
+  await screen.findByRole("heading", { name: "Kitsune 404" });
+});
+
+test("adds a work as another version of the one with the same title", async () => {
+  const works = { iron: { ...iron, typeId: "manga" }, kitsune };
+  const sites = [makeSite({ typeId: "novel" })];
+  await show(
+    { siteId: "site", analysis: makeAnalysis({ title: "Iron Mist", key: "/iron-novel" }) },
+    { ...library, works, sites },
+  );
+  await openAdd();
+  const box = await screen.findByRole("checkbox", {
+    name: /Une autre version de « Brume de fer »/,
+  });
+  expect(box.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter à ma liste" }));
+  await waitFor(() => expect(commands.map(({ type }) => type)).toContain("linkVersions"));
+  const saved = Object.values((await libraryItem.getValue()).works);
+  const added = saved.find((work) => work.title === "Iron Mist");
+  expect(added?.typeId).toBe("novel");
+  expect(added?.familyId).toBe(saved.find((work) => work.id === "iron")?.familyId ?? "none");
 });

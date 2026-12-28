@@ -262,7 +262,7 @@ describe("library", () => {
 
 describe("expanded row", () => {
   const field = (name: string) =>
-    within(screen.getByRole("region")).getByLabelText<HTMLInputElement>(name);
+    within(screen.getByRole("region", { name: /^Fiche/ })).getByLabelText<HTMLInputElement>(name);
   const type = (name: string, value: string) => {
     fireEvent.change(field(name), { target: { value } });
     fireEvent.blur(field(name));
@@ -337,11 +337,47 @@ describe("expanded row", () => {
   test("links to the page of the work on each site, the last read first", () => {
     const other = { siteId: "gone", url: "https://b.test/alpha", lastReadAt: 5 };
     expand({ sources: [makeSource(), makeSource(other)] });
-    const links = within(screen.getByRole("region")).getAllByRole("link");
+    const links = within(screen.getByRole("region", { name: /^Fiche/ })).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["b.test", "https://b.test/alpha"],
       ["a.test", "https://a.test/w"],
     ]);
+  });
+
+  test("shows the other versions: opens one in its tab, links, creates, unlinks", async () => {
+    const a = makeWork({ id: "a", title: "Iron Mist", typeId: "manga", authors: ["Mara Voss"] });
+    const b = makeWork({ id: "b", title: "Iron Mist", typeId: "novel", readThrough: 4 });
+    const c = makeWork({ id: "c", title: "Red Sand", authors: ["Mara Voss"] });
+    const works = { a: { ...a, familyId: "f" }, b: { ...b, familyId: "f" }, c };
+    const page = (tab: string) => (
+      <LibraryPage library={{ ...library, works }} tab={tab} managingTags={false} />
+    );
+    const { rerender } = render(page("manga"));
+    fireEvent.click(screen.getByText("Iron Mist"));
+    const versions = () => within(screen.getByRole("region", { name: "Même œuvre, autres types" }));
+    expect(versions().getAllByRole("listitem")).toHaveLength(1);
+    expect(versions().getByText("Novel")).toBeTruthy();
+
+    fireEvent.click(button("Associer une version"));
+    expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Red Sand"),
+    ]);
+    fireEvent.click(screen.getByRole("option"));
+    await waitFor(() => expect(commands()).toHaveLength(1));
+    expect(commands()[0]).toMatchObject({ type: "linkVersions", id: "a", otherId: "c" });
+    fireEvent.click(await screen.findByRole("button", { name: "Associer une version" }));
+    expect(screen.queryByRole("button", { name: "Créer la version Novel" })).toBeNull();
+    fireEvent.click(button("Créer la version Webtoon"));
+    await waitFor(() => expect(commands()).toHaveLength(2));
+    expect(commands()[1]).toMatchObject({ type: "addVersion", id: "a", typeId: "webtoon" });
+    fireEvent.click(button("Dissocier la version Iron Mist"));
+    await waitFor(() => expect(commands()[2]).toEqual({ type: "unlinkVersion", id: "b" }));
+
+    fireEvent.click(button("Voir la version Iron Mist"));
+    expect(location.hash).toBe("#library/novel");
+    rerender(page("novel"));
+    expect(field("Lu jusqu’au chapitre").value).toBe("4");
+    location.hash = "";
   });
 
   test("the rows keep their places while they are edited", () => {

@@ -24,6 +24,7 @@ export const makeWork = (over: Partial<Work> = {}): Work => ({
   favorite: false,
   ratingAsked: false,
   typeId: null,
+  familyId: null,
   cover: null,
   state: "reading",
   total: null,

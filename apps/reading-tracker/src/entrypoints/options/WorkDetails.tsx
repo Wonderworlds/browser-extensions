@@ -10,9 +10,10 @@ import {
   SelectValue,
 } from "@repo/ui/components/select";
 import { XIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { FieldError, SagaFields, TextField } from "@/components/edit-fields";
 import { useDraft } from "@/components/use-draft";
+import { Versions } from "@/components/Versions";
 import { WorkCover } from "@/components/WorkCover";
 import { STATE_KEYS } from "@/components/work-text";
 import { parseNumber } from "@/entrypoints/panel/lib/work-form";
@@ -24,6 +25,7 @@ import { maxRead } from "@/lib/progress";
 import { tagValue } from "@/lib/text";
 import { runCommand } from "./actions";
 import { parseAuthors, relativeDay, sortTags } from "./library-view";
+import { VersionsContext } from "./list-context";
 
 const change = (command: Command) => runCommand(command, t("optSaved"));
 
@@ -31,8 +33,22 @@ const change = (command: Command) => runCommand(command, t("optSaved"));
 export function WorkDetails({ work, library }: { work: Work; library: Library }) {
   const edit = (patch: Extract<Command, { type: "editWork" }>["patch"]) =>
     change({ type: "editWork", id: work.id, patch });
+  const versions = useContext(VersionsContext);
+  const section = useRef<HTMLElement>(null);
+  const arrived = versions.arrived === work.id;
+  useEffect(() => {
+    if (arrived) {
+      section.current?.scrollIntoView({ block: "center" });
+      section.current?.focus({ preventScroll: true });
+    }
+  }, [arrived]);
   return (
-    <section aria-label={t("optDetails", work.title)}>
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-label={t("optDetails", work.title)}
+      className="outline-none"
+    >
       <div className="flex flex-wrap gap-6">
         <WorkCover title={work.title} cover={work.cover} className="h-33 w-23 rounded-lg" />
         <div className="flex min-w-0 flex-[1.25_1_16rem] flex-col gap-3.5">
@@ -66,7 +82,15 @@ export function WorkDetails({ work, library }: { work: Work; library: Library })
             save={(note) => edit({ note })}
           />
         </div>
-        <SiteLinks work={work} library={library} />
+        <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-5">
+          <SiteLinks work={work} library={library} />
+          <Versions
+            work={work}
+            library={versions.library}
+            run={runCommand}
+            onOpen={versions.open}
+          />
+        </div>
       </div>
       <footer className="mt-4 flex items-center gap-3 border-t pt-3 text-muted-foreground text-sm">
         <p>{t("optAutoSaved")}</p>
@@ -235,7 +259,7 @@ function SiteLinks({ work, library }: { work: Work; library: Library }) {
   const names = new Map(library.sites.map((site) => [site.id, site.name]));
   const sources = work.sources.toSorted((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
   return (
-    <div className="min-w-0 flex-[1_1_14rem]">
+    <div className="min-w-0">
       <h3 className="mb-1.5 font-medium text-sm leading-none">{t("optColSites")}</h3>
       {sources.length === 0 && <p className="text-muted-foreground text-xs">{t("sheetNoSite")}</p>}
       <ul>

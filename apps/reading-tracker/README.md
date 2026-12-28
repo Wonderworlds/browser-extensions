@@ -82,6 +82,11 @@ removable), and each type has its tab in the library. The search, the filters an
 one tab to another. A work has one type, or none: "No type" only appears when it has works. A site
 can give a type to the works added from it; another one can be chosen when a work is added.
 
+The novel and the manga of the same story are two works, linked as versions: each keeps its progress
+and its rating. When a site shows a title already followed in another type, another version is
+offered first; versions can also be linked, created or unlinked in the sheet of a work. A link only
+exists inside a list: a version moved alone to another list loses it.
+
 ### Languages
 
 French by default, English in the settings. `t()` (`lib/i18n.ts`) reads `public/_locales` itself,

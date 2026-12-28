@@ -3,7 +3,7 @@ import { fold } from "../text";
 import { pageUrl } from "./analyse";
 import { imageUrl, isAside, metaContent, type PageLink, pageLinks, textOf } from "./dom";
 import { progressInText } from "./numbers";
-import { cleanTitle, type SiteNames, slugScore } from "./titles";
+import { cleanTitle, type SiteNames, slugScore, withoutLabel, withoutLabels } from "./titles";
 
 /** Reads the lists of works that a page displays, to import a reading list. */
 
@@ -90,17 +90,33 @@ function spacedText(element: Element, max = 600): string {
   return parts.join(" ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+/** Text of the cell of a title, without the name of the column that it can hold. */
+function unlabelledText(element: Element | null): string {
+  if (!element?.querySelector("label, dt")) {
+    return textOf(element);
+  }
+  const copy = element.cloneNode(true) as Element;
+  for (const label of copy.querySelectorAll("label, dt")) {
+    label.remove();
+  }
+  return textOf(copy) || textOf(element);
+}
+
 function titleOfCard(card: Card, site: SiteNames): string | null {
   const heading = card.element.querySelector("h2, h3, h4, h5, h6, [class*=title]");
   const candidates = [
-    textOf(heading),
+    unlabelledText(heading),
     ...card.links.flatMap(({ element }) => [element.getAttribute("title"), textOf(element)]),
     card.element.querySelector("img")?.getAttribute("alt"),
   ]
     .map((text) => cleanTitle(text, site))
     .filter((title) => title !== null);
   // The address tells the title from the other texts of the card.
-  return candidates.find((title) => slugScore(title, card.key) >= 0.6) ?? candidates[0] ?? null;
+  const title =
+    candidates.find((text) => slugScore(text, card.key) >= 0.6) ?? candidates[0] ?? null;
+  // "Title Iron Mist": the cell of a table with its label, hidden or not. A link has the title alone.
+  const alone = title && withoutLabel(title);
+  return alone && candidates.some((text) => fold(text) === fold(alone)) ? alone : title;
 }
 
 /** "Continue" leads to the last read chapter, a plain "Chapter 77" to the newest one. */
@@ -250,7 +266,7 @@ function readLists(doc: Document, base: string): ScannedList[] {
     byName.set(name, list);
   }
   return [...byName.values()].flatMap((list) => {
-    const works = list.works.filter(
+    const works = withoutLabels(list.works).filter(
       (w) => scannedListSchema.shape.works.element.safeParse(w).success,
     );
     return works.length > 0 ? [{ ...list, works: works.slice(0, 5_000) }] : [];

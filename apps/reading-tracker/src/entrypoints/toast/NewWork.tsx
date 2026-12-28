@@ -18,16 +18,17 @@ import {
 import { ToastButton, ToastCard, ToastCover, ToastIcon } from "./ToastCard";
 import { TypeChoice, useTypeChoice } from "./TypeChoice";
 
-const text = (value: number | null | undefined): string => (value == null ? "" : String(value));
+const numberText = (value: number | null | undefined): string =>
+  value == null ? "" : String(value);
 
 const fieldsOf = ({ analysis }: TabState): WorkFields => ({
   title: analysis?.title ?? "",
-  chapter: text(analysis?.chapter),
-  total: text(analysis?.total),
+  chapter: numberText(analysis?.chapter),
+  total: numberText(analysis?.total),
   cover: analysis?.cover ?? "",
 });
 
-function followText(chapter: number | null, total: number | null): string {
+export function followText(chapter: number | null, total: number | null): string {
   if (chapter === null) {
     return t("toastFollowText");
   }
@@ -37,32 +38,33 @@ function followText(chapter: number | null, total: number | null): string {
 }
 
 /** Follows the work; the element targeted for its title or chapter then serves for the site. */
-async function follow(
+export async function follow(
   values: WorkValues,
   previousRead: boolean,
   savePick: boolean,
   tags: string[],
   typeId: string | null,
+  versionOf?: string,
 ): Promise<undefined> {
   if (savePick) {
     await messaging.sendMessage("page.savePick", {});
   }
-  await messaging.sendMessage("work.follow", { ...values, previousRead, tags, typeId });
+  await messaging.sendMessage("work.follow", { ...values, previousRead, tags, typeId, versionOf });
 }
 
 const readTags = () => messaging.sendMessage("page.tags", {});
 
-function useToastTags() {
+export function useToastTags() {
   const { state, library } = useToast();
   return useSiteTags(state.analysis?.url ?? null, readTags, library.tags);
 }
 type ToastTags = ReturnType<typeof useToastTags>;
 
-const OfferedTags = ({ tags }: { tags: ToastTags }) => (
+export const OfferedTags = ({ tags }: { tags: ToastTags }) => (
   <SiteTagList choice={tags} className="max-h-24" />
 );
 
-async function ignore(): Promise<undefined> {
+export async function ignore(): Promise<undefined> {
   await messaging.sendMessage("work.ignore", {});
 }
 

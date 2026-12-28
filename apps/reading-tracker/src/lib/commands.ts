@@ -34,6 +34,7 @@ import {
   toWorkNumber,
 } from "./progress";
 import { fold, tagValue } from "./text";
+import { linkVersions, unlinkVersion } from "./versions";
 import { findType, isTypeTaken, knownType } from "./work-types";
 
 /**
@@ -57,6 +58,7 @@ export const newWorkSchema = workSchema
     rating: true,
     favorite: true,
     ratingAsked: true,
+    familyId: true,
   })
   .partial({
     altTitles: true,
@@ -72,7 +74,9 @@ export const newWorkSchema = workSchema
     externalIds: true,
     sources: true,
     typeId: true,
-  });
+  })
+  /** The work is another version of this one. */
+  .extend({ versionOf: id.optional() });
 
 const commands = [
   z.object({ type: z.literal("addWorks"), works: z.array(newWorkSchema).min(1).max(5_000) }),
@@ -100,6 +104,12 @@ const commands = [
   z.object({ type: z.literal("renameType"), id, name: typeNameSchema }),
   /** `to`: the type given to its works and its sites instead. */
   z.object({ type: z.literal("removeType"), id, to: id.nullable() }),
+
+  /** The two works are versions of the same story. `newId`: names the group, if there is none. */
+  z.object({ type: z.literal("linkVersions"), id, otherId: id, newId: id }),
+  z.object({ type: z.literal("unlinkVersion"), id }),
+  /** Creates another version of a work, to start, as `newId`. */
+  z.object({ type: z.literal("addVersion"), id, newId: id, typeId: id.nullable() }),
 
   /** Adds a site to a work, or replaces the source with the same site and key. */
   z.object({ type: z.literal("linkSource"), id, source, altTitle: z.string().max(500).optional() }),
@@ -243,42 +253,65 @@ const mergeTitles = (work: Work, titles: readonly string[]): string[] =>
     .filter((title) => fold(title) !== fold(work.title))
     .slice(0, 100);
 
+type NewWork = CommandOf<"addWorks">["works"][number];
+
+function newWork(given: NewWork, now: number): Work {
+  const readThrough = given.readThrough ?? 0;
+  return {
+    id: given.id,
+    title: given.title,
+    state: given.state,
+    altTitles: given.altTitles ?? [],
+    authors: given.authors ?? null,
+    typeId: given.typeId ?? null,
+    familyId: null,
+    cover: given.cover ?? null,
+    total: given.total ?? null,
+    readThrough,
+    extra: given.extra ?? [],
+    position: given.position ?? null,
+    reread: null,
+    rating: null,
+    favorite: false,
+    ratingAsked: false,
+    saga: given.saga ?? null,
+    note: given.note ?? "",
+    externalIds: given.externalIds ?? {},
+    sources: given.sources ?? [],
+    tags: [],
+    history: [],
+    createdAt: now,
+    updatedAt: now,
+    lastReadAt: readThrough > 0 || given.state === "reading" ? now : null,
+  };
+}
+
 function addWorks(library: Library, { works }: CommandOf<"addWorks">, now: number): Library {
   let next = library;
-  for (const { tags = [], sources = [], authors = null, typeId = null, ...given } of works) {
-    const readThrough = given.readThrough ?? 0;
-    const work: Work = {
-      id: given.id,
-      title: given.title,
-      state: given.state,
-      altTitles: given.altTitles ?? [],
-      authors,
-      typeId: knownType(library.types, typeId),
-      cover: given.cover ?? null,
-      total: given.total ?? null,
-      readThrough,
-      extra: given.extra ?? [],
-      position: given.position ?? null,
-      reread: null,
-      rating: null,
-      favorite: false,
-      ratingAsked: false,
-      saga: given.saga ?? null,
-      note: given.note ?? "",
-      externalIds: given.externalIds ?? {},
-      sources,
-      tags: [],
-      history: [],
-      createdAt: now,
-      updatedAt: now,
-      lastReadAt: readThrough > 0 || given.state === "reading" ? now : null,
-    };
+  for (const given of works) {
+    const { tags = [], versionOf } = given;
+    const added = newWork(given, now);
+    const work = { ...added, typeId: knownType(library.types, added.typeId) };
     next = { ...next, works: { ...next.works, [work.id]: work } };
     if (tags.length > 0) {
       next = tagWorks(next, { type: "tagWorks", ids: [work.id], add: tags, remove: [] }, now);
     }
+    if (versionOf !== undefined) {
+      next = linkVersions(next, versionOf, work.id, work.id, now);
+    }
   }
   return next;
+}
+
+function addVersion(library: Library, command: CommandOf<"addVersion">, now: number): Library {
+  const work = library.works[command.id];
+  if (!work || library.works[command.newId]) {
+    return library;
+  }
+  const { title, altTitles, authors, cover } = work;
+  const version = { id: command.newId, title, altTitles, authors, cover, typeId: command.typeId };
+  const works = [{ ...version, state: "todo" as const, versionOf: work.id }];
+  return addWorks(library, { type: "addWorks", works }, now);
 }
 
 function tagWorks(library: Library, command: CommandOf<"tagWorks">, now: number): Library {
@@ -501,6 +534,7 @@ function mergeWork(a: Work, b: Work): Work {
     altTitles: mergeTitles(recent, [old.title, ...old.altTitles]),
     authors: recent.authors ?? old.authors,
     typeId: recent.typeId ?? old.typeId,
+    familyId: recent.familyId ?? old.familyId,
     ...mergeOpinion(recent, old),
     cover: recent.cover ?? old.cover,
     total: recent.total === null ? old.total : Math.max(recent.total, old.total ?? 0),
@@ -555,6 +589,23 @@ function alignNumbers(work: Work, mine: Work): Work {
   return work;
 }
 
+/** The same versions can be linked in each browser: the works in common tell which groups match. */
+function alignFamilies(library: Library, works: Library["works"]): Library["works"] {
+  const ids = new Map<string, string>();
+  for (const { id: workId, familyId } of Object.values(works)) {
+    const own = library.works[workId]?.familyId;
+    if (own && familyId) {
+      ids.set(familyId, own);
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(works).map(([workId, work]) => [
+      workId,
+      { ...work, familyId: work.familyId && (ids.get(work.familyId) ?? work.familyId) },
+    ]),
+  );
+}
+
 /** Rewrites the ids of `file` that name something `library` already has under another id. */
 function alignIds(library: Library, file: Library): Library {
   const siteIds = new Map<string, string>();
@@ -602,7 +653,7 @@ function alignIds(library: Library, file: Library): Library {
   }
   return {
     ...file,
-    works,
+    works: alignFamilies(library, works),
     types: usedTypes(file).map((type) => ({ ...type, id: typeOf(type.id) ?? type.id })),
     sites: file.sites.map((site) => ({
       ...site,
@@ -771,6 +822,10 @@ const handlers: Handlers = {
       reread:
         work.reread?.position?.siteId === siteId ? { ...work.reread, position: null } : work.reread,
     })),
+  linkVersions: (library, { id: workId, otherId, newId }, now) =>
+    linkVersions(library, workId, otherId, newId, now),
+  unlinkVersion: (library, { id: workId }, now) => unlinkVersion(library, workId, now),
+  addVersion,
   learnSource,
   readChapters,
   reread,

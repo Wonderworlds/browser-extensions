@@ -3,6 +3,7 @@ import type { Toast, ToastKind } from "@/lib/tab-state";
 import { NewWork, UnknownTitle } from "./NewWork";
 import { CaughtUp } from "./RateToasts";
 import { Finished, Jump, Missing, NextByButton, Resumed, UnknownChapter } from "./ReadingToasts";
+import { SameWork } from "./SameWork";
 import { AskSite, NoZone, SiteAdded, SiteDenied, SiteMoved } from "./SiteToasts";
 import type { ToastProps } from "./types";
 import {
@@ -12,7 +13,6 @@ import {
   Linked,
   Numbering,
   Removed,
-  SameWork,
   SeveralWorks,
 } from "./WorkToasts";
 

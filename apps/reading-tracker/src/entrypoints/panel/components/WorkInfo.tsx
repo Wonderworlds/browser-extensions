@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { ChoiceButtons } from "@/components/ChoiceButtons";
 import { SagaFields, TextField } from "@/components/edit-fields";
+import { Versions } from "@/components/Versions";
 import { parseAuthors } from "@/entrypoints/options/library-view";
 import type { Command } from "@/lib/commands";
 import { t } from "@/lib/i18n";
@@ -17,11 +18,11 @@ import { type PickableField, PickButton, pickedValue } from "./WorkFields";
 
 /** What describes the work. Each field is saved as soon as it is left. */
 export function WorkInfo({ work, library, tab }: { work: Work; library: Library; tab: TabState }) {
-  const { actions } = usePanel();
-  const change = async (command: Command) => {
+  const { actions, go } = usePanel();
+  const change = async (command: Command, message = t("optSaved")) => {
     const undo = await actions.run(command);
     if (undo !== null) {
-      actions.notify(t("optSaved"), undo);
+      actions.notify(message, undo);
     }
     return undo !== null;
   };
@@ -83,6 +84,12 @@ export function WorkInfo({ work, library, tab }: { work: Work; library: Library;
           onChoose={(typeId) => void change({ type: "setType", ids: [work.id], typeId })}
         />
       </div>
+      <Versions
+        work={work}
+        library={library}
+        run={change}
+        onOpen={(version) => go({ kind: "work", workId: version.id })}
+      />
       <TagsField work={work} tags={library.tags} />
       <TextField
         label={t("optLastChapter")}

@@ -16,6 +16,10 @@ export const isTypeTaken = (types: readonly WorkType[], name: string, exceptId?:
 export const knownType = (types: readonly WorkType[], typeId: string | null): string | null =>
   types.some((type) => type.id === typeId) ? typeId : null;
 
+/** null without a type. */
+export const typeName = (types: readonly WorkType[], typeId: string | null): string | null =>
+  types.find((type) => type.id === typeId)?.name ?? null;
+
 /** Type given to the works added from a site; null when it is asked each time. */
 export const typeOfSite = (library: Library, siteId: string | null): string | null =>
   knownType(library.types, library.sites.find((site) => site.id === siteId)?.typeId ?? null);

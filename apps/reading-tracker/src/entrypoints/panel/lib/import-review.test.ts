@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { applyCommand } from "@/lib/commands";
 import { EMPTY_LIBRARY, type Library, type ScannedWork, type Work } from "@/lib/model";
-import { makeSource, makeWork } from "@/lib/test-utils";
+import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import {
   buildReview,
   type ImportList,
@@ -155,4 +155,15 @@ describe("import", () => {
     const library = importInto(libraryOf(known), [list([scanned("x", { read: 29, total: 40 })])]);
     expect(library.works["work"]).toMatchObject({ readThrough: 9, total: 20 });
   });
+});
+
+test("a title followed in another type is imported as another version of it", () => {
+  const manga = makeWork({ id: "m", title: "Iron Mist", typeId: "manga", readThrough: 9 });
+  const library = { ...libraryOf(manga), sites: [makeSite({ typeId: "novel" })] };
+  const lists = [list([scanned("iron", { title: "Iron Mist", read: 30 })])];
+  const [item] = buildReview(library, lists);
+  expect(item).toMatchObject({ existing: null, versionOf: { id: "m" } });
+  const { works } = importInto(library, lists);
+  expect(works["m"]).toMatchObject({ readThrough: 9, typeId: "manga", familyId: "new" });
+  expect(works["new"]).toMatchObject({ readThrough: 30, typeId: "novel", familyId: "new" });
 });

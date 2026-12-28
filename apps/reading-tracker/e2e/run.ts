@@ -15,6 +15,7 @@ const ROOT = join(import.meta.dir, "..");
 const SHOTS = process.env["SHOTS"] ?? join(ROOT, ".output/e2e/shots");
 
 interface StoredWork {
+  id: string;
   title: string;
   state: string;
   readThrough: number;
@@ -27,6 +28,7 @@ interface StoredWork {
   rating: number | null;
   favorite: boolean;
   typeId: string | null;
+  familyId: string | null;
   sources: { siteId: string; key: string }[];
   saga: { id: string; volume: number | null } | null;
   position: { chapter: number; page: number } | null;
@@ -244,9 +246,9 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await sees("toast", "à vos sites ?");
       await press("toast", "Ajouter");
       await driver.allow();
-      await sees("toast", "Est-ce la même œuvre ?");
+      await sees("toast", "Vous suivez déjà « Iron Mist »");
       await shot("05-same-work");
-      await press("toast", "Oui, relier");
+      await press("toast", "Ajouter ce site");
       await sees("toast", "Page associée à Iron Mist");
       equal("sites", (await work("Iron Mist")).sources.length, 2);
     },
@@ -345,7 +347,6 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
       await driver.goto(`${sites.scan}/user?tab=followed`);
       await openPanel();
-      await press("panel", "Plus d’actions");
       await press("panel", "Ajouter ou importer");
       await until("import tab", () =>
         driver.clickIn("panel", byText("Importer une liste", "button, [role=tab]")),
@@ -593,6 +594,59 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     },
   ],
   [
+    "a title known in another type is followed as another version",
+    async ({ driver, sites, sees, press, openPanel, stored, shot }) => {
+      const body = () => driver.page<string>("document.body.innerText");
+      const shows = (wanted: string) =>
+        until(`page shows "${wanted}"`, async () => (await body()).includes(wanted));
+      const pressIn = (label: string, selector?: string) =>
+        until(`page: click "${label}"`, () => driver.clickIn("page", byText(label, selector)));
+      const versions = async () =>
+        Object.values((await stored()).works).filter(
+          (item) => item.title === "The Lantern Keeper’s Son",
+        );
+      const familyIds = async () => new Set((await versions()).map((item) => item.familyId));
+      const before = await versions();
+      equal("one version", before.length, 1);
+
+      await driver.goto(`${sites.novel}/roman/the-lantern-keepers-son/chapitre-3`);
+      await openPanel();
+      await press("panel", "Suivre");
+      await sees("toast", "En Novel, avec sa propre progression");
+      await shot("37-version-toast");
+      await press("toast", "Suivre");
+      await sees("toast", "The Lantern Keeper’s Son suivie en Novel");
+      await shot("38-version-added");
+      const after = await versions();
+      equal("two versions", after.length, 2);
+      equal("linked", (await familyIds()).size === 1 && !(await familyIds()).has(null), true);
+      equal(
+        "the first one keeps its progress",
+        after.find((item) => item.id === before[0]?.id)?.readThrough,
+        before[0]?.readThrough,
+      );
+
+      await driver.openOptions("#library/novel");
+      await pressIn("Déplier The Lantern Keeper’s Son");
+      await shows("Même œuvre, autres types");
+      await shot("39-versions-row");
+      await pressIn("Voir la version The Lantern Keeper’s Son");
+      await until("the other tab", () =>
+        driver.page<boolean>(
+          "location.hash !== '#library/novel' && Boolean(document.querySelector('section[aria-label^=Fiche]'))",
+        ),
+      );
+      await pressIn("Dissocier la version The Lantern Keeper’s Son");
+      await until("unlinked", async () => (await familyIds()).has(null));
+
+      // The next journeys expect a single work with this title.
+      await driver.openOptions("#library/novel");
+      await pressIn("Déplier The Lantern Keeper’s Son");
+      await pressIn("Retirer de la bibliothèque");
+      await until("removed", async () => (await versions()).length === 1);
+    },
+  ],
+  [
     "the sheet of a work keeps a note and tags",
     async ({ driver, sites, sees, press, openPanel, fill, work, shot }) => {
       await driver.goto(`${sites.scan}/news/server-update-2026`);
@@ -633,7 +687,6 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await openPanel();
       const width = () => driver.page<number>("document.body.getBoundingClientRect().width");
       const before = await width();
-      await press("panel", "Plus d’actions");
       await press("panel", "Ancrer");
       await until("docked", async () =>
         driver.name === "chrome" ? driver.hasSidePanel() : (await width()) < before - 200,
@@ -665,7 +718,6 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await forget();
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
-      await press("panel", "Plus d’actions");
       await press("panel", "Ancrer");
       await until("docked", () => driver.hasSidePanel());
 

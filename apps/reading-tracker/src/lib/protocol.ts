@@ -148,6 +148,8 @@ export const messaging = defineMessaging({
       tags: z.array(z.string().max(100)).max(100).optional(),
       /** null: without a type. Not given: the one of the site. */
       typeId: id.nullable().optional(),
+      /** The work is another version of this one, with its own progress. */
+      versionOf: id.optional(),
     }),
     output: z.object({ workId: id }),
   },

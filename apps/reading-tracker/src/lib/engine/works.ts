@@ -121,6 +121,8 @@ export interface FollowRequest {
   tags?: string[] | undefined;
   /** Not given: the one of the site. */
   typeId?: string | null | undefined;
+  /** Another version of this work, with its own progress. */
+  versionOf?: string | undefined;
 }
 
 export function followWork(tabId: number, given: FollowRequest): Promise<{ workId: string }> {

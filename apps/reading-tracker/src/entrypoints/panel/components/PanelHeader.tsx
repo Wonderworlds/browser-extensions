@@ -1,14 +1,8 @@
 import { Button } from "@repo/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu";
+import { cn } from "@repo/ui/lib/utils";
 import {
   ArrowLeftIcon,
-  EllipsisIcon,
+  type LucideIcon,
   PanelRightCloseIcon,
   PanelRightIcon,
   PlusIcon,
@@ -16,6 +10,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
+import { HoverLabel } from "@/components/HoverLabel";
 import { ListMenu } from "@/components/ListMenu";
 import { t } from "@/lib/i18n";
 import { isProtected, type ReadingList } from "@/lib/lists";
@@ -56,6 +51,8 @@ export function PanelHeader({
           <Button
             variant="ghost"
             size="sm"
+            // Makes room for the name of an icon: the arrow stays.
+            className="min-w-9 shrink justify-start overflow-hidden"
             aria-label={t("panelBackToLibrary")}
             title={t("panelBackToLibrary")}
             onClick={() => go({ kind: "library" })}
@@ -68,7 +65,7 @@ export function PanelHeader({
           )}
         </div>
       )}
-      <MoreMenu work={work} docked={docked} />
+      <HeaderActions view={view} work={work} docked={docked} />
       <Button
         variant="ghost"
         size="icon-sm"
@@ -82,7 +79,15 @@ export function PanelHeader({
   );
 }
 
-function MoreMenu({ work, docked }: { work: Work | undefined; docked: boolean }) {
+function HeaderActions({
+  view,
+  work,
+  docked,
+}: {
+  view: View["kind"];
+  work: Work | undefined;
+  docked: boolean;
+}) {
   const { actions, framed, go, tabId } = usePanel();
   const remove = async ({ id, title }: Work) => {
     const undo = await actions.run({ type: "removeWorks", ids: [id] });
@@ -97,38 +102,54 @@ function MoreMenu({ work, docked }: { work: Work | undefined; docked: boolean })
     await actions.showInPage({ kind: "removed", title, undo });
   };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t("panelMore")} title={t("panelMore")}>
-          <EllipsisIcon />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem
-          disabled={tabId === null}
-          onSelect={() => void (docked ? actions.undock() : actions.dock())}
-        >
-          {docked ? <PanelRightCloseIcon /> : <PanelRightIcon />}
-          {t(docked ? "panelUndock" : "panelDock")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => go({ kind: "add", tab: "work" })}>
-          <PlusIcon />
-          {t("panelAdd")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void actions.options("settings")}>
-          <SettingsIcon />
-          {t("panelSettings")}
-        </DropdownMenuItem>
-        {work && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => void remove(work)}>
-              <Trash2Icon />
-              {t("sheetRemove")}
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="flex shrink-0 items-center gap-0.5">
+      {work && (
+        <IconAction
+          icon={Trash2Icon}
+          label={t("sheetRemove")}
+          className="hover:text-destructive focus-visible:text-destructive"
+          onClick={() => void remove(work)}
+        />
+      )}
+      <IconAction
+        icon={docked ? PanelRightCloseIcon : PanelRightIcon}
+        label={t(docked ? "panelUndock" : "panelDock")}
+        disabled={tabId === null}
+        onClick={() => void (docked ? actions.undock() : actions.dock())}
+      />
+      {view !== "add" && (
+        <IconAction
+          icon={PlusIcon}
+          label={t("panelAdd")}
+          onClick={() => go({ kind: "add", tab: "work" })}
+        />
+      )}
+      <IconAction
+        icon={SettingsIcon}
+        label={t("panelSettings")}
+        onClick={() => void actions.options("settings")}
+      />
+    </div>
+  );
+}
+
+/** An icon, which widens to show its name. */
+function IconAction({
+  icon: Icon,
+  label,
+  className,
+  ...props
+}: {
+  icon: LucideIcon;
+  label: string;
+  className?: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button variant="ghost" size="sm" className={cn("group gap-0 px-2", className)} {...props}>
+      <Icon aria-hidden="true" />
+      <HoverLabel>{label}</HoverLabel>
+    </Button>
   );
 }

@@ -71,6 +71,14 @@ const NOVELS: FixtureWork[] = [
     total: 31,
     complete: true,
   },
+  {
+    id: "3",
+    slug: "the-lantern-keepers-son",
+    title: "The Lantern Keeper’s Son",
+    alt: [],
+    total: 20,
+    complete: false,
+  },
 ];
 
 const html = (title: string, body: string, status = 200) =>

@@ -6,6 +6,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { buildSearchIndex } from "@/components/work-search";
 import { plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
+import { knownType } from "@/lib/work-types";
 import { CardFilters } from "./CardFilters";
 import { FilterChips } from "./FilterChips";
 import { LayoutControls } from "./LayoutControls";
@@ -24,9 +25,10 @@ import {
   tabsOf,
   validFilters,
 } from "./library-view";
+import { VersionsContext } from "./list-context";
 import { ManageTags } from "./ManageTags";
 import { Pager } from "./Pager";
-import { ALL_TYPES, hrefOf } from "./route";
+import { ALL_TYPES, hrefOf, UNTYPED } from "./route";
 import { SelectionBar } from "./SelectionBar";
 import { pagesOf, sagaSections, worksOfPage } from "./saga-sections";
 import { OtherTabs } from "./TypeTabs";
@@ -41,6 +43,10 @@ function countTitle(shown: number, all: number, filtered: boolean): string {
   }
   return plural(all, t("optWorksOne", String(all)), t("optWorksMany", String(all)));
 }
+
+/** The tab that shows this work: the current one when it holds all the types. */
+const tabOf = (library: Library, work: Work, current: string): string =>
+  current === ALL_TYPES ? current : (knownType(library.types, work.typeId) ?? UNTYPED);
 
 export function LibraryPage({
   library: list,
@@ -62,6 +68,10 @@ export function LibraryPage({
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
   /** Works whose tags are edited in the side pane. */
   const [tagged, setTagged] = useState<readonly string[] | null>(null);
+
+  /** Version to expand once its tab is displayed, then the one to bring into sight. */
+  const [nextId, setNextId] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<string | null>(null);
 
   const showSection = (section: "library" | "tags") => {
     location.hash = hrefOf(section, tab);
@@ -112,6 +122,8 @@ export function LibraryPage({
     setShownTab(tab);
     setSelection(new Set());
     restart();
+    setOpenId(nextId);
+    setNextId(null);
   }
   const changeFilters = (next: Filters) => {
     setWanted(next);
@@ -122,6 +134,22 @@ export function LibraryPage({
     hold(works);
     setPage(page);
     setOpenId(id);
+    setArrived(null);
+  };
+  /** Another version of the expanded work, which the tab or the filters may hide. */
+  const openVersion = (version: Work) => {
+    const target = tabOf(list, version, tab);
+    if (!filterWorks(list, filters).some((work) => work.id === version.id)) {
+      setWanted(NO_FILTERS);
+    }
+    setArrived(version.id);
+    if (target !== tab) {
+      setNextId(version.id);
+      location.hash = hrefOf("library", target);
+      return;
+    }
+    release();
+    setOpenId(version.id);
   };
 
   const showView = (change: Parameters<typeof changeView>[0]) => {
@@ -200,32 +228,34 @@ export function LibraryPage({
             />
           )}
         </div>
-        {cards ? (
-          <WorkCards
-            ref={cardsRef}
-            library={library}
-            page={here}
-            pageNumber={page}
-            grouped={grouped}
-            showType={tab === ALL_TYPES}
-            columns={Math.min(view.columns, most)}
-            openId={openId}
-            onOpen={open}
-            selected={selected}
-            onSelect={setSelection}
-          />
-        ) : (
-          <WorksTable
-            {...head}
-            works={works}
-            page={page}
-            openId={openId}
-            onOpen={open}
-            showType={tab === ALL_TYPES}
-            selected={selected}
-            onSelect={setSelection}
-          />
-        )}
+        <VersionsContext value={{ library: list, open: openVersion, arrived }}>
+          {cards ? (
+            <WorkCards
+              ref={cardsRef}
+              library={library}
+              page={here}
+              pageNumber={page}
+              grouped={grouped}
+              showType={tab === ALL_TYPES}
+              columns={Math.min(view.columns, most)}
+              openId={openId}
+              onOpen={open}
+              selected={selected}
+              onSelect={setSelection}
+            />
+          ) : (
+            <WorksTable
+              {...head}
+              works={works}
+              page={page}
+              openId={openId}
+              onOpen={open}
+              showType={tab === ALL_TYPES}
+              selected={selected}
+              onSelect={setSelection}
+            />
+          )}
+        </VersionsContext>
         {works.length === 0 && (
           <NothingHere list={list} tab={tab} filters={applied} empty={all === 0} onClear={clear} />
         )}

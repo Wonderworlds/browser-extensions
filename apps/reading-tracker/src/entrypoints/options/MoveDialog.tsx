@@ -12,7 +12,7 @@ import { PasswordField } from "@/components/PasswordField";
 import { plural, t } from "@/lib/i18n";
 import { isProtected, listName, type ReadingList } from "@/lib/lists";
 import type { Library } from "@/lib/model";
-import { sitesOfMove } from "@/lib/move";
+import { separatedVersions, sitesOfMove } from "@/lib/move";
 import { messaging } from "@/lib/protocol";
 import { announce, attempt } from "./actions";
 import { useOpenList } from "./list-context";
@@ -34,6 +34,7 @@ export function MoveDialog({
   const { listId, name } = useOpenList();
   const [busy, setBusy] = useState(false);
   const { leaving, staying } = useMemo(() => sitesOfMove(library, ids), [library, ids]);
+  const separated = useMemo(() => separatedVersions(library, ids), [library, ids]);
   const target = listName(to);
   const count = [String(ids.length), target];
 
@@ -87,6 +88,11 @@ export function MoveDialog({
           {staying.length > 0 && (
             <p className="rounded-md bg-muted p-3 text-sm">
               {t("moveStaying", [names(staying), name ?? ""])}
+            </p>
+          )}
+          {separated.length > 0 && (
+            <p className="rounded-md bg-muted p-3 text-sm">
+              {t("moveVersions", names(separated.map((work) => ({ name: work.title }))))}
             </p>
           )}
           {locked && (

@@ -107,3 +107,37 @@ export function pickTitle(
   }
   return titles.find((title) => slugScore(title, key) >= 0.6) ?? first;
 }
+
+/** Name of a field, written by some libraries in front of each title: "Title Iron Mist". */
+const LABEL =
+  /^(title|titre|titulo|titolo|titel|volume|vol|tome|book|livre|series?|name|nom|work|oeuvre|manga|webtoon|comic|novel|roman)(?:\s*[:.–—-]+\s*|\s+)(?=[^\s\d])/;
+
+/** The title without the name of a field in front of it; null when there is none. */
+export function withoutLabel(title: string): string | null {
+  const label = LABEL.exec(fold(title))?.[0];
+  return label === undefined ? null : title.slice(label.length);
+}
+
+const labelOf = (title: string) => LABEL.exec(fold(title))?.[1];
+
+/**
+ * Works of one list, without the word that starts all their titles. The address tells it from a
+ * real word: "Book Lovers" is at "/book-lovers", but "Title Iron Mist" is at "/iron-mist".
+ */
+export function withoutLabels<T extends { title: string; key: string }>(works: readonly T[]): T[] {
+  const label = works[0] && labelOf(works[0].title);
+  if (label === undefined || works.length < 3) {
+    return [...works];
+  }
+  const named = works.filter(({ key }) => slugStart(key) === label).length;
+  if (named * 2 >= works.length || works.some(({ title }) => labelOf(title) !== label)) {
+    return [...works];
+  }
+  return works.map((work) => ({ ...work, title: withoutLabel(work.title) ?? work.title }));
+}
+
+/** First word of an address, after the number that some sites put before. */
+const slugStart = (key: string) =>
+  titleKey(key.split("/").at(-1) ?? "")
+    .replace(/^\d+ /, "")
+    .split(" ")[0];

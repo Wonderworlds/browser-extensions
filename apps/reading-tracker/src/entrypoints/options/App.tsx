@@ -1,7 +1,7 @@
 import { useStorageItem } from "@repo/extension-kit/react";
-import { cn } from "@repo/ui/lib/utils";
 import { SettingsIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
+import { HoverLabel } from "@/components/HoverLabel";
 import { useLibrary, useListId } from "@/lib/hooks";
 import { t } from "@/lib/i18n";
 import { libraryView } from "@/lib/storage";
@@ -64,16 +64,7 @@ function SettingsLink({ current }: { current: boolean }) {
   return (
     <NavLink href={hrefOf("settings")} current={current} className="group gap-0 px-2.5">
       <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
-      <span
-        className={cn(
-          "grid grid-cols-[0fr] transition-[grid-template-columns] duration-200 group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] motion-reduce:transition-none",
-          current && "grid-cols-[1fr]",
-        )}
-      >
-        <span className="overflow-hidden whitespace-nowrap">
-          <span className="pl-2">{t("optSettings")}</span>
-        </span>
-      </span>
+      <HoverLabel open={current}>{t("optSettings")}</HoverLabel>
     </NavLink>
   );
 }

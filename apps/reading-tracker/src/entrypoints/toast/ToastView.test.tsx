@@ -262,3 +262,49 @@ describe("rating a work", () => {
     expect(screen.queryByRole("slider")).toBeNull();
   });
 });
+
+describe("sameWork", () => {
+  const toast: Toast = { kind: "sameWork", workId: "w", reason: "title" };
+  const known = { ...library, works: { w: { ...work, typeId: "manga" } } };
+  const analysis = makeAnalysis({ title: "Brume de fer", chapter: 3, total: 60 });
+  const checked = () => screen.getByRole("radio", { checked: true }).closest("label")?.textContent;
+
+  test("another type: follows another version first", async () => {
+    const sites = [makeSite({ typeId: "webtoon" })];
+    show(toast, { siteId: "site", analysis }, { ...known, sites });
+    expect(screen.getByText("Vous suivez déjà « Brume de fer » en Manga : chapitre 7 sur 12"));
+    expect(checked()).toContain("En Webtoon, avec sa propre progression");
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[0]).toBe("work.follow");
+    expect(sent[0]?.[1]).toMatchObject({ typeId: "webtoon", versionOf: "w", chapter: 3 });
+  });
+
+  test("the type changes the first choice; the same version only adds the site", async () => {
+    show(toast, { siteId: "site", analysis }, { ...known, sites: [makeSite()] });
+    expect(checked()).toContain("La même version");
+    fireEvent.click(screen.getByRole("radio", { name: /Une autre œuvre/ }));
+    fireEvent.click(button("Novel"));
+    expect(checked()).toContain("Une autre version");
+    fireEvent.click(button("Manga"));
+    fireEvent.click(screen.getByRole("radio", { name: /La même version/ }));
+    fireEvent.click(button("Ajouter ce site"));
+    await waitFor(() => expect(sent).toEqual([["work.link", { workId: "w" }]]));
+  });
+
+  test("another work is followed without a link", async () => {
+    show(toast, { siteId: "site", analysis }, { ...known, sites: [makeSite()] });
+    fireEvent.click(screen.getByRole("radio", { name: /Une autre œuvre/ }));
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ title: "Brume de fer", versionOf: undefined });
+  });
+
+  test("once followed, tells which version it is linked to", () => {
+    const novel = makeWork({ id: "n", title: "Brume de fer", typeId: "novel", familyId: "f" });
+    const works = { w: { ...work, typeId: "manga", familyId: "f" }, n: novel };
+    show({ kind: "added", workId: "n", undo: "u" }, {}, { ...library, works });
+    expect(screen.getByText("Brume de fer suivie en Novel")).toBeTruthy();
+    expect(screen.getByText(/Associée à la version Manga/)).toBeTruthy();
+  });
+});

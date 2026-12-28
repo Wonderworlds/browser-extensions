@@ -1,5 +1,6 @@
 import type { Command } from "@/lib/commands";
 import { t } from "@/lib/i18n";
+import { findMatches, matchesForType } from "@/lib/match";
 import {
   authorsSchema,
   chapterNumber,
@@ -12,6 +13,7 @@ import {
   workStateSchema,
 } from "@/lib/model";
 import { fold } from "@/lib/text";
+import { hasOtherType } from "@/lib/versions";
 import { z } from "@/lib/zod";
 
 /** Values of the form that adds or edits a work: texts, as they are typed. */
@@ -99,6 +101,18 @@ export function formOfPage(
     state: page.chapter === null ? "todo" : "reading",
     type: typeId ?? NO_TYPE,
   };
+}
+
+/** The work already followed under the same title, and whether it probably is another version. */
+export function sameTitle(
+  library: Library,
+  form: Pick<WorkFormValues, "title" | "type">,
+  altTitles: readonly string[],
+): { work: Work; other: boolean } | null {
+  const typeId = form.type === NO_TYPE ? null : form.type;
+  const page = { title: form.title, altTitles: [...altTitles], externalIds: {} };
+  const work = matchesForType(library, findMatches(library, page), typeId)[0]?.work;
+  return work ? { work, other: hasOtherType(library, work, typeId) } : null;
 }
 
 /** The saga chosen, and the command that creates it when it is new. */

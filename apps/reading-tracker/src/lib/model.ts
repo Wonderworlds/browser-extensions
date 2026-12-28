@@ -108,6 +108,11 @@ export const workSchema = z.object({
   ratingAsked: z.boolean().default(false),
   /** null: no type, as every work added before the types existed. */
   typeId: id.nullable().default(null),
+  /**
+   * Shared by the versions of a work (the novel, its manga...). Each one keeps its own progress.
+   * Alone with its id, a work has no other version (see versions.ts).
+   */
+  familyId: id.nullable().default(null),
   cover: webUrl.nullable(),
   state: workStateSchema,
   /** Last known chapter, in the work's numbers. */

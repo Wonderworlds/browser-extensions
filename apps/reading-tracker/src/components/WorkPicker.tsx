@@ -4,6 +4,7 @@ import { SearchIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
+import { typeName } from "@/lib/work-types";
 import { WorkCover } from "./WorkCover";
 import { buildSearchIndex, searchWorks } from "./work-search";
 import { progressLine } from "./work-text";
@@ -156,6 +157,7 @@ export function WorkPicker({ library, suggestions, onPick, value = null, id }: W
                     key={work.id}
                     id={optionId(at)}
                     work={work}
+                    type={typeName(library.types, work.typeId)}
                     active={at === current}
                     onHover={() => setActive(at)}
                     onPick={() => pick(work)}
@@ -177,12 +179,14 @@ export function WorkPicker({ library, suggestions, onPick, value = null, id }: W
 function WorkOption({
   id,
   work,
+  type,
   active,
   onHover,
   onPick,
 }: {
   id: string;
   work: Work;
+  type: string | null;
   active: boolean;
   onHover: () => void;
   onPick: () => void;
@@ -205,7 +209,9 @@ function WorkOption({
       <WorkCover title={work.title} cover={work.cover} className="h-10 w-7" />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium text-sm">{work.title}</span>
-        <span className="truncate text-muted-foreground text-xs">{progressLine(work)}</span>
+        <span className="truncate text-muted-foreground text-xs">
+          {[type, progressLine(work)].filter(Boolean).join(" · ")}
+        </span>
       </span>
     </div>
   );

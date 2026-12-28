@@ -119,6 +119,8 @@ export function followCommands(
     previousRead: boolean;
     tags?: string[] | undefined;
     typeId: string | null;
+    /** The work is another version of this one. */
+    versionOf?: string | undefined;
   },
   tab: Pick<TabState, "page" | "pages">,
   now: number,
@@ -141,6 +143,7 @@ export function followCommands(
         externalIds: analysis.externalIds,
         tags: given.tags ?? [],
         typeId: given.typeId,
+        versionOf: given.versionOf,
         sources: [
           {
             ...newSource({ ...analysis, chapter }, siteId, key, 0),

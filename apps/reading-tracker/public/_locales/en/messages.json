@@ -484,24 +484,6 @@
       }
     }
   },
-  "toastSame": {
-    "message": "Is it the same work?"
-  },
-  "toastSameTitle": {
-    "message": "The title is the same."
-  },
-  "toastSameAlt": {
-    "message": "An alternative title matches."
-  },
-  "toastSameId": {
-    "message": "The identifier is the same."
-  },
-  "toastInList": {
-    "message": "In your list"
-  },
-  "toastOnPage": {
-    "message": "On this page"
-  },
   "toastNumber": {
     "message": "No. $P1$",
     "placeholders": {
@@ -518,14 +500,8 @@
       }
     }
   },
-  "toastYesLink": {
-    "message": "Yes, link"
-  },
-  "toastNo": {
-    "message": "No"
-  },
   "toastOther": {
-    "message": "Choose another"
+    "message": "Choose another work of my list"
   },
   "toastWhich": {
     "message": "Which one are you reading?"
@@ -3240,9 +3216,6 @@
   "optNoSaga": {
     "message": "Not in a saga"
   },
-  "panelMore": {
-    "message": "More actions"
-  },
   "panelBack": {
     "message": "Back"
   },
@@ -3271,5 +3244,182 @@
   },
   "ratingClear": {
     "message": "Clear the rating"
+  },
+  "versions": {
+    "message": "Same work, other types"
+  },
+  "versionSee": {
+    "message": "View"
+  },
+  "versionOpen": {
+    "message": "View the version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionUnlink": {
+    "message": "Unlink the version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionUnlinked": {
+    "message": "Version unlinked"
+  },
+  "versionAdd": {
+    "message": "Link a version"
+  },
+  "versionsLinked": {
+    "message": "Versions linked"
+  },
+  "versionCreate": {
+    "message": "Not followed yet? Create it as:"
+  },
+  "versionCreateIn": {
+    "message": "Create the $P1$ version",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionCreated": {
+    "message": "$P1$ version created, to start",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionOther": {
+    "message": "Another version"
+  },
+  "versionOtherIn": {
+    "message": "As $P1$, with its own progress",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionOtherSame": {
+    "message": "Separate progress, linked to the first one"
+  },
+  "versionSame": {
+    "message": "The same version, on another site"
+  },
+  "versionSameText": {
+    "message": "Same progress, one more site"
+  },
+  "versionNone": {
+    "message": "Another work"
+  },
+  "versionNoneText": {
+    "message": "Only the title is the same"
+  },
+  "toastKnown": {
+    "message": "You already follow “$P1$”: $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastKnownType": {
+    "message": "You already follow “$P1$” as $P2$: $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "toastKnownTotal": {
+    "message": "chapter $P1$ of $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAddSite": {
+    "message": "Add this site"
+  },
+  "toastAddedIn": {
+    "message": "Following $P1$ as $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAddedVersionType": {
+    "message": "Linked to the $P1$ version. Each keeps its own progress.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAddedVersion": {
+    "message": "Linked to “$P1$”. Each keeps its own progress.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "addVersionOf": {
+    "message": "Another version of “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "addVersionOfType": {
+    "message": "Another version of “$P1$” ($P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importNoteVersion": {
+    "message": "New, linked to the other version of “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "moveVersions": {
+    "message": "No longer linked to the other versions, which stay in this list: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

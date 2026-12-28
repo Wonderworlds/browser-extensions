@@ -14,6 +14,7 @@ import {
 } from "@/lib/model";
 import { maxRead, toWorkNumber } from "@/lib/progress";
 import { titleKey } from "@/lib/text";
+import { hasOtherType } from "@/lib/versions";
 import { typeOfSite } from "@/lib/work-types";
 import { z } from "@/lib/zod";
 
@@ -59,6 +60,8 @@ export interface ReviewItem {
   typeId: string | null;
   /** The work of the library that will be updated. */
   existing: Work | null;
+  /** Followed in another type with the same title: the new work is another version of it. */
+  versionOf: Work | null;
   /** The site is not yet linked to `existing`. */
   link: boolean;
 }
@@ -79,23 +82,33 @@ function indexLibrary(library: Library) {
   return { bySource, byTitle };
 }
 
-/** The work of the library with this title, unless it cannot be the same one. */
+/** The work of the library with this title, or the one of another type, unless neither can be. */
 function matchByTitle(
+  library: Library,
   candidates: readonly Work[],
   title: string,
   siteId: string,
   claimed: ReadonlySet<string>,
-): Work | null {
+  typeId: string | null,
+): { existing: Work | null; versionOf: Work | null } {
   // findMatches reads every title: it is only given the works that can match.
   const works = Object.fromEntries(candidates.map((work) => [work.id, work]));
-  const match = findMatches(
+  const matches = findMatches(
     { ...EMPTY_LIBRARY, works },
     { title, altTitles: [], externalIds: {} },
-  ).find(
-    // Already on this site under another address: another edition with the same title.
-    ({ work }) => !claimed.has(work.id) && !work.sources.some((s) => s.siteId === siteId),
+  ).map(({ work }) => work);
+  const isOther = (work: Work) => hasOtherType(library, work, typeId);
+  const existing = matches.find(
+    (work) =>
+      !isOther(work) &&
+      !claimed.has(work.id) &&
+      // Already on this site under another address: another edition with the same title.
+      !work.sources.some((s) => s.siteId === siteId),
   );
-  return match?.work ?? null;
+  return {
+    existing: existing ?? null,
+    versionOf: existing ? null : (matches.find(isOther) ?? null),
+  };
 }
 
 interface Destination {
@@ -107,7 +120,7 @@ function reviewItem(
   list: Destination,
   scanned: ScannedWork,
   linked: Work | null,
-  existing: Work | null,
+  { existing, versionOf }: Pick<ReviewItem, "existing" | "versionOf">,
   typeId: string | null,
 ): ReviewItem {
   const { siteId, state } = list;
@@ -123,6 +136,7 @@ function reviewItem(
     total: toWork(scanned.total),
     typeId,
     existing,
+    versionOf,
     link: existing !== null && linked === null,
   };
 }
@@ -151,11 +165,14 @@ export function buildReview(library: Library, lists: readonly ImportList[]): Rev
   return [...worksToImport(lists)].map(([id, { list, scanned }]) => {
     const linked = bySource.get(id) ?? null;
     const candidates = byTitle.get(titleKey(scanned.title)) ?? [];
-    const existing = linked ?? matchByTitle(candidates, scanned.title, list.siteId, claimed);
-    if (existing) {
-      claimed.add(existing.id);
+    const typeId = typeOfSite(library, list.siteId);
+    const found = linked
+      ? { existing: linked, versionOf: null }
+      : matchByTitle(library, candidates, scanned.title, list.siteId, claimed, typeId);
+    if (found.existing) {
+      claimed.add(found.existing.id);
     }
-    return reviewItem(list, scanned, linked, existing, typeOfSite(library, list.siteId));
+    return reviewItem(list, scanned, linked, found, typeId);
   });
 }
 
@@ -175,6 +192,9 @@ export function reviewNote(item: ReviewItem): { text: string; attention: boolean
   const state = t(STATE_KEYS[item.state]);
   if (read === null && item.state !== "todo") {
     return { text: `${t("importNoteUnknown")} · ${state}`, attention: true };
+  }
+  if (item.versionOf) {
+    return { text: t("importNoteVersion", [item.versionOf.title]), attention: true };
   }
   const progress = total === null ? String(read ?? 0) : `${read ?? 0} / ${total}`;
   return { text: `${progress} · ${state}`, attention: false };
@@ -200,6 +220,7 @@ function newWork(item: ReviewItem, now: number, id: string): Work {
     title: scanned.title,
     altTitles: [],
     typeId: item.typeId,
+    familyId: null,
     authors: null, // Read on the page of the work, when it is opened.
     cover: scanned.cover,
     state,
@@ -269,6 +290,27 @@ export function importedLibrary(
     ...EMPTY_LIBRARY,
     types: [], // The ones of the works are already in the library.
     tags: [...tags.values()],
-    works: Object.fromEntries(works.map((work) => [work.id, work])),
+    works: withVersions(items, works, now),
   };
+}
+
+/** `works`: the one of each item. The versions already followed come along, to share their group. */
+function withVersions(
+  items: readonly ReviewItem[],
+  works: readonly Work[],
+  now: number,
+): Library["works"] {
+  const byId = new Map(works.map((work) => [work.id, work]));
+  for (const [index, { versionOf }] of items.entries()) {
+    const id = works[index]?.id;
+    const work = id === undefined ? undefined : byId.get(id);
+    if (!work || !versionOf) {
+      continue;
+    }
+    const known = byId.get(versionOf.id) ?? versionOf;
+    const familyId = known.familyId ?? work.id;
+    byId.set(known.id, { ...known, familyId, updatedAt: now });
+    byId.set(work.id, { ...work, familyId });
+  }
+  return Object.fromEntries(byId);
 }

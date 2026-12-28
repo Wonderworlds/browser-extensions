@@ -2,6 +2,7 @@ import { Button } from "@repo/ui/components/button";
 import { ArrowLeftIcon, BookOpenIcon, GlobeIcon, type LucideIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { hostOf } from "@/lib/engine/origins";
+import { followQuestion } from "@/lib/engine/questions";
 import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
 import type { TabState } from "@/lib/tab-state";
@@ -42,10 +43,11 @@ export function PageLine({ library, tab }: { library: Library; tab: TabState }) 
   if (site.kind !== "none") {
     return <SiteLine site={site} refresh={refresh} />;
   }
-  if (unknown !== null) {
+  if (unknown !== null && tab.analysis) {
+    const question = followQuestion(library, tab.analysis, tab.siteId);
     return (
       <Line Icon={BookOpenIcon} text={unknown}>
-        <Button size="sm" onClick={() => void actions.showInPage({ kind: "newWork" })}>
+        <Button size="sm" onClick={() => void actions.showInPage(question)}>
           {t("panelFollow")}
         </Button>
       </Line>
