@@ -181,6 +181,13 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
         throw new Error(`resumed at ${top}px instead of about 2700`);
       }
       await shot("04-resumed");
+      await press("panel", "Rester ici");
+      await until("way back hidden", async () => !(await text("panel")).includes("Revenir à"));
+
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      await press("panel", "Reprendre");
+      await until("opened again", async () => (await driver.url()).endsWith("-chapter-10"));
       await press("panel", "Revenir à");
       await until("back", async () => (await driver.url()).includes("/news/"));
     },
@@ -619,6 +626,12 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await shot("38-version-added");
       const after = await versions();
       equal("two versions", after.length, 2);
+      // The type of the open site is chosen in the panel.
+      await press("panel", "Filtres");
+      await until("type of the site", () =>
+        driver.clickIn("panel", byText("Novel 1", "[role=group] button[aria-pressed=true]")),
+      );
+      await shot("38-panel-type");
       equal("linked", (await familyIds()).size === 1 && !(await familyIds()).has(null), true);
       equal(
         "the first one keeps its progress",

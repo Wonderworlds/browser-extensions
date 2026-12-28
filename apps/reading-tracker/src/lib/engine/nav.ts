@@ -62,6 +62,13 @@ export async function openIn(tabId: number | null, request: OpenWorkRequest): Pr
   return url !== null;
 }
 
+/** The user stays on the page opened: the one left is forgotten. */
+export function stay(tabId: number): Promise<void> {
+  return transact(tabId, async (transaction) => {
+    await transaction.setTab(tabId, { ...(await transaction.tab(tabId)), back: null });
+  });
+}
+
 export async function goBack(tabId: number): Promise<void> {
   const back = await transact(tabId, async (transaction) => {
     const state = await transaction.tab(tabId);

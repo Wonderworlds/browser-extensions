@@ -14,7 +14,7 @@ import {
   removeList,
   renameList,
 } from "./lists";
-import { activeTab, goBack, openIn, openOptions } from "./nav";
+import { activeTab, goBack, openIn, openOptions, stay } from "./nav";
 import { originOf } from "./origins";
 import { closePanel, dockPanel, showPanel } from "./panel";
 import { cancelPick, onPicked, savePick, scanPage, startPick } from "./picking";
@@ -159,6 +159,10 @@ export function registerHandlers(): void {
   onMessage(
     "nav.back",
     aboutTab((tabId) => nothing(goBack(tabId))),
+  );
+  onMessage(
+    "nav.stay",
+    aboutTab((tabId) => nothing(stay(tabId))),
   );
   onMessage(
     "nav.options",

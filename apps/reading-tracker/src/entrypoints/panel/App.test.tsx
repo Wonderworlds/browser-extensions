@@ -631,3 +631,28 @@ test("adds a work as another version of the one with the same title", async () =
   expect(added?.typeId).toBe("novel");
   expect(added?.familyId).toBe(saved.find((work) => work.id === "iron")?.familyId ?? "none");
 });
+
+test("the filters choose a type, the one of the open site at first", async () => {
+  const works = { iron: { ...iron, typeId: "manga" }, kitsune };
+  const sites = [makeSite({ typeId: "manga" })];
+  await show(
+    { siteId: "site", analysis: makeAnalysis({ kind: "other", key: null }) },
+    { ...library, works, sites },
+  );
+  expect(screen.queryByText("Kitsune 404")).toBeNull();
+  openFold(/^Filtres/);
+  const types = within(screen.getByRole("group", { name: "Type" }));
+  expect(types.getByRole("button", { pressed: true }).textContent).toBe("Manga 1");
+  expect(screen.queryByRole("checkbox", { name: /saga/i })).toBeNull();
+  fireEvent.click(types.getByRole("button", { name: "Novel 0" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Voir tous les types" }));
+  await screen.findByText("Kitsune 404");
+});
+
+test("the way back after a redirection can be hidden", async () => {
+  await show({ back: { url: "https://news.test/", title: "News" } });
+  expect(screen.getByRole("button", { name: "Revenir à News" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Rester ici, masquer ce retour" }));
+  const { calls } = (messaging.sendMessage as ReturnType<typeof mock>).mock;
+  await waitFor(() => expect(calls.map(([type]) => type)).toContain("nav.stay"));
+});

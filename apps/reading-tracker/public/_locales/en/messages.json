@@ -3421,5 +3421,11 @@
         "content": "$1"
       }
     }
+  },
+  "panelBackHide": {
+    "message": "Stay here, hide this link"
+  },
+  "panelAllTypes": {
+    "message": "Show all types"
   }
 }

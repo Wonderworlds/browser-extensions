@@ -4,12 +4,10 @@ import { cn } from "@repo/ui/lib/utils";
 import { ListFilterIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { buildSearchIndex } from "@/components/work-search";
-import { libraryOfTab } from "@/entrypoints/options/library-view";
+import { libraryOfTab, type TabCount } from "@/entrypoints/options/library-view";
 import { ALL_TYPES } from "@/entrypoints/options/route";
-import { sagaSections } from "@/entrypoints/options/saga-sections";
 import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
-import type { PanelView } from "@/lib/storage";
 import type { TabState } from "@/lib/tab-state";
 import { countFilters, defaultView, rowOf, typeTabs, worksOfPanel } from "../lib/panel-list";
 import { usePanel } from "../lib/use-panel";
@@ -22,18 +20,21 @@ import { WorkRow } from "./WorkRow";
 /** The work being read, then the others: by type, filtered, last read first. */
 export function LibraryView({ library, tab }: { library: Library; tab: TabState }) {
   const { actions, go, listId } = usePanel();
-  const [view, change] = usePanelView(listId, library);
+  const { view, chosen, change, choose } = usePanelView(listId, library, tab.siteId);
   const [filtering, setFiltering] = useState(false);
   const [text, setText] = useState("");
   const query = useDeferredValue(text.trim());
   const current = tab.workId === null ? undefined : library.works[tab.workId];
-  const shown = useMemo(() => libraryOfTab(library, view.tab), [library, view.tab]);
+  const shown = useMemo(() => libraryOfTab(library, chosen), [library, chosen]);
   const index = useMemo(() => buildSearchIndex(shown), [shown]);
   const works = useMemo(
-    () => worksOfPanel(library, view, query, index),
-    [library, view, query, index],
+    () => worksOfPanel(library, view, chosen, query, index),
+    [library, view, chosen, query, index],
   );
-  const count = countFilters(view);
+  const tabs = useMemo(() => typeTabs(library), [library]);
+  // The tabs already show the type; without them, the button tells that the list is not whole.
+  const typed = chosen !== ALL_TYPES && !tabs.some(({ id }) => id === chosen);
+  const count = countFilters(view) + Number(typed);
 
   if (Object.keys(library.works).length === 0) {
     return (
@@ -54,7 +55,7 @@ export function LibraryView({ library, tab }: { library: Library; tab: TabState 
     <>
       <PageLine library={library} tab={tab} />
       {current && <CurrentCard work={current} tab={tab} />}
-      <TypeChoice library={library} chosen={view.tab} onChoose={(id) => change({ tab: id })} />
+      <TypeTabs tabs={tabs} chosen={chosen} onChoose={choose} />
       <div className="flex shrink-0 gap-2 px-4 py-3">
         <div className="relative min-w-0 flex-1">
           <SearchIcon
@@ -84,25 +85,26 @@ export function LibraryView({ library, tab }: { library: Library; tab: TabState 
       <div className="relative min-h-0 flex-1 overflow-y-auto border-t [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]">
         {filtering && (
           <PanelFilters
+            all={library}
             library={shown}
             index={index}
             view={view}
+            type={chosen}
+            onType={choose}
             onChange={change}
-            onClear={() => change({ ...defaultView(listId), tab: view.tab, bySaga: view.bySaga })}
+            onClear={() => choose(ALL_TYPES, defaultView(listId))}
           />
         )}
-        <WorkSections
-          library={shown}
-          view={view}
+        <WorkList
           // Already at the top of the panel, unless it is searched.
           works={query ? works : works.filter((work) => work !== current)}
         />
         {works.length === 0 && (
           <div className="flex flex-col items-center gap-3 px-4 py-8 text-muted-foreground text-sm">
             <p role="status">{t("panelNothing")}</p>
-            {query && view.tab !== ALL_TYPES && (
-              <Button variant="outline" size="sm" onClick={() => change({ tab: ALL_TYPES })}>
-                {t("panelSearchAll")}
+            {chosen !== ALL_TYPES && (
+              <Button variant="outline" size="sm" onClick={() => choose(ALL_TYPES)}>
+                {t(query ? "panelSearchAll" : "panelAllTypes")}
               </Button>
             )}
           </div>
@@ -121,16 +123,15 @@ export function LibraryView({ library, tab }: { library: Library; tab: TabState 
   );
 }
 
-function TypeChoice({
-  library,
+function TypeTabs({
+  tabs,
   chosen,
   onChoose,
 }: {
-  library: Library;
+  tabs: readonly TabCount[];
   chosen: string;
   onChoose: (tab: string) => void;
 }) {
-  const tabs = useMemo(() => typeTabs(library), [library]);
   return (
     tabs.length > 0 && (
       <nav aria-label={t("types")} className="flex shrink-0 flex-wrap gap-x-5 border-b px-4">
@@ -150,31 +151,14 @@ function TypeChoice({
   );
 }
 
-function WorkSections({
-  library,
-  view,
-  works,
-}: {
-  library: Library;
-  view: PanelView;
-  works: readonly Work[];
-}) {
+function WorkList({ works }: { works: readonly Work[] }) {
   const { go } = usePanel();
   const select = useCallback((id: string) => go({ kind: "work", workId: id }), [go]);
-  const sections = useMemo(
-    () => (view.bySaga ? sagaSections(works, library) : [{ saga: null, works }]),
-    [view.bySaga, works, library],
+  return (
+    <ul>
+      {works.map((work) => (
+        <WorkRow key={work.id} {...rowOf(work)} onSelect={select} />
+      ))}
+    </ul>
   );
-  return sections.map(({ saga, works: own }) => (
-    <section key={saga?.id ?? ""}>
-      {(saga || sections.length > 1) && (
-        <h2 className="px-4 pt-3.5 pb-1 font-semibold text-sm">{saga?.title ?? t("optNoSaga")}</h2>
-      )}
-      <ul>
-        {own.map((work) => (
-          <WorkRow key={work.id} {...rowOf(work)} onSelect={select} />
-        ))}
-      </ul>
-    </section>
-  ));
 }

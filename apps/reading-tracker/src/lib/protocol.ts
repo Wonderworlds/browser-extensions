@@ -106,6 +106,8 @@ export const messaging = defineMessaging({
     output: z.boolean(),
   },
   "nav.back": { input: tab, output: done },
+  /** Does not offer to go back any more. */
+  "nav.stay": { input: tab, output: done },
   /** Opens the options page on a section. */
   "nav.options": {
     input: z.object({ section: z.enum(["library", "settings", "tags"]) }),

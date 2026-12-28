@@ -59,7 +59,8 @@ export const panelViewSchema = z.object({
   listId: z.string(),
   /** Id of a type, or of a tab of the library. */
   tab: z.string(),
-  bySaga: z.boolean(),
+  /** The one chosen on a site that has a type of its own, until another such site is read. */
+  siteTab: z.object({ siteId: z.string(), tab: z.string() }).nullable().default(null),
   favorites: z.boolean(),
   groups: z.array(z.enum(GROUPS)),
   tags: z.array(z.string()),

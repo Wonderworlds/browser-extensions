@@ -470,6 +470,15 @@ describe("navigation", () => {
     expect((await world.state(tabId)).back).toBeNull();
   });
 
+  test("the way back is forgotten when the user stays", async () => {
+    await setLibrary([makeWork({ readThrough: 7, position, lastReadAt: 1 })]);
+    const tabId = world.addTab("https://news.test/", { title: "News" });
+    await world.fromFrame(tabId, "nav.openWork", { workId: "work", newTab: false });
+    await world.fromFrame(tabId, "nav.stay", {});
+    expect((await world.state(tabId)).back).toBeNull();
+    expect(world.get(tabId).url).toBe("https://a.test/w/8");
+  });
+
   test("a new tab has no way back", async () => {
     await setLibrary([makeWork({ readThrough: 7, position })]);
     const tabId = world.addTab("https://news.test/");

@@ -4,7 +4,15 @@ import { ALL_TYPES } from "@/entrypoints/options/route";
 import { EMPTY_LIBRARY, type Library, type Work } from "@/lib/model";
 import type { PanelView } from "@/lib/storage";
 import { makeSite, makeWork } from "@/lib/test-utils";
-import { countFilters, defaultView, rowOf, typeTabs, viewOf, worksOfPanel } from "./panel-list";
+import {
+  chooseTab,
+  countFilters,
+  defaultView,
+  rowOf,
+  typeTabs,
+  viewOf,
+  worksOfPanel,
+} from "./panel-list";
 
 const position = (over: Partial<NonNullable<Work["position"]>> = {}) => ({
   chapter: 12,
@@ -78,12 +86,12 @@ describe("list", () => {
     tags: [{ value: "dark", label: "Dark" }],
   };
   const view = defaultView("main");
-  const idsOf = (change: Partial<PanelView>, query = "") =>
-    worksOfPanel(library, { ...view, ...change }, query).map(({ id }) => id);
+  const idsOf = (change: Partial<PanelView>, query = "", tab: string = ALL_TYPES) =>
+    worksOfPanel(library, { ...view, ...change }, tab, query).map(({ id }) => id);
 
   test("shows what is read these days, last read first", () => {
     expect(idsOf({})).toEqual(["recent", "old", "todo"]);
-    expect(idsOf({ tab: "manga" })).toEqual(["old", "todo"]);
+    expect(idsOf({}, "", "manga")).toEqual(["old", "todo"]);
   });
 
   test("a filter or a search looks at every state", () => {
@@ -104,9 +112,39 @@ describe("list", () => {
 
   test("the stored choices belong to one list, without what was deleted", () => {
     const stored = { ...view, tab: "novel", tags: ["dark", "gone"], favorites: true };
-    expect(viewOf(stored, "main", library)).toEqual({ ...stored, tags: ["dark"] });
-    expect(viewOf(stored, "evening", library)).toEqual(defaultView("evening"));
-    expect(viewOf({ ...stored, tab: "gone" }, "main", library).tab).toBe(ALL_TYPES);
+    expect(viewOf(stored, "main", library)).toEqual({
+      view: { ...stored, tags: ["dark"] },
+      chosen: "novel",
+    });
+    expect(viewOf(stored, "evening", library).view).toEqual(defaultView("evening"));
+    expect(viewOf({ ...stored, tab: "gone" }, "main", library).chosen).toBe(ALL_TYPES);
     expect(countFilters(stored)).toBe(3);
+  });
+
+  test("the open site chooses its type, until the user takes another one there", () => {
+    const sites = [
+      makeSite({ id: "a", typeId: "manga" }),
+      makeSite({ id: "b", typeId: "novel" }),
+      makeSite({ id: "off", typeId: "manga", enabled: false }),
+      makeSite({ id: "none" }),
+    ];
+    const all = { ...library, sites };
+    const chosenOn = (siteId: string | null, stored: PanelView = view) =>
+      viewOf(stored, "main", all, siteId).chosen;
+    expect(chosenOn("a")).toBe("manga");
+    expect([chosenOn("off"), chosenOn("none"), chosenOn(null)]).toEqual([
+      ALL_TYPES,
+      ALL_TYPES,
+      ALL_TYPES,
+    ]);
+    const other = { ...view, ...chooseTab(all, "a", ALL_TYPES) };
+    expect([chosenOn("a", other), chosenOn("b", other)]).toEqual([ALL_TYPES, "novel"]);
+    const elsewhere = { ...view, ...chooseTab(all, "none", "novel") };
+    expect([chosenOn("a", elsewhere), chosenOn("none", elsewhere)]).toEqual(["manga", "novel"]);
+  });
+
+  test("a type without works is not chosen for the site: the list would be empty", () => {
+    const untyped = { ...libraryOf(makeWork()), types, sites: [makeSite({ typeId: "novel" })] };
+    expect(viewOf(null, "main", untyped, "site").chosen).toBe(ALL_TYPES);
   });
 });

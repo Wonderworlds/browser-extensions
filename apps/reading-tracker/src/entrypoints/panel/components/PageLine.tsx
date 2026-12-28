@@ -1,5 +1,5 @@
 import { Button } from "@repo/ui/components/button";
-import { ArrowLeftIcon, BookOpenIcon, GlobeIcon, type LucideIcon } from "lucide-react";
+import { ArrowLeftIcon, BookOpenIcon, GlobeIcon, type LucideIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { hostOf } from "@/lib/engine/origins";
 import { followQuestion } from "@/lib/engine/questions";
@@ -110,14 +110,25 @@ function SiteLine({
 function BackLine({ back }: { back: NonNullable<TabState["back"]> }) {
   const { actions } = usePanel();
   return (
-    <button
-      type="button"
-      onClick={() => void actions.back()}
-      className="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 border-b px-4 text-left font-medium text-[13px] outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
-    >
-      <ArrowLeftIcon className="size-3.5 shrink-0" />
-      <span className="truncate">{t("panelBackTo", [back.title || new URL(back.url).host])}</span>
-    </button>
+    <div className="flex shrink-0 items-center gap-1 border-b pr-3">
+      <button
+        type="button"
+        onClick={() => void actions.back()}
+        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 pl-4 text-left font-medium text-[13px] outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+      >
+        <ArrowLeftIcon className="size-3.5 shrink-0" />
+        <span className="truncate">{t("panelBackTo", [back.title || new URL(back.url).host])}</span>
+      </button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t("panelBackHide")}
+        title={t("panelBackHide")}
+        onClick={() => void actions.stay()}
+      >
+        <XIcon />
+      </Button>
+    </div>
   );
 }
 

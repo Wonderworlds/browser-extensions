@@ -3421,5 +3421,11 @@
         "content": "$1"
       }
     }
+  },
+  "panelBackHide": {
+    "message": "Rester ici, masquer ce retour"
+  },
+  "panelAllTypes": {
+    "message": "Voir tous les types"
   }
 }

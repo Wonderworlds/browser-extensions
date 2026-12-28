@@ -15,6 +15,7 @@ import { ALL_TYPES, openTab } from "@/entrypoints/options/route";
 import type { Library, Work } from "@/lib/model";
 import type { Group } from "@/lib/progress";
 import type { PanelView } from "@/lib/storage";
+import { typeOfSite } from "@/lib/work-types";
 
 /** What a row displays. Only primitive values, so that unchanged rows are not rendered again. */
 export interface RowView {
@@ -43,7 +44,7 @@ const CURRENT: readonly Group[] = ["reading", "upToDate", "todo"];
 export const defaultView = (listId: string): PanelView => ({
   listId,
   tab: ALL_TYPES,
-  bySaga: false,
+  siteTab: null,
   favorites: false,
   groups: [],
   tags: [],
@@ -51,13 +52,45 @@ export const defaultView = (listId: string): PanelView => ({
   anyTag: false,
 });
 
-/** The stored choices, without what does not exist in this list (any more). */
-export function viewOf(stored: PanelView | null, listId: string, library: Library): PanelView {
+/** The site of the open page, when it is followed and gives a type that has works in this list. */
+export function typedSite(
+  library: Library,
+  siteId: string | null,
+): { siteId: string; tab: string } | null {
+  const tab = typeOfSite(library, siteId);
+  const enabled = library.sites.some((site) => site.id === siteId && site.enabled);
+  const hasWorks = Object.values(library.works).some((work) => work.typeId === tab);
+  return siteId !== null && tab !== null && enabled && hasWorks ? { siteId, tab } : null;
+}
+
+/** Chooses a type: only for the open site when it has its own, for the other pages otherwise. */
+export const chooseTab = (
+  library: Library,
+  siteId: string | null,
+  tab: string,
+): Partial<PanelView> => {
+  const site = typedSite(library, siteId);
+  return site ? { siteTab: { siteId: site.siteId, tab } } : { tab };
+};
+
+/**
+ * The stored choices, without what does not exist in this list (any more). `chosen`: the type
+ * displayed, the one of the open site unless the user took another one there.
+ */
+export function viewOf(
+  stored: PanelView | null,
+  listId: string,
+  library: Library,
+  siteId: string | null = null,
+): { view: PanelView; chosen: string } {
   const view = stored?.listId === listId ? stored : defaultView(listId);
   const { tags, excluded } = validFilters(filtersOf(view), library);
-  const tab = openTab(library, view.tab);
-  const shown = typeTabs(library).some((type) => type.id === tab);
-  return { ...view, tab: shown ? tab : ALL_TYPES, tags: [...tags], excluded: [...excluded] };
+  const site = typedSite(library, siteId);
+  const own = site && (view.siteTab?.siteId === site.siteId ? view.siteTab : site);
+  return {
+    view: { ...view, tags: [...tags], excluded: [...excluded] },
+    chosen: openTab(library, (own ?? view).tab),
+  };
 }
 
 export const filtersOf = ({ favorites, groups, tags, excluded, anyTag }: PanelView): Filters => ({
@@ -86,10 +119,11 @@ export function typeTabs(library: Library): TabCount[] {
 export function worksOfPanel(
   library: Library,
   view: PanelView,
+  tab: string,
   query: string,
   index?: readonly SearchItem[],
 ): Work[] {
   const chosen = hidesStates(view) ? { ...filtersOf(view), groups: CURRENT } : filtersOf(view);
   const wanted = query.trim() ? { ...NO_FILTERS, query } : chosen;
-  return sortWorks(filterWorks(libraryOfTab(library, view.tab), wanted, index), DEFAULT_SORT);
+  return sortWorks(filterWorks(libraryOfTab(library, tab), wanted, index), DEFAULT_SORT);
 }

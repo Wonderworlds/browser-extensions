@@ -121,35 +121,45 @@ function HeaderActions({
         <IconAction
           icon={PlusIcon}
           label={t("panelAdd")}
+          iconOnly
           onClick={() => go({ kind: "add", tab: "work" })}
         />
       )}
       <IconAction
         icon={SettingsIcon}
         label={t("panelSettings")}
+        iconOnly
         onClick={() => void actions.options("settings")}
       />
     </div>
   );
 }
 
-/** An icon, which widens to show its name. */
+/** An icon, which widens to show its name, unless it speaks for itself (`iconOnly`). */
 function IconAction({
   icon: Icon,
   label,
+  iconOnly = false,
   className,
   ...props
 }: {
   icon: LucideIcon;
   label: string;
+  iconOnly?: boolean;
   className?: string;
   disabled?: boolean;
   onClick: () => void;
 }) {
   return (
-    <Button variant="ghost" size="sm" className={cn("group gap-0 px-2", className)} {...props}>
+    <Button
+      variant="ghost"
+      size="sm"
+      className={cn("group gap-0 px-2", className)}
+      {...(iconOnly ? { "aria-label": label, title: label } : {})}
+      {...props}
+    >
       <Icon aria-hidden="true" />
-      <HoverLabel>{label}</HoverLabel>
+      {!iconOnly && <HoverLabel>{label}</HoverLabel>}
     </Button>
   );
 }
