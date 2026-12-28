@@ -1,0 +1,214 @@
+import { z } from "@/lib/zod";
+
+/** Data model of the library. Everything stored, exported or sent is validated with these schemas. */
+
+const id = z.string().min(1).max(100);
+const text = (max: number) => z.string().trim().min(1).max(max);
+const timestamp = z.number().int().nonnegative();
+/** Chapter number: decimals exist (10.5). */
+export const chapterNumber = z.number().finite().nonnegative().max(100_000);
+
+const parseWebUrl = (value: string): URL | null => {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Only web addresses: a stored link is opened or displayed later. */
+export const webUrl = z
+  .string()
+  .max(4_000)
+  .refine((value) => parseWebUrl(value) !== null, "Expected an http(s) URL");
+
+/** "https://comix.li": scheme, host and port, without a path. */
+export const originSchema = z
+  .string()
+  .max(300)
+  .refine((value) => parseWebUrl(value)?.origin === value, "Expected an http(s) origin");
+
+export const WORK_STATES = ["todo", "reading", "paused", "done"] as const;
+export const workStateSchema = z.enum(WORK_STATES);
+export type WorkState = z.infer<typeof workStateSchema>;
+
+/** `anilist: "12345"`: identifiers shared between sites, the surest way to recognise a work. */
+export const externalIdsSchema = z.record(z.string().max(40), z.string().max(200));
+
+export const knownChapterSchema = z.object({ n: chapterNumber, url: webUrl });
+export type KnownChapter = z.infer<typeof knownChapterSchema>;
+
+/** A work on one site. Its numbers are the site's own: see `offset`. */
+export const sourceSchema = z.object({
+  siteId: id,
+  /** Identifies the work on this site, whatever the domain: "/n7ee-some-work" (lib/page/address.ts). */
+  key: z.string().min(1).max(1_000),
+  /** Page of the work (or a chapter when the work page is unknown). */
+  url: webUrl,
+  title: z.string().max(500),
+  total: chapterNumber.nullable(),
+  /** The site says that the work is complete. */
+  complete: z.boolean(),
+  /** Chapter addresses seen so far, sorted by number. */
+  chapters: z.array(knownChapterSchema),
+  /** Site number = work number + offset. */
+  offset: z.number().finite(),
+  lastReadAt: timestamp.nullable(),
+});
+export type Source = z.infer<typeof sourceSchema>;
+
+/** Where the user stopped in an unfinished chapter. `chapter` is the work's number. */
+export const positionSchema = z.object({
+  chapter: chapterNumber,
+  page: z.number().int().nonnegative(),
+  /** 0 when the chapter is not made of pages (novels): `ratio` is then used. */
+  pages: z.number().int().nonnegative(),
+  ratio: z.number().min(0).max(1),
+  url: webUrl,
+  siteId: id,
+  at: timestamp,
+});
+export type Position = z.infer<typeof positionSchema>;
+
+export const workSchema = z.object({
+  id,
+  title: text(500),
+  altTitles: z.array(text(500)).max(100),
+  cover: webUrl.nullable(),
+  state: workStateSchema,
+  /** Last known chapter, in the work's numbers. */
+  total: chapterNumber.nullable(),
+  /** Every chapter up to this one is read. */
+  readThrough: chapterNumber,
+  /** Chapters read beyond `readThrough`, sorted. */
+  extra: z.array(chapterNumber),
+  position: positionSchema.nullable(),
+  /**
+   * The work is being read again: its own bookmark, so that the furthest progress above never
+   * moves back. `chapter` is the last one read again (0: none yet). null: normal reading.
+   */
+  reread: z
+    .object({ chapter: chapterNumber, position: positionSchema.nullable(), at: timestamp })
+    .nullable()
+    .default(null),
+  /** When each chapter was read: kept for future statistics. */
+  history: z.array(z.object({ chapter: chapterNumber, at: timestamp })),
+  saga: z.object({ id, volume: z.number().finite().nonnegative().nullable() }).nullable(),
+  /** Tag values, unique. Labels live in `library.tags`. */
+  tags: z.array(z.string().min(1).max(100)).max(100),
+  note: z.string().max(2_000),
+  externalIds: externalIdsSchema,
+  sources: z.array(sourceSchema).max(50),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  lastReadAt: timestamp.nullable(),
+});
+export type Work = z.infer<typeof workSchema>;
+
+/** Unique by `value`, which is always `tagValue(label)`. */
+export const tagSchema = z.object({ value: z.string().min(1).max(100), label: text(100) });
+export type Tag = z.infer<typeof tagSchema>;
+
+export const sagaSchema = z.object({ id, title: text(500) });
+export type Saga = z.infer<typeof sagaSchema>;
+
+export const selectorsSchema = z.object({
+  title: z.string().max(300).optional(),
+  chapter: z.string().max(300).optional(),
+  /** Reading area, when the pages of a chapter are not found alone. */
+  zone: z.string().max(300).optional(),
+});
+export type Selectors = z.infer<typeof selectorsSchema>;
+
+export const siteSchema = z.object({
+  id,
+  name: text(200),
+  /** All addresses of the site (a site that moved keeps its works). The last one is the current one. */
+  origins: z.array(originSchema).min(1).max(20),
+  enabled: z.boolean(),
+  /** `pages`: follow the position in the chapter. `chapter`: only count opened chapters. */
+  measure: z.enum(["pages", "chapter"]),
+  selectors: selectorsSchema,
+  addedAt: timestamp,
+});
+export type Site = z.infer<typeof siteSchema>;
+
+/** A work the user does not want to be asked about again, on any site. */
+export const ignoredSchema = z.object({
+  id,
+  title: z.string().max(500),
+  siteId: id,
+  key: z.string().max(1_000),
+  externalIds: externalIdsSchema,
+  at: timestamp,
+});
+export type Ignored = z.infer<typeof ignoredSchema>;
+
+export const librarySchema = z.object({
+  works: z.record(id, workSchema),
+  tags: z.array(tagSchema),
+  sagas: z.array(sagaSchema),
+  sites: z.array(siteSchema),
+  ignored: z.array(ignoredSchema),
+  /** Removed works, so that importing an older file does not bring them back. */
+  removed: z.array(z.object({ id, at: timestamp })),
+});
+export type Library = z.infer<typeof librarySchema>;
+
+export const EMPTY_LIBRARY: Library = {
+  works: {},
+  tags: [],
+  sagas: [],
+  sites: [],
+  ignored: [],
+  removed: [],
+};
+
+/** What the content script understood of a page. All numbers are the site's. */
+export const analysisSchema = z.object({
+  url: webUrl,
+  origin: originSchema,
+  kind: z.enum(["chapter", "work", "other"]),
+  /** Identifies the work on the site; null when the page is not about one work. */
+  key: z.string().min(1).max(1_000).nullable(),
+  workUrl: webUrl.nullable(),
+  title: z.string().max(500).nullable(),
+  altTitles: z.array(z.string().max(500)).max(100),
+  cover: webUrl.nullable(),
+  chapter: chapterNumber.nullable(),
+  total: chapterNumber.nullable(),
+  /** null: the page does not say. */
+  complete: z.boolean().nullable(),
+  externalIds: externalIdsSchema,
+  /** Genres and tags written by the site, as they are. */
+  tags: z.array(z.string().max(100)).max(100).default([]),
+  chapters: z.array(knownChapterSchema).max(5_000),
+  /** Number of pages of the chapter found in the document, 0 when none (novels). */
+  pages: z.number().int().nonnegative(),
+  /** false when the reading area was not found: progress cannot be followed. */
+  hasZone: z.boolean(),
+  /** The page says that this chapter does not exist (404, removed). */
+  missing: z.boolean(),
+});
+export type PageAnalysis = z.infer<typeof analysisSchema>;
+
+/** One work found in a list of a site (import of a reading list). */
+export const scannedWorkSchema = z.object({
+  title: text(500),
+  key: z.string().min(1).max(1_000),
+  url: webUrl,
+  cover: webUrl.nullable(),
+  /** Last read chapter, when the page shows it. */
+  read: chapterNumber.nullable(),
+  total: chapterNumber.nullable(),
+});
+export type ScannedWork = z.infer<typeof scannedWorkSchema>;
+
+/** A displayed list: its heading or active tab ("Reading", "Completed"). */
+export const scannedListSchema = z.object({
+  name: z.string().max(200),
+  state: workStateSchema,
+  works: z.array(scannedWorkSchema).max(5_000),
+});
+export type ScannedList = z.infer<typeof scannedListSchema>;

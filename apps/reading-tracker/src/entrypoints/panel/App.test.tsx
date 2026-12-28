@@ -1,0 +1,349 @@
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import { applyCommand, type Command, commandSchema } from "@/lib/commands";
+import { EMPTY_LIBRARY, type Library, type ScannedList } from "@/lib/model";
+import { messaging } from "@/lib/protocol";
+import { libraryItem, tabStates } from "@/lib/storage";
+import { EMPTY_TAB, type TabState } from "@/lib/tab-state";
+import { makeAnalysis, makeSite, makeSource, makeWork } from "@/lib/test-utils";
+import { App } from "./App";
+
+/** Replaces the background: commands are applied, what is opened is recorded. */
+let commands: Command[] = [];
+let opened: { tabId: number; workId: string; newTab: boolean }[] = [];
+let scanned: ScannedList[] = [];
+let siteTags: Record<string, string[]> = {};
+
+async function answer(type: string, data: unknown): Promise<unknown> {
+  if (type === "library.run") {
+    const command = commandSchema.parse(data);
+    commands.push(command);
+    await libraryItem.setValue(applyCommand(await libraryItem.getValue(), command, 50));
+    return { undo: "undo" };
+  }
+  if (type === "nav.openWork") {
+    opened.push(data as (typeof opened)[number]);
+    return true;
+  }
+  if (type === "page.tags") {
+    return siteTags[(data as { url?: string }).url ?? "page"] ?? [];
+  }
+  return { "tab.id": 1, "page.scan": scanned }[type];
+}
+
+beforeEach(() => {
+  commands = [];
+  opened = [];
+  scanned = [];
+  siteTags = {};
+  sessionStorage.clear();
+  spyOn(messaging, "sendMessage").mockImplementation(answer as typeof messaging.sendMessage);
+});
+
+afterEach(() => {
+  cleanup();
+  mock.restore();
+});
+
+const iron = makeWork({
+  id: "iron",
+  title: "Brume de fer",
+  altTitles: ["Iron Mist"],
+  readThrough: 7,
+  total: 12,
+  lastReadAt: 5,
+  tags: ["steampunk"],
+  sources: [makeSource()],
+});
+const kitsune = makeWork({ id: "kitsune", title: "Kitsune 404", readThrough: 3, lastReadAt: 9 });
+const library: Library = {
+  ...EMPTY_LIBRARY,
+  works: { iron, kitsune },
+  sites: [makeSite()],
+  tags: [{ value: "steampunk", label: "Steampunk" }],
+};
+
+async function show(tab: Partial<TabState> = {}, given = library) {
+  await libraryItem.setValue(given);
+  await tabStates.setValue({ "1": { ...EMPTY_TAB, panelOpen: true, ...tab } });
+  const view = render(<App framed />);
+  await screen.findByRole("heading", { name: "Ma lecture" });
+  return view;
+}
+const openSheet = async (title: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`fiche de ${title}`) }));
+  await screen.findByRole("heading", { name: "Œuvre" });
+};
+
+test("shows nothing in a frame that the user did not open", async () => {
+  await libraryItem.setValue(library);
+  await tabStates.setValue({ "1": { ...EMPTY_TAB, panelOpen: false } });
+  const { container } = render(<App framed />);
+  await Bun.sleep(30);
+  expect(container.innerHTML).toBe("");
+});
+
+test("opens a work in this tab, or in a new one with ctrl or a middle click", async () => {
+  await show();
+  const play = await screen.findByRole("button", { name: "Lire le chapitre 8, Brume de fer" });
+  fireEvent.click(play);
+  fireEvent.click(play, { ctrlKey: true });
+  fireEvent(play, new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+  await waitFor(() =>
+    expect(opened).toEqual([
+      { tabId: 1, workId: "iron", newTab: false },
+      { tabId: 1, workId: "iron", newTab: true },
+      { tabId: 1, workId: "iron", newTab: true },
+    ]),
+  );
+});
+
+test("searches all works, with their other titles", async () => {
+  await show();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "iron" } });
+  await screen.findByRole("heading", { name: "Résultats" });
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+  await screen.findByText("Aucune œuvre ici.");
+});
+
+test("shows the live page of the work being read", async () => {
+  await show({ workId: "iron", siteId: "site", chapter: 8, page: 3, pages: 20 });
+  expect(screen.getByText("Vous lisez")).toBeTruthy();
+  expect(screen.getByText("Ch. 8, page 3 sur 20")).toBeTruthy();
+});
+
+test("offers to follow the unknown work of the page, unless it was refused", async () => {
+  const analysis = makeAnalysis({ title: "Nouvelle", key: "/n" });
+  await show({ analysis, siteId: "site" });
+  expect(screen.getByText("Page ouverte : Nouvelle")).toBeTruthy();
+  cleanup();
+  const refused = { id: "i", title: "Nouvelle", siteId: "site", key: "/n", externalIds: {}, at: 1 };
+  await show({ analysis, siteId: "site" }, { ...library, ignored: [refused] });
+  await waitFor(() => expect(screen.queryByText("Page ouverte : Nouvelle")).toBeNull());
+});
+
+test("adds a tag once, whatever its case, accents and spaces", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  fireEvent.click(screen.getByRole("button", { name: /Choisir des tags/ }));
+  const field = screen.getByRole("textbox", { name: "Chercher ou créer un tag" });
+  const add = (value: string) => {
+    fireEvent.change(field, { target: { value } });
+    fireEvent.submit(field);
+  };
+  add("STEAM punk");
+  add("Le soir");
+  await screen.findByRole("button", { name: "Retirer le tag Le soir" });
+  expect((await libraryItem.getValue()).works["iron"]?.tags).toEqual(["steampunk", "lesoir"]);
+});
+
+test("saves the note when the field is left, and when the sheet is closed", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  const note = screen.getByLabelText("Note personnelle");
+  fireEvent.change(note, { target: { value: "Offert" } });
+  fireEvent.blur(note);
+  await screen.findByText("Enregistrée");
+  fireEvent.change(note, { target: { value: "Offert par Léa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Retour à la bibliothèque" }));
+  await waitFor(() =>
+    expect(commands.at(-1)).toMatchObject({ id: "iron", patch: { note: "Offert par Léa" } }),
+  );
+});
+
+test("marks chapters and corrects the progress", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Chapitre 8 lu" }));
+  await screen.findByText("8 chapitres lus sur 12");
+  const fix = screen.getByLabelText("J’ai lu jusqu’au chapitre");
+  fireEvent.change(fix, { target: { value: "13" } });
+  fireEvent.submit(fix);
+  expect(screen.getByRole("alert").textContent).toBe("Saisissez un nombre de 0 à 12.");
+  fireEvent.change(fix, { target: { value: "4" } });
+  fireEvent.submit(fix);
+  await screen.findByText("4 chapitres lus sur 12");
+});
+
+test("imports the lists of the page after a review", async () => {
+  scanned = [
+    {
+      name: "Reading",
+      state: "reading",
+      works: [
+        {
+          title: "Sept Phares",
+          key: "/p",
+          url: "https://a.test/p",
+          cover: null,
+          read: 2,
+          total: 9,
+        },
+        { title: "Work", key: "/w", url: "https://a.test/w", cover: null, read: 1, total: 12 },
+      ],
+    },
+  ];
+  await show(
+    { analysis: makeAnalysis({ kind: "other", key: null }), siteId: "site" },
+    {
+      ...library,
+      works: { iron },
+    },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  fireEvent.mouseDown(await screen.findByRole("tab", { name: "Importer une liste" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Analyser la page" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Vérifier les 2 œuvres" }));
+  siteTags = { "https://a.test/p": ["Steam-punk", "Mystery", "Drama"] };
+  const rows = screen.getAllByRole("listitem");
+  expect(rows.map((row) => within(row).getByRole("checkbox"))).toHaveLength(2);
+  expect(rows.at(1)?.textContent).toContain("Déjà suivie, on garde le ch. 7");
+  fireEvent.click(screen.getByRole("button", { name: "Récupérer les tags" }));
+  // Iron Mist has tags already: its page is not read.
+  await screen.findByText(/Œuvres avec des tags : 1 sur 1/);
+  fireEvent.click(screen.getByRole("button", { name: /^Mystery/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Importer 2 œuvres" }));
+  await screen.findByText("1 œuvre ajoutée, 1 mise à jour");
+  const { works, tags } = await libraryItem.getValue();
+  expect(Object.values(works).map((work) => [work.title, work.tags])).toEqual([
+    ["Brume de fer", ["steampunk"]],
+    ["Sept Phares", ["steampunk", "mystery"]],
+  ]);
+  expect(tags.map(({ label }) => label)).toEqual(["Steampunk", "Mystery"]);
+});
+
+test("adds the work of the page with the tags of the site", async () => {
+  siteTags = { page: ["Steampunk", "Romance"] };
+  await show({ analysis: makeAnalysis({ title: "Sept Phares", key: "/n" }), siteId: "site" });
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Romance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter à ma liste" }));
+  await waitFor(async () => {
+    const { works } = await libraryItem.getValue();
+    const added = Object.values(works).find(({ title }) => title === "Sept Phares");
+    expect(added?.tags).toEqual(["steampunk", "romance"]);
+  });
+});
+
+test("fills the form with the element targeted in the page", async () => {
+  const analysis = makeAnalysis({ title: "Mauvais titre", key: "/n" });
+  await show({ analysis, siteId: "site" });
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  const title = await screen.findByLabelText("Titre");
+  expect(title).toHaveProperty("value", "Mauvais titre");
+  const picked = { selector: "h1", image: null, number: null, at: 1 };
+  await tabStates.setValue({
+    "1": {
+      ...EMPTY_TAB,
+      panelOpen: true,
+      analysis,
+      siteId: "site",
+      picked: { ...picked, target: "title", text: "Bon titre" },
+    },
+  });
+  await waitFor(() => expect(title).toHaveProperty("value", "Bon titre"));
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter à ma liste" }));
+  await waitFor(() =>
+    expect(commands).toMatchObject([{ works: [{ title: "Bon titre", readThrough: 7 }] }]),
+  );
+});
+
+test("checks several tags of the stored list, and creates one", async () => {
+  const tags = [...library.tags, { value: "seinen", label: "Seinen" }];
+  await show({}, { ...library, tags });
+  await openSheet("Kitsune 404");
+  fireEvent.click(screen.getByRole("button", { name: /Choisir des tags/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seinen" }));
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "Seinen" }).getAttribute("aria-checked")).toBe(
+      "true",
+    ),
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Steampunk" }));
+  // This fake background has no queue, unlike the real one: one change at a time.
+  await screen.findByRole("button", { name: "Retirer le tag Steampunk" });
+  const field = screen.getByRole("textbox", { name: "Chercher ou créer un tag" });
+  // Same value as a known tag: nothing to create.
+  fireEvent.change(field, { target: { value: "SEI NEN" } });
+  expect(screen.queryByRole("button", { name: /^Créer/ })).toBeNull();
+  fireEvent.change(field, { target: { value: "Été" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Créer .*Été/ }));
+  await screen.findByRole("checkbox", { name: "Été" });
+  const stored = await libraryItem.getValue();
+  expect(stored.works["kitsune"]?.tags).toEqual(["seinen", "steampunk", "ete"]);
+  expect(stored.tags.map((tag) => tag.value)).toEqual(["steampunk", "seinen", "ete"]);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seinen" }));
+  await waitFor(async () =>
+    expect((await libraryItem.getValue()).works["kitsune"]?.tags).toEqual(["steampunk", "ete"]),
+  );
+});
+
+describe("open site, in the browser's side panel", () => {
+  const original = { tabs: fakeBrowser.tabs, permissions: fakeBrowser.permissions };
+  afterEach(() => {
+    cleanup(); // Before the events are put back.
+    Object.assign(fakeBrowser, original);
+  });
+  const event = { addListener: () => {}, removeListener: () => {} };
+
+  /** `url` undefined: hidden by the browser. */
+  async function showBeside(url: string | undefined, granted = true) {
+    const request = mock(async (_wanted: object) => granted);
+    Object.assign(fakeBrowser, {
+      tabs: { onUpdated: event, get: async () => ({ id: 1, url }) },
+      permissions: {
+        onAdded: event,
+        onRemoved: event,
+        request,
+        contains: async ({ permissions }: { permissions?: string[] }) => !permissions,
+      },
+    });
+    await libraryItem.setValue(library);
+    await tabStates.setValue({});
+    render(<App framed={false} />);
+    await screen.findByRole("heading", { name: "Ma lecture" });
+    return request;
+  }
+  const sent = () => (messaging.sendMessage as ReturnType<typeof mock>).mock.calls;
+
+  test("a new site is followed in one click", async () => {
+    const request = await showBeside("https://www.new.test/w/8");
+    await screen.findByText("new.test");
+    fireEvent.click(screen.getByRole("button", { name: "Suivre ce site" }));
+    expect(request).toHaveBeenCalledWith({ origins: ["https://www.new.test/*"] });
+    await waitFor(() =>
+      expect(sent()).toContainEqual([
+        "site.granted",
+        { tabId: 1, origin: "https://www.new.test", granted: true },
+      ]),
+    );
+  });
+
+  test("a site refused by the user is not followed", async () => {
+    await showBeside("https://new.test/w/8", false);
+    fireEvent.click(await screen.findByRole("button", { name: "Suivre ce site" }));
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "Suivre ce site" }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    expect(sent().map(([type]) => type)).not.toContain("site.granted");
+  });
+
+  test("the address is asked for once when the browser hides it", async () => {
+    const request = await showBeside(undefined);
+    fireEvent.click(await screen.findByRole("button", { name: "Autoriser" }));
+    expect(request).toHaveBeenCalledWith({ permissions: ["tabs"] });
+  });
+
+  test("nothing is offered on a followed site or a page of the browser", async () => {
+    for (const url of ["https://a.test/w/8", "chrome://newtab/"]) {
+      await showBeside(url);
+      await Bun.sleep(20);
+      expect(screen.queryByRole("region", { name: "Site ouvert" })).toBeNull();
+      cleanup();
+    }
+  });
+});

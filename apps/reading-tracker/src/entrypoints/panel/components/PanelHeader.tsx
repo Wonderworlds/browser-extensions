@@ -1,0 +1,63 @@
+import { Button } from "@repo/ui/components/button";
+import {
+  ArrowLeftIcon,
+  PanelRightCloseIcon,
+  PanelRightIcon,
+  SettingsIcon,
+  XIcon,
+} from "lucide-react";
+import { t } from "@/lib/i18n";
+import { usePanel, type View } from "../lib/use-panel";
+
+const TITLES = {
+  library: "panelTitle",
+  work: "panelWorkTitle",
+  add: "panelAddTitle",
+} as const satisfies Record<View["kind"], string>;
+
+export function PanelHeader({ view, docked }: { view: View["kind"]; docked: boolean }) {
+  const { actions, go, tabId } = usePanel();
+  return (
+    <header className="flex h-13 shrink-0 items-center gap-1 border-b px-3">
+      {view !== "library" && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("panelBackToLibrary")}
+          title={t("panelBackToLibrary")}
+          onClick={() => go({ kind: "library" })}
+        >
+          <ArrowLeftIcon />
+        </Button>
+      )}
+      <h1 className="min-w-0 flex-1 truncate pl-1 font-semibold text-[15px]">{t(TITLES[view])}</h1>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={tabId === null}
+        onClick={() => void (docked ? actions.undock() : actions.dock())}
+      >
+        {docked ? <PanelRightCloseIcon /> : <PanelRightIcon />}
+        {t(docked ? "panelUndock" : "panelDock")}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t("panelSettings")}
+        title={t("panelSettings")}
+        onClick={() => void actions.options("settings")}
+      >
+        <SettingsIcon />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t("panelClose")}
+        title={t("panelClose")}
+        onClick={() => void actions.close()}
+      >
+        <XIcon />
+      </Button>
+    </header>
+  );
+}

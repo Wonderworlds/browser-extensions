@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { browser } from "wxt/browser";
+import { EMPTY_LIBRARY } from "@/lib/model";
+import { messaging } from "@/lib/protocol";
+import { EMPTY_TAB, type TabState, type Toast } from "@/lib/tab-state";
+import { makeAnalysis, makeWork } from "@/lib/test-utils";
+import { ToastView } from "./ToastView";
+
+let sent: [type: string, data: unknown][] = [];
+let send: ReturnType<typeof spyOn>;
+let siteTags: string[] = [];
+
+beforeEach(() => {
+  sent = [];
+  siteTags = [];
+  send = spyOn(messaging, "sendMessage").mockImplementation(((type: string, data: unknown) => {
+    if (type === "page.tags") {
+      return Promise.resolve(siteTags); // Only a reading, asked when the toast appears.
+    }
+    sent.push([type, data]);
+    return Promise.resolve(type === "library.undo" || type === "page.pick" ? true : undefined);
+  }) as typeof messaging.sendMessage);
+});
+afterEach(() => {
+  cleanup();
+  send.mockRestore();
+});
+
+const work = makeWork({ id: "w", title: "Brume de fer", readThrough: 7, total: 12 });
+const library = {
+  ...EMPTY_LIBRARY,
+  tags: [{ value: "sf", label: "SF" }],
+  works: { w: work, x: makeWork({ id: "x" }) },
+};
+const button = (name: string) => screen.getByRole("button", { name });
+
+function show(toast: Toast, state: Partial<TabState> = {}) {
+  const full = { ...EMPTY_TAB, url: "https://a.test/w/8", analysis: makeAnalysis(), ...state };
+  const view = (next: TabState) => <ToastView toast={toast} state={next} library={library} />;
+  const { rerender } = render(view(full));
+  return (more: Partial<TabState>) => rerender(view({ ...full, ...more }));
+}
+
+describe("sites", () => {
+  const toast: Toast = { kind: "askSite", origin: "http://127.0.0.1:4321" };
+
+  test("asks the browser in the click, then follows the site", async () => {
+    const request = spyOn(browser.permissions, "request").mockImplementation(
+      (async () => true) as never,
+    );
+    show(toast);
+    fireEvent.click(button("Ajouter"));
+    // Synchronous: later, the browser would refuse to show its prompt.
+    expect(request).toHaveBeenCalledWith({ origins: ["http://127.0.0.1/*"] });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual(["site.granted", { origin: toast.origin, granted: true }]);
+    request.mockRestore();
+  });
+
+  test("goes through the permission window when the frame has no permission API", async () => {
+    const { permissions } = browser;
+    Object.assign(browser, { permissions: undefined });
+    try {
+      show(toast);
+      fireEvent.click(button("Ajouter"));
+      await waitFor(() => expect(sent).toEqual([["site.askPermission", { origin: toast.origin }]]));
+    } finally {
+      Object.assign(browser, { permissions });
+    }
+  });
+});
+
+describe("newWork", () => {
+  test("follows with the previous chapters read", async () => {
+    show({ kind: "newWork" }, { analysis: makeAnalysis({ total: 140, chapter: 12 }) });
+    expect(screen.getByRole("dialog").textContent).toContain("Vous êtes au chapitre 12 sur 140.");
+    expect(screen.getByRole("checkbox", { name: "Marquer les chapitres 1 à 11 comme lus" }));
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual([
+      "work.follow",
+      { title: "Work", chapter: 12, total: 140, cover: null, previousRead: true, tags: [] },
+    ]);
+  });
+
+  test("offers the tags of the site: the known ones are kept, the new ones are chosen", async () => {
+    siteTags = ["Steampunk", "Sci-Fi", "Drama"];
+    show({ kind: "newWork" });
+    const known = await screen.findByRole("button", { name: "SF" });
+    expect(known.getAttribute("aria-pressed")).toBe("true");
+    expect(button("Drama").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button("Steampunk"));
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ tags: ["SF", "Steampunk"] });
+  });
+
+  test("fills the form with the element targeted in the page, and keeps it for the site", async () => {
+    const update = show({ kind: "newWork" });
+    fireEvent.click(button("Modifier"));
+    fireEvent.click(button("Montrer le titre dans la page"));
+    expect(sent.at(0)).toEqual(["page.pick", { target: "title" }]);
+    update({
+      picked: {
+        target: "title",
+        selector: "h2",
+        text: "Le Titre",
+        image: null,
+        number: null,
+        at: 3,
+      },
+    });
+    expect(screen.getByLabelText("Œuvre")).toHaveProperty("value", "Le Titre");
+    await waitFor(() => expect(button("Suivre")).toHaveProperty("disabled", false));
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent.map(([type]) => type)).toContain("work.follow"));
+    expect(sent.map(([type]) => type)).toEqual(["page.pick", "page.savePick", "work.follow"]);
+  });
+
+  test("refuses a wrong number without sending anything", () => {
+    show({ kind: "newWork" });
+    fireEvent.click(button("Modifier"));
+    fireEvent.change(screen.getByLabelText("Chapitre"), { target: { value: "abc" } });
+    fireEvent.click(button("Suivre"));
+    expect(screen.getByRole("alert").textContent).toContain("Saisissez un nombre");
+    expect(sent).toEqual([]);
+  });
+});
+
+test("noZone saves the targeted area; the background then shows what comes next", async () => {
+  const update = show({ kind: "noZone", siteId: "site" });
+  update({
+    picked: { target: "zone", selector: "#r", text: "", image: null, number: null, at: 9 },
+  });
+  await waitFor(() => expect(sent).toEqual([["page.savePick", {}]]));
+});
+
+test("numbering sends the matching chapter of the site", async () => {
+  show({ kind: "numbering", workId: "w" }, { analysis: makeAnalysis({ total: 48 }) });
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "28" } });
+  fireEvent.click(button("Enregistrer"));
+  await waitFor(() => expect(sent).toEqual([["work.link", { workId: "w", sameAs: 28 }]]));
+});
+
+test("severalWorks can create a new work", async () => {
+  show({ kind: "severalWorks", workIds: ["w", "x"] });
+  fireEvent.click(screen.getByRole("radio", { name: /Une nouvelle œuvre/ }));
+  fireEvent.click(button("Continuer"));
+  await waitFor(() => expect(sent).toEqual([["work.separate", {}]]));
+});
+
+test("jump names the skipped chapters", () => {
+  show({ kind: "jump", workId: "w", lastRead: 7, chapter: 20 });
+  expect(button("Marquer 8 à 19 comme lus")).toBeTruthy();
+  expect(button("Aller au 8")).toBeTruthy();
+});
+
+test("a chapter already read offers to read again or to go back", async () => {
+  show({ kind: "jump", workId: "w", lastRead: 7, chapter: 3 });
+  expect(screen.getByText(/Dernier lu : chapitre 7.*Max lu : 7, toujours conservé/)).toBeTruthy();
+  expect(button("Revenir au 8")).toBeTruthy();
+  fireEvent.click(button("Relire à partir du 3"));
+  await waitFor(() => expect(sent).toEqual([["reading.jump", { choice: "update" }]]));
+});
+
+test("a message is a status with an undo, a question a dialog", async () => {
+  show({ kind: "added", workId: "w", undo: "u1" }, { chapter: 8 });
+  expect(screen.getByRole("status").textContent).toContain("Chapitre 8 en cours, 7 chapitres lus.");
+  fireEvent.click(button("Annuler"));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent).toEqual([
+    ["library.undo", { undo: "u1" }],
+    ["toast.show", { toast: null }],
+  ]);
+});
+
+test("newWork ignores an area targeted before for the site", () => {
+  const picked = {
+    target: "zone",
+    selector: "#r",
+    text: "",
+    image: null,
+    number: null,
+    at: 9,
+  } as const;
+  show({ kind: "newWork" }, { picked });
+  expect(button("Modifier")).toBeTruthy();
+});
+
+test("autoLinked: separating is one message, which also undoes the link", async () => {
+  show({ kind: "autoLinked", workId: "w", undo: "u" });
+  fireEvent.click(button("Séparer"));
+  await waitFor(() => expect(sent).toEqual([["work.separate", {}]]));
+});

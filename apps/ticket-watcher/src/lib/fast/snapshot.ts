@@ -1,4 +1,5 @@
-import { isEnabled, normalizeSpace, safeQueryAll, selectorFor } from "../strategies/dom";
+import { selectorFor } from "@repo/extension-kit/selector";
+import { isEnabled, normalizeSpace, safeQueryAll } from "../strategies/dom";
 import { BUTTON_SELECTOR } from "../strategies/markers";
 
 /**

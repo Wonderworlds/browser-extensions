@@ -1,0 +1,84 @@
+import { Button } from "@repo/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@repo/ui/components/dropdown-menu";
+import { ChevronDownIcon } from "lucide-react";
+import { STATE_KEYS } from "@/components/work-text";
+import { plural, t } from "@/lib/i18n";
+import type { WorkState } from "@/lib/model";
+import { runCommand } from "./actions";
+
+/** "To start" is not offered: it would contradict the chapters already read. */
+const STATES = ["reading", "paused", "done"] as const satisfies readonly WorkState[];
+
+type CountKeys = [
+  one: "optSelectedOne" | "optStateChangedOne" | "optRemovedOne",
+  many: "optSelectedMany" | "optStateChangedMany" | "optRemovedMany",
+];
+const counted = (count: number, [one, many]: CountKeys): string =>
+  plural(count, t(one, String(count)), t(many, String(count)));
+
+export function SelectionBar({
+  ids,
+  onEditTags,
+  onClear,
+}: {
+  ids: string[];
+  onEditTags: () => void;
+  onClear: () => void;
+}) {
+  const setState = async (state: WorkState) => {
+    const message = counted(ids.length, ["optStateChangedOne", "optStateChangedMany"]);
+    if (await runCommand({ type: "setState", ids, state }, message)) {
+      onClear();
+    }
+  };
+  const remove = async () => {
+    const message = counted(ids.length, ["optRemovedOne", "optRemovedMany"]);
+    if (await runCommand({ type: "removeWorks", ids }, message)) {
+      onClear();
+    }
+  };
+  return (
+    <section
+      aria-label={t("optSelection")}
+      className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-muted py-1.5 pr-2 pl-3.5"
+    >
+      <p role="status" className="mr-2 font-medium text-sm">
+        {counted(ids.length, ["optSelectedOne", "optSelectedMany"])}
+      </p>
+      <Button size="sm" onClick={onEditTags}>
+        {t("optEditTags")}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm">
+            {t("optChangeState")}
+            <ChevronDownIcon aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {STATES.map((state) => (
+            <DropdownMenuItem key={state} onSelect={() => void setState(state)}>
+              {t(STATE_KEYS[state])}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-destructive hover:text-destructive"
+        onClick={() => void remove()}
+      >
+        {t("remove")}
+      </Button>
+      <Button variant="ghost" size="sm" className="ml-auto" onClick={onClear}>
+        {t("optUnselect")}
+      </Button>
+    </section>
+  );
+}

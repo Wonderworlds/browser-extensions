@@ -1,0 +1,9 @@
+{
+  "extends": ["@repo/tsconfig/react.json", "./.wxt/tsconfig.json"],
+  "compilerOptions": {
+    "types": ["bun"],
+    // Bun does not read the ones of .wxt/tsconfig.json (array `extends`): needed by `bun test`.
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src", "e2e", "scripts", ".wxt/wxt.d.ts", "wxt.config.ts"]
+}

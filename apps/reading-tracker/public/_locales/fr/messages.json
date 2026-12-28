@@ -1,0 +1,2406 @@
+{
+  "extName": {
+    "message": "Suivi de lecture"
+  },
+  "extDescription": {
+    "message": "Une seule liste de lecture pour vos mangas, comics et romans, sur tous vos sites."
+  },
+  "actionTitle": {
+    "message": "Suivi de lecture"
+  },
+  "commandPanel": {
+    "message": "Ouvrir ou fermer le panneau"
+  },
+  "commandResume": {
+    "message": "Reprendre la dernière lecture"
+  },
+  "close": {
+    "message": "Fermer"
+  },
+  "cancel": {
+    "message": "Annuler"
+  },
+  "undo": {
+    "message": "Annuler"
+  },
+  "back": {
+    "message": "Retour"
+  },
+  "save": {
+    "message": "Enregistrer"
+  },
+  "remove": {
+    "message": "Retirer"
+  },
+  "stateTodo": {
+    "message": "À commencer"
+  },
+  "stateReading": {
+    "message": "En cours"
+  },
+  "statePaused": {
+    "message": "En pause"
+  },
+  "stateDone": {
+    "message": "Terminée"
+  },
+  "stateUpToDate": {
+    "message": "À jour"
+  },
+  "workPickerLabel": {
+    "message": "Œuvre de votre liste"
+  },
+  "workPickerPlaceholder": {
+    "message": "Écrire un titre"
+  },
+  "workPickerSuggestions": {
+    "message": "Suggestions"
+  },
+  "workPickerResults": {
+    "message": "Votre bibliothèque"
+  },
+  "workPickerNone": {
+    "message": "Aucune œuvre ne correspond."
+  },
+  "coverAlt": {
+    "message": "Couverture de $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineChaptersReadOne": {
+    "message": "$P1$ chapitre lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineChaptersReadOther": {
+    "message": "$P1$ chapitres lus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineChaptersReadOfOne": {
+    "message": "$P1$ chapitre lu sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineChaptersReadOfOther": {
+    "message": "$P1$ chapitres lus sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineRead": {
+    "message": "Ch. $P1$ lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLinePage": {
+    "message": "Ch. $P1$, page $P2$ sur $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "workLinePercent": {
+    "message": "Ch. $P1$, $P2$ %",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineNext": {
+    "message": "Ch. $P1$ à lire",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineNextOf": {
+    "message": "Ch. $P1$ à lire, sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineChapterOf": {
+    "message": "Ch. $P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "workLineChapter": {
+    "message": "Ch. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineTotalOne": {
+    "message": "$P1$ chapitre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineTotalOther": {
+    "message": "$P1$ chapitres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumePage": {
+    "message": "Reprendre à la page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeChapter": {
+    "message": "Reprendre le chapitre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeNext": {
+    "message": "Lire le chapitre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeReopen": {
+    "message": "Rouvrir le chapitre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workResumeStart": {
+    "message": "Commencer"
+  },
+  "toastAskSite": {
+    "message": "Ajouter $P1$ à vos sites ?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAskSiteText": {
+    "message": "Vos lectures sur ce site seront reconnues."
+  },
+  "toastAdd": {
+    "message": "Ajouter"
+  },
+  "toastNotNow": {
+    "message": "Pas maintenant"
+  },
+  "toastDenied": {
+    "message": "Accès refusé"
+  },
+  "toastDeniedText": {
+    "message": "$P1$ n’a pas été ajouté.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastRetry": {
+    "message": "Réessayer"
+  },
+  "toastSiteAdded": {
+    "message": "$P1$ est ajouté",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSiteAddedText": {
+    "message": "Ouvrez un chapitre : l’extension vous proposera l’œuvre."
+  },
+  "toastMoved": {
+    "message": "Est-ce $P1$ à une nouvelle adresse ?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMovedText": {
+    "message": "$P1$ construit ses adresses de la même façon. Vérifiez-la avant de relier : une copie peut être trompeuse.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMovedLink": {
+    "message": "Relier"
+  },
+  "toastMovedOther": {
+    "message": "C’est un autre site"
+  },
+  "toastNoZone": {
+    "message": "Je ne trouve pas les pages du chapitre"
+  },
+  "toastNoZoneText": {
+    "message": "Montrez la zone de lecture une fois, elle servira pour tout le site."
+  },
+  "toastShowZone": {
+    "message": "Montrer la zone"
+  },
+  "toastCountChapters": {
+    "message": "Compter par chapitre"
+  },
+  "toastFollowText": {
+    "message": "Suivre cette œuvre ?"
+  },
+  "toastFollowTextChapter": {
+    "message": "Suivre cette œuvre ? Vous êtes au chapitre $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastFollowTextTotal": {
+    "message": "Suivre cette œuvre ? Vous êtes au chapitre $P1$ sur $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastPreviousOne": {
+    "message": "Marquer le chapitre 1 comme lu"
+  },
+  "toastPrevious": {
+    "message": "Marquer les chapitres 1 à $P1$ comme lus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAlready": {
+    "message": "Déjà dans ma liste ? Associer"
+  },
+  "toastFollow": {
+    "message": "Suivre"
+  },
+  "toastEdit": {
+    "message": "Modifier"
+  },
+  "toastIgnore": {
+    "message": "Ignorer"
+  },
+  "toastCheck": {
+    "message": "Vérifier avant de suivre"
+  },
+  "toastWork": {
+    "message": "Œuvre"
+  },
+  "toastChapter": {
+    "message": "Chapitre"
+  },
+  "toastTotal": {
+    "message": "Total"
+  },
+  "toastTotalHint": {
+    "message": "Inconnu"
+  },
+  "toastCover": {
+    "message": "Couverture"
+  },
+  "toastCoverHint": {
+    "message": "Lien de l’image"
+  },
+  "toastAimTitle": {
+    "message": "Montrer le titre dans la page"
+  },
+  "toastAimCover": {
+    "message": "Cibler la couverture dans la page"
+  },
+  "toastAimChapter": {
+    "message": "Cibler le numéro dans la page"
+  },
+  "toastAimTotal": {
+    "message": "Cibler le dernier chapitre dans la page"
+  },
+  "toastTitle": {
+    "message": "Titre"
+  },
+  "toastTitleHint": {
+    "message": "Saisir le titre"
+  },
+  "toastTitleMissing": {
+    "message": "Il manque un titre. Saisissez-le, ou ciblez-le dans la page."
+  },
+  "toastNumberInvalid": {
+    "message": "Saisissez un nombre, comme 12 ou 10,5."
+  },
+  "toastCoverInvalid": {
+    "message": "Ce n’est pas le lien d’une image."
+  },
+  "toastNoNumber": {
+    "message": "Aucun numéro trouvé à cet endroit."
+  },
+  "toastNoImage": {
+    "message": "Aucune image trouvée à cet endroit."
+  },
+  "toastNoText": {
+    "message": "Aucun texte trouvé à cet endroit."
+  },
+  "toastUnknownTitle": {
+    "message": "Quelle œuvre lisez-vous ?"
+  },
+  "toastLinkWork": {
+    "message": "Associer à une œuvre"
+  },
+  "toastUnknownChapter": {
+    "message": "Quel chapitre lisez-vous ?"
+  },
+  "toastUnknownChapterText": {
+    "message": "Je reconnais l’œuvre, mais pas le numéro."
+  },
+  "toastDontCount": {
+    "message": "Ne pas compter"
+  },
+  "toastAdded": {
+    "message": "Ajoutée à votre liste"
+  },
+  "toastAddedChapter": {
+    "message": "Chapitre $P1$ en cours.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAddedChapterOne": {
+    "message": "Chapitre $P1$ en cours, $P2$ chapitre lu.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAddedChapterMany": {
+    "message": "Chapitre $P1$ en cours, $P2$ chapitres lus.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastSeeList": {
+    "message": "Voir ma liste"
+  },
+  "toastIgnored": {
+    "message": "Cette œuvre ne sera plus proposée"
+  },
+  "toastLinkAsk": {
+    "message": "À quelle œuvre l’associer ?"
+  },
+  "toastLinkText": {
+    "message": "Cette page et ses prochains chapitres seront reconnus."
+  },
+  "toastLinked": {
+    "message": "Page associée à $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastLinkedText": {
+    "message": "$P1$ est ajouté aux sites de cette œuvre.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSame": {
+    "message": "Est-ce la même œuvre ?"
+  },
+  "toastSameTitle": {
+    "message": "Le titre est le même."
+  },
+  "toastSameAlt": {
+    "message": "Un titre alternatif correspond."
+  },
+  "toastSameId": {
+    "message": "L’identifiant est le même."
+  },
+  "toastInList": {
+    "message": "Dans votre liste"
+  },
+  "toastOnPage": {
+    "message": "Sur cette page"
+  },
+  "toastNumber": {
+    "message": "N° $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNumberRead": {
+    "message": "N° $P1$ lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastYesLink": {
+    "message": "Oui, relier"
+  },
+  "toastNo": {
+    "message": "Non"
+  },
+  "toastOther": {
+    "message": "Choisir une autre"
+  },
+  "toastWhich": {
+    "message": "Laquelle lisez-vous ?"
+  },
+  "toastWhichTwo": {
+    "message": "Deux œuvres de votre liste portent un titre proche."
+  },
+  "toastWhichMany": {
+    "message": "$P1$ œuvres de votre liste portent un titre proche.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNewWork": {
+    "message": "Une nouvelle œuvre"
+  },
+  "toastNewWorkText": {
+    "message": "Elle sera ajoutée à part"
+  },
+  "toastContinue": {
+    "message": "Continuer"
+  },
+  "toastNumbering": {
+    "message": "Les numéros ne correspondent pas"
+  },
+  "toastNumberingAt": {
+    "message": "Vous en êtes au n° $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNumberingAtSite": {
+    "message": "Vous en êtes au n° $P1$ sur $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastNumberingCut": {
+    "message": "$P1$ découpe l’œuvre en $P2$ chapitres.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastNumberingOther": {
+    "message": "$P1$ découpe l’œuvre autrement.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNumberingField": {
+    "message": "Le n° $P1$ correspond au chapitre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastApart": {
+    "message": "Suivre à part"
+  },
+  "toastJump": {
+    "message": "Vous sautez des chapitres"
+  },
+  "toastJumpText": {
+    "message": "Dernier lu : chapitre $P1$. Vous ouvrez le chapitre $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastJumpMark": {
+    "message": "Marquer $P1$ à $P2$ comme lus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastJumpMarkOne": {
+    "message": "Marquer le $P1$ comme lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpGo": {
+    "message": "Aller au $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastPeek": {
+    "message": "Juste un coup d’œil"
+  },
+  "toastFinished": {
+    "message": "Œuvre terminée"
+  },
+  "toastFinishedText": {
+    "message": "$P1$ l’indique comme complète, et vous avez tout lu.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastResumed": {
+    "message": "Reprise à la page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastResumedPlace": {
+    "message": "Reprise là où vous étiez"
+  },
+  "toastResumedText": {
+    "message": "$P1$, chapitre $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastFromStart": {
+    "message": "Revenir au début"
+  },
+  "toastNext": {
+    "message": "Vous aviez fini le n° $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastNextText": {
+    "message": "Passez au n° $P1$ avec le bouton du site.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMissing": {
+    "message": "Ce chapitre n’est plus sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastMissingText": {
+    "message": "$P1$ est aussi suivie sur $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastMissingAlone": {
+    "message": "Votre avancement dans $P1$ est gardé.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastOpenOn": {
+    "message": "Ouvrir sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSeeWork": {
+    "message": "Voir la fiche"
+  },
+  "toastAuto": {
+    "message": "$P1$ reconnue sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAutoText": {
+    "message": "Même identifiant $P1$ que dans votre liste.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAutoTextAny": {
+    "message": "Même identifiant que dans votre liste."
+  },
+  "toastAutoNext": {
+    "message": "Le suivi continue au n° $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastOk": {
+    "message": "D’accord"
+  },
+  "toastSeparate": {
+    "message": "Séparer"
+  },
+  "toastRemoved": {
+    "message": "$P1$ est retirée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastRemovedText": {
+    "message": "Son avancement est gardé si vous annulez."
+  },
+  "toastFailed": {
+    "message": "L’action n’a pas abouti. Réessayez."
+  },
+  "toastTooLate": {
+    "message": "Il est trop tard pour annuler."
+  },
+  "toastNoAddress": {
+    "message": "Aucune adresse connue pour cette œuvre."
+  },
+  "optLibrary": {
+    "message": "Bibliothèque"
+  },
+  "optSettings": {
+    "message": "Réglages"
+  },
+  "optNav": {
+    "message": "Suivi de lecture"
+  },
+  "optWorksOne": {
+    "message": "$P1$ œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWorksMany": {
+    "message": "$P1$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWorksFiltered": {
+    "message": "$P1$ sur $P2$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optWorksNone": {
+    "message": "Aucune œuvre"
+  },
+  "optSearch": {
+    "message": "Rechercher dans la bibliothèque"
+  },
+  "optSearchHint": {
+    "message": "Titre ou saga"
+  },
+  "optByState": {
+    "message": "Filtrer par état"
+  },
+  "optAllStates": {
+    "message": "Tous les états"
+  },
+  "optBySite": {
+    "message": "Filtrer par site"
+  },
+  "optAllSites": {
+    "message": "Tous les sites"
+  },
+  "optByTag": {
+    "message": "Filtrer par tag"
+  },
+  "optTagFilter": {
+    "message": "Filtrer par $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoTag": {
+    "message": "Sans tag"
+  },
+  "optClear": {
+    "message": "Effacer les filtres"
+  },
+  "optManageTags": {
+    "message": "Gérer les tags"
+  },
+  "optSelection": {
+    "message": "Actions sur la sélection"
+  },
+  "optSelectedOne": {
+    "message": "$P1$ œuvre sélectionnée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSelectedMany": {
+    "message": "$P1$ œuvres sélectionnées",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optEditTags": {
+    "message": "Modifier les tags"
+  },
+  "optChangeState": {
+    "message": "Changer l’état…"
+  },
+  "optUnselect": {
+    "message": "Désélectionner"
+  },
+  "optSelectAll": {
+    "message": "Tout sélectionner"
+  },
+  "optSelectOne": {
+    "message": "Sélectionner $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optColWork": {
+    "message": "Œuvre"
+  },
+  "optColState": {
+    "message": "État"
+  },
+  "optColProgress": {
+    "message": "Avancement"
+  },
+  "optColTags": {
+    "message": "Tags"
+  },
+  "optColSites": {
+    "message": "Sites"
+  },
+  "optColLast": {
+    "message": "Dernière lecture"
+  },
+  "optColResume": {
+    "message": "Reprendre"
+  },
+  "optProgress": {
+    "message": "$P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optProgressOne": {
+    "message": "$P1$ lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optProgressMany": {
+    "message": "$P1$ lus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSagaVolume": {
+    "message": "$P1$, tome $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optMoreTags": {
+    "message": "$P1$ de plus : $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTagsOfRow": {
+    "message": "Modifier les tags de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optResume": {
+    "message": "Reprendre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNever": {
+    "message": "Jamais"
+  },
+  "optNoMatch": {
+    "message": "Aucune œuvre ne correspond à ces filtres."
+  },
+  "optEmpty": {
+    "message": "Votre bibliothèque est vide"
+  },
+  "optEmptyText": {
+    "message": "Ouvrez un chapitre sur un site de lecture, puis cliquez sur l’icône de l’extension."
+  },
+  "optEmptyImport": {
+    "message": "Vous avez déjà un fichier d’export ? L’importer"
+  },
+  "optTagsOf": {
+    "message": "Tags de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsOfMany": {
+    "message": "Tags de $P1$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optCloseTags": {
+    "message": "Fermer les tags"
+  },
+  "optFindTag": {
+    "message": "Chercher ou créer un tag"
+  },
+  "optTagName": {
+    "message": "Nom du tag"
+  },
+  "optCreateTag": {
+    "message": "Créer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagPart": {
+    "message": "$P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optNoTags": {
+    "message": "Aucun tag pour l’instant. Sélectionnez des œuvres, puis « Modifier les tags »."
+  },
+  "optRename": {
+    "message": "Renommer"
+  },
+  "optRenameTag": {
+    "message": "Renommer $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDelete": {
+    "message": "Supprimer"
+  },
+  "optDeleteTag": {
+    "message": "Supprimer $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optMerge": {
+    "message": "Fusionner"
+  },
+  "optNewName": {
+    "message": "Nouveau nom du tag"
+  },
+  "optMergeHint": {
+    "message": "« $P1$ » existe déjà : les deux tags seront réunis.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRenameHintOne": {
+    "message": "Le nom change sur $P1$ œuvre.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRenameHintMany": {
+    "message": "Le nom change sur $P1$ œuvres.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagMerged": {
+    "message": "$P1$ est réuni avec $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTagRenamed": {
+    "message": "$P1$ devient $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTagDeleted": {
+    "message": "Tag $P1$ supprimé",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optStateChangedOne": {
+    "message": "État changé pour $P1$ œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optStateChangedMany": {
+    "message": "État changé pour $P1$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRemovedOne": {
+    "message": "$P1$ œuvre retirée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRemovedMany": {
+    "message": "$P1$ œuvres retirées",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSites": {
+    "message": "Sites suivis"
+  },
+  "optAddSite": {
+    "message": "Ajouter un site par son adresse"
+  },
+  "optBadAddress": {
+    "message": "Adresse non reconnue. Collez par exemple https://comix.li"
+  },
+  "optKnownAddress": {
+    "message": "$P1$ est déjà dans vos sites.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSiteAdded": {
+    "message": "$P1$ est ajouté",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoSites": {
+    "message": "Aucun site suivi pour l’instant."
+  },
+  "optSitePaused": {
+    "message": "suivi en pause"
+  },
+  "optSiteBlocked": {
+    "message": "accès à autoriser"
+  },
+  "optDetails": {
+    "message": "Détails"
+  },
+  "optHide": {
+    "message": "Masquer"
+  },
+  "optDetailsOf": {
+    "message": "Détails de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optHideOf": {
+    "message": "Masquer les détails de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTrackOn": {
+    "message": "Suivi sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optAllow": {
+    "message": "Autoriser"
+  },
+  "optAllowSite": {
+    "message": "Autoriser $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optAllowAll": {
+    "message": "Tout autoriser"
+  },
+  "optToAllowOne": {
+    "message": "$P1$ site attend votre autorisation",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optToAllowMany": {
+    "message": "$P1$ sites attendent votre autorisation",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optToAllowText": {
+    "message": "Chaque navigateur demande cette autorisation une fois. Sans elle, vos lectures n’y sont pas reconnues."
+  },
+  "optAddresses": {
+    "message": "Adresses"
+  },
+  "optCurrentAddress": {
+    "message": "adresse actuelle"
+  },
+  "optAddAddress": {
+    "message": "Relier une autre adresse"
+  },
+  "optNewAddress": {
+    "message": "Nouvelle adresse de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optLink": {
+    "message": "Relier"
+  },
+  "optLinked": {
+    "message": "$P1$ est relié à $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optMeasure": {
+    "message": "Mesure de l’avancement"
+  },
+  "optMeasureOf": {
+    "message": "Mesure de l’avancement sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optMeasurePages": {
+    "message": "Page par page"
+  },
+  "optMeasureChapter": {
+    "message": "Par chapitre"
+  },
+  "optKept": {
+    "message": "Vos œuvres et leur avancement restent dans la bibliothèque."
+  },
+  "optRemoveSite": {
+    "message": "Retirer ce site"
+  },
+  "optSiteRemoved": {
+    "message": "$P1$ est retiré",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOffers": {
+    "message": "Propositions"
+  },
+  "optOffer": {
+    "message": "Proposer de suivre une œuvre"
+  },
+  "optOfferText": {
+    "message": "Dans un toast, sur vos sites suivis uniquement"
+  },
+  "optOfferWhen": {
+    "message": "Quand proposer"
+  },
+  "optOfferPages": {
+    "message": "Après quelques pages"
+  },
+  "optOfferOpen": {
+    "message": "Dès l’ouverture"
+  },
+  "optOfferNever": {
+    "message": "Jamais"
+  },
+  "optIgnored": {
+    "message": "Œuvres ignorées"
+  },
+  "optIgnoredText": {
+    "message": "Elles ne sont plus proposées, sur aucun de vos sites."
+  },
+  "optIgnoredOn": {
+    "message": "Ignorée sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optIgnoredDone": {
+    "message": "Ignorée"
+  },
+  "optUnignore": {
+    "message": "Proposer à nouveau"
+  },
+  "optUnignoreWork": {
+    "message": "Proposer $P1$ à nouveau",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optUnignored": {
+    "message": "$P1$ pourra être proposée à nouveau",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoIgnored": {
+    "message": "Aucune œuvre ignorée."
+  },
+  "optAppearance": {
+    "message": "Apparence"
+  },
+  "optLanguage": {
+    "message": "Langue"
+  },
+  "optLanguageFr": {
+    "message": "Français"
+  },
+  "optLanguageEn": {
+    "message": "English"
+  },
+  "optTheme": {
+    "message": "Thème"
+  },
+  "optThemeSystem": {
+    "message": "Comme le système"
+  },
+  "optThemeLight": {
+    "message": "Clair"
+  },
+  "optThemeDark": {
+    "message": "Sombre"
+  },
+  "optShortcuts": {
+    "message": "Raccourcis clavier"
+  },
+  "optShortcutNone": {
+    "message": "Aucun"
+  },
+  "optShortcutsChrome": {
+    "message": "Pour les changer, ouvrez chrome://extensions/shortcuts dans un nouvel onglet."
+  },
+  "optShortcutsFirefox": {
+    "message": "Pour les changer, ouvrez about:addons, puis le menu en forme de roue dentée et « Gérer les raccourcis d’extensions »."
+  },
+  "optData": {
+    "message": "Données"
+  },
+  "optBackup": {
+    "message": "Sauvegarde de la bibliothèque"
+  },
+  "optBackupText": {
+    "message": "Œuvres, avancement, sites suivis et réglages"
+  },
+  "optBackupHow": {
+    "message": "Pour emporter votre bibliothèque dans un autre navigateur, exportez-la ici, puis importez le fichier là-bas. Importer deux fois le même fichier est sans risque : rien n’est dupliqué et aucun avancement n’est perdu."
+  },
+  "optExport": {
+    "message": "Exporter"
+  },
+  "optImport": {
+    "message": "Importer"
+  },
+  "optImportFile": {
+    "message": "Fichier d’export à importer"
+  },
+  "optErrTooLarge": {
+    "message": "Ce fichier dépasse 50 Mo : ce n’est pas un export de cette extension."
+  },
+  "optErrOther": {
+    "message": "Ce fichier n’est pas un export de Suivi de lecture. Rien n’a été modifié."
+  },
+  "optErrNewer": {
+    "message": "Ce fichier vient d’une version plus récente. Mettez l’extension à jour, puis réimportez-le."
+  },
+  "optErrDamaged": {
+    "message": "Cet export est abîmé ou incomplet. Rien n’a été modifié."
+  },
+  "optErrRead": {
+    "message": "Le fichier n’a pas pu être lu."
+  },
+  "optImportTitle": {
+    "message": "Vérifier avant d’importer"
+  },
+  "optImportFrom": {
+    "message": "Fichier exporté le $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSumWorks": {
+    "message": "Œuvres dans le fichier"
+  },
+  "optSumAdded": {
+    "message": "Nouvelles"
+  },
+  "optSumUpdated": {
+    "message": "Mises à jour"
+  },
+  "optSumSites": {
+    "message": "Sites"
+  },
+  "optImportMode": {
+    "message": "Que faire de votre bibliothèque actuelle"
+  },
+  "optMergeMode": {
+    "message": "Fusionner (recommandé)"
+  },
+  "optMergeModeText": {
+    "message": "Vos œuvres restent, et l’avancement le plus loin est gardé."
+  },
+  "optReplaceMode": {
+    "message": "Remplacer"
+  },
+  "optReplaceModeText": {
+    "message": "La bibliothèque, les sites et les réglages deviennent ceux du fichier."
+  },
+  "optReplaceWarnOne": {
+    "message": "La $P1$ œuvre de votre bibliothèque actuelle sera effacée.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optReplaceWarnMany": {
+    "message": "Les $P1$ œuvres de votre bibliothèque actuelle seront effacées.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optReplaceNow": {
+    "message": "Remplacer ma bibliothèque"
+  },
+  "optImported": {
+    "message": "Import terminé"
+  },
+  "optImportSame": {
+    "message": "Tout y était déjà : rien n’a changé."
+  },
+  "optFeedback": {
+    "message": "Vos idées"
+  },
+  "optFeedbackText": {
+    "message": "Les propositions sont gardées dans une liste publique sur GitHub : tout le monde peut les lire, et il faut un compte GitHub pour en écrire une."
+  },
+  "optPropose": {
+    "message": "Proposer une amélioration"
+  },
+  "optProposals": {
+    "message": "Voir les propositions"
+  },
+  "panelTitle": {
+    "message": "Ma lecture"
+  },
+  "panelWorkTitle": {
+    "message": "Œuvre"
+  },
+  "panelAddTitle": {
+    "message": "Ajouter"
+  },
+  "panelBackToLibrary": {
+    "message": "Retour à la bibliothèque"
+  },
+  "panelDock": {
+    "message": "Ancrer"
+  },
+  "panelUndock": {
+    "message": "Détacher"
+  },
+  "panelSettings": {
+    "message": "Réglages"
+  },
+  "panelClose": {
+    "message": "Fermer le panneau"
+  },
+  "panelError": {
+    "message": "L’action n’a pas abouti. Réessayez."
+  },
+  "panelNoAddress": {
+    "message": "Aucune adresse connue pour cette œuvre. Ouvrez-la sur un site suivi."
+  },
+  "panelUndoLate": {
+    "message": "Il est trop tard pour annuler."
+  },
+  "panelBackTo": {
+    "message": "Revenir à $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelNow": {
+    "message": "Vous lisez"
+  },
+  "panelLast": {
+    "message": "Dernière lecture"
+  },
+  "panelLastWhen": {
+    "message": "Dernière lecture, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelMissing": {
+    "message": "Chapitre introuvable sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelMissingKept": {
+    "message": "Votre avancement est gardé : $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelMissingOpen": {
+    "message": "Ouvrir sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelRetry": {
+    "message": "Réessayer"
+  },
+  "panelPageOpen": {
+    "message": "Page ouverte : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelFollow": {
+    "message": "Suivre"
+  },
+  "panelSiteTitle": {
+    "message": "Site ouvert"
+  },
+  "panelSiteNew": {
+    "message": "Ce site n’est pas encore suivi."
+  },
+  "panelSiteFollow": {
+    "message": "Suivre ce site"
+  },
+  "panelSiteHidden": {
+    "message": "Autorisez une fois l’extension à voir quel site est ouvert, et vous pourrez l’ajouter d’ici. Le navigateur peut parler d’historique : seule l’adresse de l’onglet ouvert est lue."
+  },
+  "panelSiteAllow": {
+    "message": "Autoriser"
+  },
+  "panelSiteRefused": {
+    "message": "Le site n’a pas été autorisé : il n’est pas suivi."
+  },
+  "panelSiteAllowRefused": {
+    "message": "Refusé. Vous pouvez toujours ajouter le site avec l’icône de l’extension."
+  },
+  "panelFilter": {
+    "message": "Filtrer la bibliothèque"
+  },
+  "panelFilterGoing": {
+    "message": "En cours $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelFilterDone": {
+    "message": "Terminées $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSearch": {
+    "message": "Rechercher une œuvre"
+  },
+  "panelAdd": {
+    "message": "Ajouter ou importer"
+  },
+  "panelResults": {
+    "message": "Résultats"
+  },
+  "panelGroupReading": {
+    "message": "À continuer"
+  },
+  "panelGroupUpToDate": {
+    "message": "À jour, en attente d’un nouveau chapitre"
+  },
+  "panelNothing": {
+    "message": "Aucune œuvre ici."
+  },
+  "panelEmpty": {
+    "message": "Votre bibliothèque est vide"
+  },
+  "panelEmptyHow": {
+    "message": "Ouvrez un chapitre sur un site de lecture, puis cliquez sur l’icône de l’extension."
+  },
+  "panelAll": {
+    "message": "Voir toute la bibliothèque"
+  },
+  "panelSites": {
+    "message": "$P1$ sites",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelShowWork": {
+    "message": "Voir la fiche de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSagaOpen": {
+    "message": "Déplier $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSagaClose": {
+    "message": "Replier $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelSagaCountOne": {
+    "message": "$P1$ tomes, $P2$ lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "panelSagaCountOther": {
+    "message": "$P1$ tomes, $P2$ lus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "panelVolume": {
+    "message": "Tome $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importNoteForward": {
+    "message": "Déjà suivie, avance au ch. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importNoteKept": {
+    "message": "Déjà suivie, on garde le ch. $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importNoteKnown": {
+    "message": "Déjà suivie"
+  },
+  "importNoteUnknown": {
+    "message": "Avancement inconnu"
+  },
+  "importTitle": {
+    "message": "Importer depuis cette page"
+  },
+  "importHelp": {
+    "message": "Ouvrez votre liste de lecture sur un site, puis lancez l’analyse. Rien n’est ajouté sans votre accord."
+  },
+  "importScan": {
+    "message": "Analyser la page"
+  },
+  "importScanning": {
+    "message": "Analyse en cours…"
+  },
+  "importFileTitle": {
+    "message": "Vous avez un fichier d’export ?"
+  },
+  "importFileOpen": {
+    "message": "Choisir un fichier dans les réglages"
+  },
+  "importUnreadable": {
+    "message": "Cette page ne peut pas être lue. Suivez d’abord ce site, puis réessayez."
+  },
+  "importNothing": {
+    "message": "Aucune liste d’œuvres trouvée dans cette page."
+  },
+  "importFoundOne": {
+    "message": "$P1$ œuvre trouvée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importFoundOther": {
+    "message": "$P1$ œuvres trouvées",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importMore": {
+    "message": "Ouvrez les autres onglets ou pages de votre liste, puis analysez à nouveau : chaque liste affichée s’ajoute."
+  },
+  "importScanAgain": {
+    "message": "Analyser à nouveau"
+  },
+  "importListUnnamed": {
+    "message": "Liste sans nom"
+  },
+  "importDestination": {
+    "message": "Destination de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importSkip": {
+    "message": "Ne pas importer"
+  },
+  "importCheckOne": {
+    "message": "Vérifier l’œuvre"
+  },
+  "importCheckOther": {
+    "message": "Vérifier les $P1$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importReview": {
+    "message": "Vérifier avant d’importer"
+  },
+  "importRunOne": {
+    "message": "Importer $P1$ œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importRunOther": {
+    "message": "Importer $P1$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importRunNone": {
+    "message": "Aucune œuvre choisie"
+  },
+  "importDone": {
+    "message": "Import terminé"
+  },
+  "importAddedOne": {
+    "message": "$P1$ œuvre ajoutée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importAddedOther": {
+    "message": "$P1$ œuvres ajoutées",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importUpdatedOne": {
+    "message": "$P1$ mise à jour",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importUpdatedOther": {
+    "message": "$P1$ mises à jour",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importUndo": {
+    "message": "Annuler l’import"
+  },
+  "importUndone": {
+    "message": "Import annulé"
+  },
+  "importRestart": {
+    "message": "Recommencer"
+  },
+  "formNumberInvalid": {
+    "message": "Saisissez un nombre."
+  },
+  "formTitleMissing": {
+    "message": "Il manque un titre. Saisissez-le, ou ciblez-le dans la page."
+  },
+  "formCoverInvalid": {
+    "message": "Ce n’est pas l’adresse d’une image."
+  },
+  "formSagaMissing": {
+    "message": "Donnez un nom à la saga."
+  },
+  "formTotalTooSmall": {
+    "message": "Le total est plus petit que le chapitre lu."
+  },
+  "formCover": {
+    "message": "Couverture"
+  },
+  "formCoverPlaceholder": {
+    "message": "Lien de l’image"
+  },
+  "formCoverHelp": {
+    "message": "Ciblez une image de la page ou collez un lien."
+  },
+  "formTitle": {
+    "message": "Titre"
+  },
+  "formChapter": {
+    "message": "Chapitre lu"
+  },
+  "formTotal": {
+    "message": "Total"
+  },
+  "formTotalUnknown": {
+    "message": "Inconnu"
+  },
+  "formState": {
+    "message": "État"
+  },
+  "formSaga": {
+    "message": "Saga"
+  },
+  "formSagaNone": {
+    "message": "Aucune"
+  },
+  "formSagaNew": {
+    "message": "Nouvelle saga…"
+  },
+  "formSagaName": {
+    "message": "Nom de la saga"
+  },
+  "formVolume": {
+    "message": "Tome"
+  },
+  "formPickCover": {
+    "message": "Cibler la couverture dans la page"
+  },
+  "formPickTitle": {
+    "message": "Cibler le titre dans la page"
+  },
+  "formPickTotal": {
+    "message": "Cibler le dernier chapitre dans la page"
+  },
+  "formPickNothing": {
+    "message": "Rien d’utilisable dans cet élément. Essayez-en un autre."
+  },
+  "addThis": {
+    "message": "Cette œuvre"
+  },
+  "addImport": {
+    "message": "Importer une liste"
+  },
+  "addSave": {
+    "message": "Ajouter à ma liste"
+  },
+  "addLink": {
+    "message": "Déjà dans votre liste ? Associez cette page"
+  },
+  "addAdded": {
+    "message": "Ajoutée à votre liste"
+  },
+  "addKnown": {
+    "message": "Cette page est déjà suivie : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "addKnownOpen": {
+    "message": "Voir la fiche"
+  },
+  "sheetAlso": {
+    "message": "Aussi connue comme $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetVolumeOf": {
+    "message": "$P1$, tome $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "sheetNoSite": {
+    "message": "Aucun site où la lire. Ouvrez-la sur un site suivi, puis associez la page."
+  },
+  "sheetCtrl": {
+    "message": "Ctrl + clic pour ouvrir dans un nouvel onglet."
+  },
+  "sheetPeek": {
+    "message": "Simple coup d’œil : le chapitre $P1$ n’est pas compté.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetPeekCount": {
+    "message": "Compter cette lecture"
+  },
+  "sheetTags": {
+    "message": "Tags"
+  },
+  "sheetTagChoose": {
+    "message": "Choisir des tags"
+  },
+  "sheetTagNone": {
+    "message": "Aucun tag pour l’instant : écrivez un nom pour créer le premier."
+  },
+  "sheetTagRemove": {
+    "message": "Retirer le tag $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetNote": {
+    "message": "Note personnelle"
+  },
+  "sheetNotePlaceholder": {
+    "message": "Pour vous seulement"
+  },
+  "sheetNoteSaved": {
+    "message": "Enregistrée"
+  },
+  "sheetSites": {
+    "message": "Lire sur"
+  },
+  "sheetSiteRead": {
+    "message": "Lue $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteOpen": {
+    "message": "Ouvrir sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteUnlink": {
+    "message": "Séparer $P1$ de cette œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteUnlinked": {
+    "message": "$P1$ est séparé de cette œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetSiteGone": {
+    "message": "Site qui n’est plus suivi"
+  },
+  "sheetChapters": {
+    "message": "Chapitres"
+  },
+  "sheetChapter": {
+    "message": "Chapitre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChapterRead": {
+    "message": "Lu"
+  },
+  "sheetChapterPage": {
+    "message": "Page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChapterOpen": {
+    "message": "Ouvrir le chapitre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChapterMark": {
+    "message": "Chapitre $P1$ lu",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetChaptersBefore": {
+    "message": "Afficher les chapitres précédents"
+  },
+  "sheetChaptersAfter": {
+    "message": "Afficher les chapitres suivants"
+  },
+  "sheetFix": {
+    "message": "J’ai lu jusqu’au chapitre"
+  },
+  "sheetFixSave": {
+    "message": "Corriger"
+  },
+  "sheetFixError": {
+    "message": "Saisissez un nombre de 0 à $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetFixed": {
+    "message": "Avancement corrigé"
+  },
+  "sheetEdit": {
+    "message": "Modifier la fiche"
+  },
+  "sheetEdited": {
+    "message": "Fiche enregistrée"
+  },
+  "sheetRemove": {
+    "message": "Retirer de ma liste"
+  },
+  "sheetRemoved": {
+    "message": "$P1$ est retirée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "bgFollowSite": {
+    "message": "Suivre ce site"
+  },
+  "bgPickTitle": {
+    "message": "Cliquez sur le titre de l’œuvre"
+  },
+  "bgPickCover": {
+    "message": "Cliquez sur l’image de couverture"
+  },
+  "bgPickChapter": {
+    "message": "Cliquez sur le numéro du chapitre"
+  },
+  "bgPickTotal": {
+    "message": "Cliquez sur le dernier chapitre"
+  },
+  "bgPickZone": {
+    "message": "Cliquez sur la zone de lecture"
+  },
+  "bgPickDone": {
+    "message": "C’est noté"
+  },
+  "grantTitle": {
+    "message": "Autoriser $P1$ ?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "grantText": {
+    "message": "Vos lectures sur ce site seront reconnues. Le navigateur vous demandera de confirmer."
+  },
+  "grantAllow": {
+    "message": "Autoriser"
+  },
+  "grantRefuse": {
+    "message": "Refuser"
+  },
+  "grantFailed": {
+    "message": "Le site n’a pas pu être ajouté. Réessayez."
+  },
+  "grantInvalid": {
+    "message": "Cette adresse n’est pas valide."
+  },
+  "pageFramePanel": {
+    "message": "Liste de lecture"
+  },
+  "pageFrameToast": {
+    "message": "Message du suivi de lecture"
+  },
+  "toastJumpBack": {
+    "message": "Chapitre déjà lu"
+  },
+  "toastJumpAhead": {
+    "message": "Ce n’est pas la suite de votre relecture"
+  },
+  "toastJumpTextNone": {
+    "message": "Rien n’est encore lu. Vous ouvrez le chapitre $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpMax": {
+    "message": "Max lu : $P1$, toujours conservé.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpReread": {
+    "message": "Relire à partir du $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpContinue": {
+    "message": "Continuer au $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastJumpReturn": {
+    "message": "Revenir au $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "workLineAgain": {
+    "message": "Relecture : $P1$ · max $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optProgressAgain": {
+    "message": "Dernier $P1$ · max $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "sheetReading": {
+    "message": "Progression"
+  },
+  "sheetLastRead": {
+    "message": "Dernier lu"
+  },
+  "sheetMaxRead": {
+    "message": "Max lu"
+  },
+  "sheetOutOf": {
+    "message": "sur $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetNothingRead": {
+    "message": "Aucun"
+  },
+  "sheetRereadStart": {
+    "message": "Relire depuis le début"
+  },
+  "sheetRereadStop": {
+    "message": "Arrêter la relecture"
+  },
+  "sheetRereadStarted": {
+    "message": "Relecture depuis le chapitre 1. Votre max lu est conservé."
+  },
+  "sheetRereadStopped": {
+    "message": "Retour à votre max lu."
+  },
+  "tagsLoading": {
+    "message": "Recherche des tags du site…"
+  },
+  "tagsFound": {
+    "message": "Tags du site"
+  },
+  "tagsAll": {
+    "message": "Tout cocher"
+  },
+  "tagsNone": {
+    "message": "Tout décocher"
+  },
+  "tagsNewHelp": {
+    "message": "Vos tags sont déjà cochés. Les nouveaux que vous cochez rejoignent votre liste."
+  },
+  "tagsSiteName": {
+    "message": "Sur le site : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importTags": {
+    "message": "Tags des œuvres"
+  },
+  "importTagsWant": {
+    "message": "Récupérer aussi les tags du site"
+  },
+  "importTagsHow": {
+    "message": "La page de chaque œuvre est lue, une à la fois. Vous choisissez les tags avant d’importer."
+  },
+  "importTagsNext": {
+    "message": "Récupérer les tags"
+  },
+  "importTagsReading": {
+    "message": "Œuvres lues : $P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importTagsKeepOpen": {
+    "message": "Restez sur cette page jusqu’à la fin."
+  },
+  "importTagsStop": {
+    "message": "Arrêter et garder ces tags"
+  },
+  "importTagsFound": {
+    "message": "Œuvres avec des tags : $P1$ sur $P2$. Choisissez les tags à garder.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importTagsEmpty": {
+    "message": "Aucun tag trouvé sur le site. Les œuvres peuvent être importées sans tags."
+  }
+}

@@ -1,0 +1,33 @@
+import { useRef } from "react";
+import { useLibrary, useTabId, useTabState } from "@/lib/hooks";
+import { useTheme } from "@/lib/use-theme";
+import { ToastView } from "./ToastView";
+import { useReportedHeight } from "./use-frame";
+
+/**
+ * Fills the frame that the content script displays over the page: the frame has the rounded
+ * corners and the shadow. Shows nothing without a toast, since any site could display this page.
+ */
+export function App() {
+  useTheme();
+  const frame = useRef<HTMLElement>(null);
+  useReportedHeight(frame);
+  const [state, stateLoaded] = useTabState(useTabId());
+  const [library, libraryLoaded] = useLibrary();
+  const { toast } = state;
+  // A frame inside the page (an advertisement for instance) must not get the toast of the tab.
+  const isNested = window.parent !== window.top;
+
+  return (
+    <main ref={frame} className="bg-popover text-popover-foreground">
+      {!isNested && toast && stateLoaded && libraryLoaded && (
+        <ToastView
+          key={`${state.url} ${JSON.stringify(toast)}`}
+          toast={toast}
+          state={state}
+          library={library}
+        />
+      )}
+    </main>
+  );
+}

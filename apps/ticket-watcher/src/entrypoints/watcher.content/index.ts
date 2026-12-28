@@ -1,11 +1,11 @@
 import { createLogger } from "@repo/extension-kit/logger";
+import { startPicker } from "@repo/extension-kit/picker";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { detectBlocked } from "@/lib/blocked";
 import { type CheckEnv, previewRequest, runCheck } from "@/lib/check";
 import { takeSnapshot } from "@/lib/fast/snapshot";
 import { messaging } from "@/lib/protocol";
 import { pickRequestCandidates } from "@/lib/requests";
-import { startPicker } from "./picker";
 
 const log = createLogger("watcher");
 const INSTALLED = Symbol.for("ticket-watcher.installed");
