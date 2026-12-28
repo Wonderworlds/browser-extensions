@@ -75,6 +75,13 @@ A transaction of the background always names its list, most often the one of the
 nothing falls back to the default list when it cannot be known. The permission of a site is shared
 by the lists, and given back when none of them follows it.
 
+### Types of works
+
+Settings → _Types of works_. Each list has its own types (Manga, Webtoon and Novel at first, all
+removable), and each type has its tab in the library. The search, the filters and the sort stay from
+one tab to another. A work has one type, or none: "No type" only appears when it has works. A site
+can give a type to the works added from it; another one can be chosen when a work is added.
+
 ### Languages
 
 French by default, English in the settings. `t()` (`lib/i18n.ts`) reads `public/_locales` itself,

@@ -1,13 +1,14 @@
 import { buildSearchIndex, type SearchItem, searchWorks } from "@/components/work-search";
 import { hostOf } from "@/entrypoints/toast/facts";
+import { t } from "@/lib/i18n";
 import { type Library, MAX_AUTHORS, MAX_RATING, type Tag, type Work } from "@/lib/model";
 import { countRead, type Group, groupOf, isUpToDate } from "@/lib/progress";
 import { fold } from "@/lib/text";
+import { countByType, knownType } from "@/lib/work-types";
+import { ALL_TYPES, UNTYPED } from "./route";
 
 /** Filters, sorting and tag states of the library table. Pure functions. */
 
-/** Special tag filter: works without any tag. Never a tag value, which has no space. */
-export const NO_TAG = "no tag";
 /** Order of the state filter. */
 export const GROUP_ORDER = [
   "reading",
@@ -78,14 +79,6 @@ export const tagChoice = (
   value: string,
 ): TagChoice => (tags.includes(value) ? "included" : excluded.includes(value) ? "excluded" : null);
 
-/** No work has "no tag" and a tag: when all are required, they exclude each other. */
-function includeTag({ tags, anyTag }: Filters, value: string): string[] {
-  if (anyTag) {
-    return [...tags, value];
-  }
-  return value === NO_TAG ? [NO_TAG] : [...tags.filter((tag) => tag !== NO_TAG), value];
-}
-
 /** One click includes a tag, a second one excludes it, a third one forgets it. */
 export function cycleTag(filters: Filters, value: string): Filters {
   const tags = filters.tags.filter((tag) => tag !== value);
@@ -96,7 +89,7 @@ export function cycleTag(filters: Filters, value: string): Filters {
     case "excluded":
       return { ...filters, excluded };
     default:
-      return { ...filters, tags: includeTag(filters, value) };
+      return { ...filters, tags: [...tags, value] };
   }
 }
 
@@ -113,18 +106,9 @@ export function renameFilterTag(filters: Filters, from: string, to: string): Fil
   };
 }
 
-/** Changes how the tags are combined, without asking for the impossible. */
-export function combineTags(filters: Filters, anyTag: boolean): Filters {
-  const tags =
-    !anyTag && filters.tags.length > 1
-      ? filters.tags.filter((tag) => tag !== NO_TAG)
-      : filters.tags;
-  return { ...filters, tags, anyTag };
-}
-
 /** Forgets the filters whose tag or site no longer exists. */
 export function validFilters(filters: Filters, library: Library): Filters {
-  const tags = new Set([NO_TAG, ...library.tags.map((tag) => tag.value)]);
+  const tags = new Set(library.tags.map((tag) => tag.value));
   const sites = new Set(library.sites.map((site) => site.id));
   return {
     ...filters,
@@ -146,7 +130,7 @@ function inRange(rating: number | null, range: RatingRange): boolean {
 const VALUES: Record<Facet, (work: Work) => readonly string[]> = {
   groups: (work) => [groupOf(work)],
   siteIds: (work) => [...new Set(work.sources.map((source) => source.siteId))],
-  tags: (work) => (work.tags.length > 0 ? work.tags : [NO_TAG]),
+  tags: (work) => work.tags,
   rating: (work) => RATING_ORDER.filter((range) => inRange(work.rating, range)),
 };
 
@@ -273,17 +257,41 @@ export interface TagCount {
   count: number;
 }
 
-export function countTags(library: Library): { tags: TagCount[]; untagged: number } {
+export function countTags(library: Library): TagCount[] {
   const counts = new Map<string, number>();
-  let untagged = 0;
-  for (const work of Object.values(library.works)) {
-    untagged += work.tags.length === 0 ? 1 : 0;
-    for (const tag of work.tags) {
-      counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    }
+  for (const tag of Object.values(library.works).flatMap((work) => work.tags)) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
-  const tags = sortTags(library.tags).map((tag) => ({ ...tag, count: counts.get(tag.value) ?? 0 }));
-  return { tags, untagged };
+  return sortTags(library.tags).map((tag) => ({ ...tag, count: counts.get(tag.value) ?? 0 }));
+}
+
+export interface TabCount {
+  id: string;
+  name: string;
+  count: number;
+}
+
+/** The tabs with their number of works, among the ones given: all, each type, then the others. */
+export function tabsOf(library: Library, works: readonly Work[]): TabCount[] {
+  const counts = countByType(library.types, works);
+  const untyped = counts.get(null) ?? 0;
+  return [
+    { id: ALL_TYPES, name: t("typeAll"), count: works.length },
+    ...library.types.map(({ id, name }) => ({ id, name, count: counts.get(id) ?? 0 })),
+    ...(untyped > 0 ? [{ id: UNTYPED, name: t("typeNone"), count: untyped }] : []),
+  ];
+}
+
+/** The library as a tab shows it: only its works. */
+export function libraryOfTab(library: Library, tab: string): Library {
+  if (tab === ALL_TYPES) {
+    return library;
+  }
+  const wanted = tab === UNTYPED ? null : tab;
+  const works = Object.entries(library.works).filter(
+    ([, work]) => knownType(library.types, work.typeId) === wanted,
+  );
+  return { ...library, works: Object.fromEntries(works) };
 }
 
 export type Checked = boolean | "indeterminate";

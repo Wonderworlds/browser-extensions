@@ -144,6 +144,8 @@ export const messaging = defineMessaging({
       previousRead: z.boolean(),
       /** Labels of the tags kept by the user; the unknown ones join the library. */
       tags: z.array(z.string().max(100)).max(100).optional(),
+      /** null: without a type. Not given: the one of the site. */
+      typeId: id.nullable().optional(),
     }),
     output: z.object({ workId: id }),
   },

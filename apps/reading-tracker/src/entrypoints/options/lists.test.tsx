@@ -72,7 +72,7 @@ test("moves the selected works, after telling what happens to the sites", async 
   };
   render(
     <ListContext value={MAIN_LIST}>
-      <LibraryPage library={library} managingTags={false} />
+      <LibraryPage library={library} tab="all" managingTags={false} />
     </ListContext>,
   );
   fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Beta" }));

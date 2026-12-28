@@ -18,6 +18,7 @@ import { z } from "@/lib/zod";
 
 export const NO_SAGA = "none";
 export const NEW_SAGA = "new";
+export const NO_TYPE = "none";
 
 /** "10,5" and "10.5" are both accepted; null when it is not a chapter number. */
 export function parseNumber(text: string): number | null {
@@ -48,6 +49,8 @@ export const workFormSchema = z
     chapter: numberField,
     total: numberField,
     state: workStateSchema,
+    /** Only when the work is added. */
+    type: z.string(),
     saga: z.string(),
     sagaTitle: z.string().trim().max(500),
     volume: numberField,
@@ -71,13 +74,17 @@ export const EMPTY_FORM: WorkFormValues = {
   chapter: "",
   total: "",
   state: "todo",
+  type: NO_TYPE,
   saga: NO_SAGA,
   sagaTitle: "",
   volume: "",
 };
 
 /** What the page says. The chapter it displays is being read: the previous one is the last read. */
-export function formOfPage(page: PageAnalysis | null): WorkFormValues {
+export function formOfPage(
+  page: PageAnalysis | null,
+  typeId: string | null = null,
+): WorkFormValues {
   if (!page || page.kind === "other") {
     return EMPTY_FORM;
   }
@@ -90,6 +97,7 @@ export function formOfPage(page: PageAnalysis | null): WorkFormValues {
     chapter: read > 0 ? String(read) : "",
     total: numberText(page.total),
     state: page.chapter === null ? "todo" : "reading",
+    type: typeId ?? NO_TYPE,
   };
 }
 
@@ -179,6 +187,7 @@ export function commandsToAdd(
         authors: form.authors,
         cover: form.cover || null,
         state: form.state,
+        typeId: form.type === NO_TYPE ? null : form.type,
         total: parseNumber(form.total),
         readThrough: parseNumber(form.chapter) ?? 0,
         saga,

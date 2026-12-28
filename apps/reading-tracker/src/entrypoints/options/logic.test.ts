@@ -3,7 +3,6 @@ import { EMPTY_LIBRARY, type Library, type Work } from "@/lib/model";
 import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import { proposeUrl } from "./feedback";
 import {
-  combineTags,
   countChoices,
   countTagChoices,
   countTags,
@@ -13,8 +12,8 @@ import {
   hasFilters,
   keepOrder,
   lastPage,
+  libraryOfTab,
   NO_FILTERS,
-  NO_TAG,
   PAGE_SIZE,
   pageItems,
   parseAuthors,
@@ -22,10 +21,12 @@ import {
   renameFilterTag,
   sitesOf,
   sortWorks,
+  tabsOf,
   tagChoice,
   tagState,
   validFilters,
 } from "./library-view";
+import { ALL_TYPES, hrefOf, openTab, parseRoute, UNTYPED } from "./route";
 import { parseAddress } from "./sites";
 
 const brume = makeWork({
@@ -84,7 +85,6 @@ describe("filterWorks", () => {
     expect(found({ siteIds: ["other"] })).toEqual(["kitsune"]);
     expect(found({ tags: ["lesoir"] })).toEqual(["brume", "kitsune"]);
     expect(found({ tags: ["lesoir", "steampunk"] })).toEqual(["brume"]);
-    expect(found({ tags: [NO_TAG] })).toEqual(["etale"]);
   });
 });
 
@@ -102,7 +102,7 @@ test("filters by several states or sites, one of them is enough", () => {
 });
 
 test("one of the tags is enough when asked", () => {
-  expect(found({ tags: ["steampunk", NO_TAG], anyTag: true })).toEqual(["brume", "etale"]);
+  expect(found({ tags: ["steampunk", "lesoir"], anyTag: true })).toEqual(["brume", "kitsune"]);
   expect(found({ tags: [], anyTag: true })).toHaveLength(3);
 });
 
@@ -140,9 +140,8 @@ describe("countChoices", () => {
     expect(tags({ tags: ["steampunk"], anyTag: true })).toEqual({
       steampunk: 1,
       lesoir: 2,
-      [NO_TAG]: 1,
     });
-    expect(tags({ excluded: ["steampunk"] })).toEqual({ steampunk: 1, lesoir: 1, [NO_TAG]: 1 });
+    expect(tags({ excluded: ["steampunk"] })).toEqual({ steampunk: 1, lesoir: 1 });
   });
 });
 
@@ -150,7 +149,6 @@ test("excludes the works that have one of the tags", () => {
   expect(found({ excluded: ["steampunk"] })).toEqual(["etale", "kitsune"]);
   expect(found({ excluded: ["steampunk"], tags: ["lesoir"] })).toEqual(["kitsune"]);
   expect(found({ excluded: ["steampunk"], tags: ["lesoir"], anyTag: true })).toEqual(["kitsune"]);
-  expect(found({ excluded: [NO_TAG] })).toEqual(["brume", "kitsune"]);
   expect(hasFilters({ ...NO_FILTERS, excluded: ["steampunk"] })).toBe(true);
 });
 
@@ -162,35 +160,20 @@ test("cycleTag includes, excludes, then forgets", () => {
   expect(cycleTag(twice, "a")).toEqual(NO_FILTERS);
 });
 
-test("cycleTag: no tag and the tags exclude each other, unless one is enough", () => {
-  const next = (tags: string[], value: string, anyTag = false) =>
-    cycleTag({ ...NO_FILTERS, tags, anyTag }, value).tags;
-  expect(next(["a"], "b")).toEqual(["a", "b"]);
-  expect(next(["a", "b"], NO_TAG)).toEqual([NO_TAG]);
-  expect(next([NO_TAG], "a")).toEqual(["a"]);
-  expect(next([NO_TAG], "a", true)).toEqual([NO_TAG, "a"]);
-});
-
 test("renameFilterTag follows a merge, without both including and excluding", () => {
   const filters = { ...NO_FILTERS, tags: ["a"], excluded: ["b", "c"] };
   expect(renameFilterTag(filters, "b", "a")).toMatchObject({ tags: ["a"], excluded: ["c"] });
 });
 
-test("combineTags forgets no tag when it cannot be kept", () => {
-  const any = { ...NO_FILTERS, tags: ["a", NO_TAG], anyTag: true };
-  expect(combineTags(any, false)).toMatchObject({ tags: ["a"], anyTag: false });
-  expect(combineTags({ ...any, tags: [NO_TAG] }, false).tags).toEqual([NO_TAG]);
-});
-
 test("validFilters forgets a removed tag or site", () => {
   const filters = {
     ...NO_FILTERS,
-    tags: ["lesoir", "gone", NO_TAG],
+    tags: ["lesoir", "gone"],
     excluded: ["gone", "steampunk"],
     siteIds: ["gone", "other"],
   };
   expect(validFilters(filters, library)).toMatchObject({
-    tags: ["lesoir", NO_TAG],
+    tags: ["lesoir"],
     excluded: ["steampunk"],
     siteIds: ["other"],
   });
@@ -237,14 +220,11 @@ describe("sortWorks", () => {
 });
 
 describe("tags", () => {
-  test("countTags counts works and the ones without tag", () => {
-    expect(countTags(library)).toEqual({
-      tags: [
-        { value: "lesoir", label: "Le soir", count: 2 },
-        { value: "steampunk", label: "Steampunk", count: 1 },
-      ],
-      untagged: 1,
-    });
+  test("countTags counts the works of each tag", () => {
+    expect(countTags(library)).toEqual([
+      { value: "lesoir", label: "Le soir", count: 2 },
+      { value: "steampunk", label: "Steampunk", count: 1 },
+    ]);
   });
 
   test("tagState tells all, some or none", () => {
@@ -312,4 +292,47 @@ test("keepOrder follows the given order, without the removed works", () => {
 test("parseAuthors separates the names, without duplicates", () => {
   expect(parseAuthors(" Mara  Voss, élise,Elise, ,")).toEqual(["Mara Voss", "élise"]);
   expect(parseAuthors(" ")).toEqual([]);
+});
+
+describe("tabs", () => {
+  const typed: Library = {
+    ...library,
+    works: {
+      brume: { ...brume, typeId: "manga" },
+      kitsune: { ...kitsune, typeId: "gone" },
+      etale,
+    },
+  };
+
+  test("one per type, then the works without a type or whose type was removed", () => {
+    const counts = (of: Library) =>
+      tabsOf(of, Object.values(of.works)).map(({ name, count }) => `${name} ${count}`);
+    expect(counts(typed)).toEqual(["Tout 3", "Manga 1", "Webtoon 0", "Novel 0", "Sans type 2"]);
+    expect(counts({ ...typed, works: { brume: typed.works["brume"] ?? brume } })).toEqual([
+      "Tout 1",
+      "Manga 1",
+      "Webtoon 0",
+      "Novel 0",
+    ]);
+  });
+
+  test("a tab only has its works", () => {
+    const shown = (tab: string) => Object.keys(libraryOfTab(typed, tab).works);
+    expect(shown(ALL_TYPES)).toHaveLength(3);
+    expect(shown("manga")).toEqual(["brume"]);
+    expect(shown("novel")).toEqual([]);
+    expect(shown(UNTYPED)).toEqual(["kitsune", "etale"]);
+  });
+
+  test("the address keeps the tab, and falls back to all the works", () => {
+    expect(parseRoute("")).toEqual({ section: "library", tab: ALL_TYPES });
+    expect(parseRoute("#settings")).toEqual({ section: "settings", tab: ALL_TYPES });
+    expect(parseRoute(hrefOf("tags", "a/b %"))).toEqual({ section: "tags", tab: "a/b %" });
+    expect(parseRoute("#library/%")).toEqual({ section: "library", tab: "%" });
+    expect(hrefOf("library")).toBe("#library");
+    expect(openTab(typed, "novel")).toBe("novel");
+    expect(openTab(typed, "gone")).toBe(ALL_TYPES);
+    expect(openTab(typed, UNTYPED)).toBe(UNTYPED);
+    expect(openTab({ ...typed, works: {} }, UNTYPED)).toBe(ALL_TYPES);
+  });
 });

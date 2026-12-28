@@ -14,21 +14,21 @@ import {
   hasFilters,
   keepOrder,
   lastPage,
+  libraryOfTab,
   NO_FILTERS,
   renameFilterTag,
   type Sort,
   sortWorks,
+  tabsOf,
   validFilters,
 } from "./library-view";
 import { ManageTags } from "./ManageTags";
 import { Pager } from "./Pager";
+import { ALL_TYPES, hrefOf } from "./route";
 import { SelectionBar } from "./SelectionBar";
+import { OtherTabs } from "./TypeTabs";
 import { WorksTable } from "./WorksTable";
 import { WorkTags } from "./WorkTags";
-
-const showSection = (section: "library" | "tags") => {
-  location.hash = section;
-};
 
 function countTitle(shown: number, all: number, filtered: boolean): string {
   if (filtered) {
@@ -38,10 +38,13 @@ function countTitle(shown: number, all: number, filtered: boolean): string {
 }
 
 export function LibraryPage({
-  library,
+  library: list,
+  tab,
   managingTags,
 }: {
   library: Library;
+  /** Type of the works displayed (route.ts). */
+  tab: string;
   managingTags: boolean;
 }) {
   const [wanted, setWanted] = useState<Filters>(NO_FILTERS);
@@ -52,7 +55,12 @@ export function LibraryPage({
   /** Works whose tags are edited in the side pane. */
   const [tagged, setTagged] = useState<readonly string[] | null>(null);
 
-  const filters = useMemo(() => validFilters(wanted, library), [wanted, library]);
+  const showSection = (section: "library" | "tags") => {
+    location.hash = hrefOf(section, tab);
+  };
+  /** Only the works of the tab. The search, the filters and the sort stay from one to another. */
+  const library = useMemo(() => libraryOfTab(list, tab), [list, tab]);
+  const filters = useMemo(() => validFilters(wanted, list), [wanted, list]);
   // Typing stays fluid: the table follows when it can.
   const applied = useDeferredValue(filters);
   const index = useMemo(() => buildSearchIndex(library), [library]);
@@ -66,7 +74,7 @@ export function LibraryPage({
     [held, library, matching],
   );
   const page = Math.min(wantedPage, lastPage(works.length));
-  const tags = useMemo(() => countTags(library), [library]);
+  const tags = useMemo(() => countTags(list), [list]);
 
   // Only what matches can be changed: a hidden work never is by surprise.
   const selected = useMemo(
@@ -80,6 +88,12 @@ export function LibraryPage({
     setOpenId(null);
     release();
   };
+  const [shownTab, setShownTab] = useState(tab);
+  if (shownTab !== tab) {
+    setShownTab(tab);
+    setSelection(new Set());
+    restart();
+  }
   const changeFilters = (next: Filters) => {
     setWanted(next);
     restart();
@@ -90,7 +104,7 @@ export function LibraryPage({
     setOpenId(id);
   };
 
-  if (all === 0) {
+  if (Object.keys(list.works).length === 0) {
     return <EmptyLibrary />;
   }
   return (
@@ -110,7 +124,7 @@ export function LibraryPage({
         <FilterChips filters={filters} library={library} onChange={changeFilters} onClear={clear} />
         {selected.length > 0 && (
           <SelectionBar
-            library={library}
+            library={list}
             ids={selected}
             total={works.length}
             onSelectAll={() => setSelection(new Set(works.map((work) => work.id)))}
@@ -142,16 +156,12 @@ export function LibraryPage({
           setTagged(null);
           showSection("tags");
         }}
+        showType={tab === ALL_TYPES}
         selected={selected}
         onSelect={setSelection}
       />
       {works.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground text-sm">
-          <p role="status">{t("optNoMatch")}</p>
-          <Button variant="outline" size="sm" onClick={clear}>
-            {t("optClear")}
-          </Button>
-        </div>
+        <NothingHere list={list} tab={tab} filters={applied} empty={all === 0} onClear={clear} />
       )}
       <div className="mt-auto">
         <Pager
@@ -167,14 +177,14 @@ export function LibraryPage({
         <WorkTags
           key={tagged.join(" ")}
           ids={tagged}
-          library={library}
-          tags={tags.tags}
+          library={list}
+          tags={tags}
           onClose={() => setTagged(null)}
         />
       ) : (
         managingTags && (
           <ManageTags
-            tags={tags.tags}
+            tags={tags}
             onClose={() => showSection("library")}
             onRenamed={(from, to) => setWanted((current) => renameFilterTag(current, from, to))}
           />
@@ -205,6 +215,41 @@ function useHeldOrder(editing: boolean) {
     hold: (works: readonly Work[]) => setHeld((order) => order ?? works.map((work) => work.id)),
     release: () => setHeld(null),
   };
+}
+
+function NothingHere({
+  list,
+  tab,
+  filters,
+  empty,
+  onClear,
+}: {
+  list: Library;
+  tab: string;
+  filters: Filters;
+  /** No work has this type, whatever the filters. */
+  empty: boolean;
+  onClear: () => void;
+}) {
+  const others = useMemo(
+    () =>
+      hasFilters(filters)
+        ? tabsOf(list, filterWorks(list, filters)).filter((other) => other.id !== tab)
+        : [],
+    [list, tab, filters],
+  );
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center text-muted-foreground text-sm">
+      <p role="status">{t(empty ? "typeEmpty" : "optNoMatch")}</p>
+      {empty && <p className="max-w-md">{t("typeEmptyText")}</p>}
+      <OtherTabs tabs={others} />
+      {hasFilters(filters) && (
+        <Button variant="outline" size="sm" onClick={onClear}>
+          {t("optClear")}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {

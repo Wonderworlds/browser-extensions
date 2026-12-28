@@ -21,14 +21,12 @@ import { type MessageKey, t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
 import { fold } from "@/lib/text";
 import {
-  combineTags,
   countChoices,
   countTagChoices,
   cycleTag,
   type Facet,
   type Filters,
   GROUP_ORDER,
-  NO_TAG,
   RATING_ORDER,
   RATING_RANGES,
   type RatingRange,
@@ -50,6 +48,8 @@ export interface HeadProps {
   sort: Sort;
   onSort: (sort: Sort) => void;
   onManageTags: () => void;
+  /** The works of all the types are displayed: each one tells its own. */
+  showType: boolean;
 }
 
 const DIRECTIONS = ["ascending", "descending"] as const;
@@ -83,6 +83,7 @@ export function LibraryHead(props: HeadProps) {
           onChange={(favorites) => props.onFilter({ ...filters, favorites })}
         />
       </ColumnHead>
+      {props.showType && <TableHead className="w-22">{t("type")}</TableHead>}
       <ColumnHead
         {...props}
         label={t("optColState")}
@@ -112,7 +113,7 @@ export function LibraryHead(props: HeadProps) {
       <ColumnHead
         {...props}
         label={t("optColTags")}
-        className="w-32"
+        className="w-28"
         filtered={filters.tags.length + filters.excluded.length > 0}
       >
         {(leave) => <TagChoices {...props} leave={leave} />}
@@ -345,10 +346,7 @@ function TagChoices({
   leave,
 }: HeadProps & { leave: Leave }) {
   const [text, setText] = useState("");
-  const options = useMemo(
-    () => [...sortTags(library.tags), { value: NO_TAG, label: t("optNoTag") }],
-    [library.tags],
-  );
+  const options = useMemo(() => sortTags(library.tags), [library.tags]);
   const counts = useMemo(() => countTagChoices(library, filters, index), [library, filters, index]);
   const wanted = fold(text.trim());
   const shown = options.filter(({ label }) => fold(label).includes(wanted));
@@ -380,7 +378,7 @@ function TagChoices({
             size="xs"
             className="flex-1 aria-pressed:bg-background aria-pressed:shadow-xs"
             aria-pressed={filters.anyTag === any}
-            onClick={() => onFilter(combineTags(filters, any))}
+            onClick={() => onFilter({ ...filters, anyTag: any })}
           >
             {label}
           </Button>

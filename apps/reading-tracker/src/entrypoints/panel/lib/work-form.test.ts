@@ -9,6 +9,7 @@ import {
   formOfPage,
   formOfWork,
   NEW_SAGA,
+  NO_TYPE,
   parseNumber,
   workFormSchema,
 } from "./work-form";
@@ -95,4 +96,15 @@ test("authors: untouched, typed or emptied", () => {
   expect(patchOf(["Mara Voss"])).toEqual(["Mara Voss"]);
   expect(patchOf([])).toEqual([]);
   expect(formOfPage(makeAnalysis({ authors: ["Mara Voss"] })).authors).toEqual(["Mara Voss"]);
+});
+
+test("a work of a page has the type of its site, unless none is chosen", () => {
+  const form = formOfPage(makeAnalysis(), "novel");
+  const typeOf = (type: string) => {
+    const [add] = commandsToAdd({ ...form, type }, library, makeAnalysis(), "site").commands;
+    return add?.type === "addWorks" ? add.works[0]?.typeId : undefined;
+  };
+  expect(form.type).toBe("novel");
+  expect(typeOf(form.type)).toBe("novel");
+  expect(typeOf(NO_TYPE)).toBeNull();
 });

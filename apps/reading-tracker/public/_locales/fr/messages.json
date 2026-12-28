@@ -837,9 +837,6 @@
   "optSearchHint": {
     "message": "Titre, saga ou auteur"
   },
-  "optNoTag": {
-    "message": "Sans tag"
-  },
   "optClear": {
     "message": "Effacer les filtres"
   },
@@ -3020,5 +3017,234 @@
   },
   "listOpenText": {
     "message": "Elle s’ouvrira dans cette fenêtre seulement, jusqu’à sa fermeture."
+  },
+  "type": {
+    "message": "Type"
+  },
+  "types": {
+    "message": "Types"
+  },
+  "typeAll": {
+    "message": "Tout"
+  },
+  "typeNone": {
+    "message": "Sans type"
+  },
+  "typesTitle": {
+    "message": "Types d’œuvre"
+  },
+  "typesOf": {
+    "message": "Types d’œuvre dans « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typesText": {
+    "message": "Chaque type a son onglet et sa table dans la bibliothèque. Au-delà de cinq, les onglets se regroupent dans un menu."
+  },
+  "typeMenu": {
+    "message": "Choisir un type"
+  },
+  "typeMenuOf": {
+    "message": "Choisir un type, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeAdd": {
+    "message": "Ajouter un type"
+  },
+  "typeAdded": {
+    "message": "Type « $P1$ » ajouté",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeName": {
+    "message": "Nom du type"
+  },
+  "typeNameHint": {
+    "message": "Light novel, comics…"
+  },
+  "typeNameText": {
+    "message": "Son onglet porte ce nom dans la bibliothèque."
+  },
+  "typeNameEmpty": {
+    "message": "Donnez un nom au type."
+  },
+  "typeNameTaken": {
+    "message": "Ce type existe déjà."
+  },
+  "typeRename": {
+    "message": "Renommer"
+  },
+  "typeRenameOne": {
+    "message": "Renommer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRenamed": {
+    "message": "Type renommé"
+  },
+  "typeRemove": {
+    "message": "Supprimer"
+  },
+  "typeRemoveOne": {
+    "message": "Supprimer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoved": {
+    "message": "Type « $P1$ » supprimé",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveAsk": {
+    "message": "Supprimer le type « $P1$ » ?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveWorksOne": {
+    "message": "$P1$ œuvre a ce type. Elle reste dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveWorksMany": {
+    "message": "$P1$ œuvres ont ce type. Elles restent dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveSites": {
+    "message": "Aucune œuvre n’a ce type, mais un site le donne à ses nouvelles œuvres."
+  },
+  "typeReplace": {
+    "message": "Type à donner à la place"
+  },
+  "typeBySite": {
+    "message": "Type par défaut de chaque site"
+  },
+  "typeBySiteText": {
+    "message": "Proposé quand vous ajoutez une œuvre depuis ce site. Vous pouvez en choisir un autre à ce moment-là."
+  },
+  "typeOfSite": {
+    "message": "Type par défaut de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeAsk": {
+    "message": "Demander à chaque fois"
+  },
+  "typeMissingOne": {
+    "message": "$P1$ œuvre de ce site n’a pas de type.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeMissingMany": {
+    "message": "$P1$ œuvres de ce site n’ont pas de type.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeGive": {
+    "message": "Classer en $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeGiveOn": {
+    "message": "Classer en $P1$ les œuvres sans type de $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeChange": {
+    "message": "Changer de type"
+  },
+  "typeChangedOne": {
+    "message": "$P1$ œuvre classée : $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeChangedMany": {
+    "message": "$P1$ œuvres classées : $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeFoundIn": {
+    "message": "$P1$ dans $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeEmpty": {
+    "message": "Aucune œuvre dans cet onglet."
+  },
+  "typeEmptyText": {
+    "message": "Choisissez ce type en ajoutant une œuvre, ou cochez des œuvres dans « Tout », puis « Changer de type »."
+  },
+  "typeUsual": {
+    "message": "par défaut sur ce site"
+  },
+  "typeOnlyHere": {
+    "message": "pour cette œuvre seulement"
+  },
+  "typeNoneChosen": {
+    "message": "aucun choisi"
   }
 }

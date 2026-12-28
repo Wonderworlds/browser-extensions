@@ -29,10 +29,14 @@ export function sitesOfMove(library: Library, workIds: readonly string[]): Moved
 /** The works, with only what they need: their sites, tags and sagas. */
 function extract(library: Library, works: readonly Work[]): Library {
   const sites = sitesUsedBy(works);
+  const types = new Set(
+    [...works, ...library.sites.filter((site) => sites.has(site.id))].map((item) => item.typeId),
+  );
   const tags = new Set(works.flatMap((work) => work.tags));
   const sagas = new Set(works.flatMap((work) => (work.saga ? [work.saga.id] : [])));
   return {
     works: Object.fromEntries(works.map((work) => [work.id, work])),
+    types: library.types.filter((type) => types.has(type.id)),
     sites: library.sites.filter((site) => sites.has(site.id)),
     tags: library.tags.filter((tag) => tags.has(tag.value)),
     sagas: library.sagas.filter((saga) => sagas.has(saga.id)),

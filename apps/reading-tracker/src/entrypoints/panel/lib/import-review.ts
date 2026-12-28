@@ -14,6 +14,7 @@ import {
 } from "@/lib/model";
 import { maxRead, toWorkNumber } from "@/lib/progress";
 import { titleKey } from "@/lib/text";
+import { typeOfSite } from "@/lib/work-types";
 import { z } from "@/lib/zod";
 
 export const SKIP = "skip";
@@ -54,6 +55,8 @@ export interface ReviewItem {
   read: number | null;
   /** In the work's numbers. */
   total: number | null;
+  /** Type of a new work: the one of its site. */
+  typeId: string | null;
   /** The work of the library that will be updated. */
   existing: Work | null;
   /** The site is not yet linked to `existing`. */
@@ -105,6 +108,7 @@ function reviewItem(
   scanned: ScannedWork,
   linked: Work | null,
   existing: Work | null,
+  typeId: string | null,
 ): ReviewItem {
   const { siteId, state } = list;
   const source = linked?.sources.find((s) => s.siteId === siteId && s.key === scanned.key);
@@ -117,6 +121,7 @@ function reviewItem(
     state,
     read: toWork(scanned.read ?? (state === "done" ? scanned.total : null)),
     total: toWork(scanned.total),
+    typeId,
     existing,
     link: existing !== null && linked === null,
   };
@@ -150,7 +155,7 @@ export function buildReview(library: Library, lists: readonly ImportList[]): Rev
     if (existing) {
       claimed.add(existing.id);
     }
-    return reviewItem(list, scanned, linked, existing);
+    return reviewItem(list, scanned, linked, existing, typeOfSite(library, list.siteId));
   });
 }
 
@@ -194,6 +199,7 @@ function newWork(item: ReviewItem, now: number, id: string): Work {
     id,
     title: scanned.title,
     altTitles: [],
+    typeId: item.typeId,
     authors: null, // Read on the page of the work, when it is opened.
     cover: scanned.cover,
     state,
@@ -261,6 +267,7 @@ export function importedLibrary(
   });
   return {
     ...EMPTY_LIBRARY,
+    types: [], // The ones of the works are already in the library.
     tags: [...tags.values()],
     works: Object.fromEntries(works.map((work) => [work.id, work])),
   };

@@ -5,7 +5,7 @@ import { groupLabel } from "@/components/work-text";
 import { t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
 import { ratingLabel } from "./LibraryHead";
-import { type Filters, hasFilters, NO_TAG, toggle } from "./library-view";
+import { type Filters, hasFilters, toggle } from "./library-view";
 
 interface Chip {
   /** Column of the filter. */
@@ -18,7 +18,7 @@ interface Chip {
 function chipsOf(filters: Filters, library: Library): Chip[] {
   const { groups, siteIds, tags, excluded, rating, favorites } = filters;
   const tagNames = new Map(library.tags.map((tag) => [tag.value, tag.label]));
-  const tagName = (tag: string) => (tag === NO_TAG ? t("optNoTag") : (tagNames.get(tag) ?? tag));
+  const tagName = (tag: string) => tagNames.get(tag) ?? tag;
   const siteNames = new Map(library.sites.map((site) => [site.id, site.name]));
   return [
     ...(favorites ? [{ kind: "", label: t("favorites"), without: { favorites: false } }] : []),
@@ -31,7 +31,7 @@ function chipsOf(filters: Filters, library: Library): Chip[] {
       ? [{ kind: t("rating"), label: ratingLabel(rating), without: { rating: null } }]
       : []),
     ...tags.map((tag) => ({
-      kind: tag === NO_TAG ? "" : t("optColTags"),
+      kind: t("optColTags"),
       label: tagName(tag),
       without: { tags: toggle(tags, tag) },
     })),

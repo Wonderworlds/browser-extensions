@@ -837,9 +837,6 @@
   "optSearchHint": {
     "message": "Title, saga or author"
   },
-  "optNoTag": {
-    "message": "No tag"
-  },
   "optClear": {
     "message": "Clear the filters"
   },
@@ -3020,5 +3017,234 @@
   },
   "listOpenText": {
     "message": "It will open in this window only, until the window is closed."
+  },
+  "type": {
+    "message": "Type"
+  },
+  "types": {
+    "message": "Types"
+  },
+  "typeAll": {
+    "message": "All"
+  },
+  "typeNone": {
+    "message": "No type"
+  },
+  "typesTitle": {
+    "message": "Types of works"
+  },
+  "typesOf": {
+    "message": "Types of works in “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typesText": {
+    "message": "Each type has its own tab and table in the library. Beyond five, the tabs are grouped in a menu."
+  },
+  "typeMenu": {
+    "message": "Choose a type"
+  },
+  "typeMenuOf": {
+    "message": "Choose a type, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeAdd": {
+    "message": "Add a type"
+  },
+  "typeAdded": {
+    "message": "Type “$P1$” added",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeName": {
+    "message": "Name of the type"
+  },
+  "typeNameHint": {
+    "message": "Light novel, comics…"
+  },
+  "typeNameText": {
+    "message": "Its tab has this name in the library."
+  },
+  "typeNameEmpty": {
+    "message": "Give the type a name."
+  },
+  "typeNameTaken": {
+    "message": "This type already exists."
+  },
+  "typeRename": {
+    "message": "Rename"
+  },
+  "typeRenameOne": {
+    "message": "Rename “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRenamed": {
+    "message": "Type renamed"
+  },
+  "typeRemove": {
+    "message": "Delete"
+  },
+  "typeRemoveOne": {
+    "message": "Delete “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoved": {
+    "message": "Type “$P1$” deleted",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveAsk": {
+    "message": "Delete the type “$P1$”?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveWorksOne": {
+    "message": "$P1$ work has this type. It stays in the library.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveWorksMany": {
+    "message": "$P1$ works have this type. They stay in the library.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveSites": {
+    "message": "No work has this type, but a site gives it to its new works."
+  },
+  "typeReplace": {
+    "message": "Type to give instead"
+  },
+  "typeBySite": {
+    "message": "Default type of each site"
+  },
+  "typeBySiteText": {
+    "message": "Offered when you add a work from this site. You can choose another one then."
+  },
+  "typeOfSite": {
+    "message": "Default type of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeAsk": {
+    "message": "Ask each time"
+  },
+  "typeMissingOne": {
+    "message": "$P1$ work of this site has no type.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeMissingMany": {
+    "message": "$P1$ works of this site have no type.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeGive": {
+    "message": "Set to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeGiveOn": {
+    "message": "Set the works of $P2$ without a type to $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeChange": {
+    "message": "Change type"
+  },
+  "typeChangedOne": {
+    "message": "$P1$ work set to $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeChangedMany": {
+    "message": "$P1$ works set to $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeFoundIn": {
+    "message": "$P1$ in $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeEmpty": {
+    "message": "No work in this tab."
+  },
+  "typeEmptyText": {
+    "message": "Choose this type when you add a work, or tick works in “All”, then “Change type”."
+  },
+  "typeUsual": {
+    "message": "default on this site"
+  },
+  "typeOnlyHere": {
+    "message": "for this work only"
+  },
+  "typeNoneChosen": {
+    "message": "none chosen"
   }
 }

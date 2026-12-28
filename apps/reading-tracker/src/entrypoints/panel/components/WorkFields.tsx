@@ -15,10 +15,10 @@ import { toast } from "sonner";
 import { WorkCover } from "@/components/WorkCover";
 import { STATE_KEYS } from "@/components/work-text";
 import { t } from "@/lib/i18n";
-import { type Saga, WORK_STATES } from "@/lib/model";
+import { type Saga, WORK_STATES, type WorkType } from "@/lib/model";
 import type { Picked, TabState } from "@/lib/tab-state";
 import { usePanel } from "../lib/use-panel";
-import { NEW_SAGA, NO_SAGA, type WorkFormValues } from "../lib/work-form";
+import { NEW_SAGA, NO_SAGA, NO_TYPE, type WorkFormValues } from "../lib/work-form";
 import { AuthorsField } from "./AuthorsField";
 
 type FormApi = UseFormReturn<WorkFormValues>;
@@ -123,7 +123,7 @@ function SelectField({
   options,
 }: {
   form: FormApi;
-  name: "state" | "saga";
+  name: "state" | "saga" | "type";
   label: string;
   options: readonly (readonly [value: string, label: string])[];
 }) {
@@ -162,11 +162,14 @@ export function WorkFields({
   form,
   tab,
   sagas,
+  types = [],
   reading,
 }: {
   form: FormApi;
   tab: TabState;
   sagas: readonly Saga[];
+  /** Given when the work is added. */
+  types?: readonly WorkType[];
   reading: boolean;
 }) {
   usePickedElement(form, tab.picked);
@@ -231,6 +234,17 @@ export function WorkFields({
             name="state"
             label={t("formState")}
             options={WORK_STATES.map((state) => [state, t(STATE_KEYS[state])] as const)}
+          />
+        )}
+        {types.length > 0 && (
+          <SelectField
+            form={form}
+            name="type"
+            label={t("type")}
+            options={[
+              ...types.map((type) => [type.id, type.name] as const),
+              [NO_TYPE, t("typeNone")],
+            ]}
           />
         )}
         {sagaField}

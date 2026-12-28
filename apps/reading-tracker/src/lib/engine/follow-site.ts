@@ -108,6 +108,7 @@ export async function onSiteGranted(
           origins: [origin],
           enabled: true,
           measure: "pages",
+          typeId: null,
           selectors: {},
         },
       };

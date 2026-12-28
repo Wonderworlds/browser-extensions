@@ -32,6 +32,7 @@ interface Names {
   sites: ReadonlyMap<string, string>;
   sagas: ReadonlyMap<string, string>;
   tags: ReadonlyMap<string, string>;
+  types: ReadonlyMap<string | null, string>;
 }
 
 interface RowActions {
@@ -39,7 +40,7 @@ interface RowActions {
   expand: (id: string) => void;
 }
 
-/** Checkbox, seven columns and the buttons. */
+/** Checkbox, seven columns and the buttons; one more with the types. */
 const COLUMNS = 9;
 
 /** One page of the library. The headers stay when nothing matches: the filters are there. */
@@ -62,12 +63,13 @@ export function WorksTable({
   selected: readonly string[];
   onSelect: (selection: ReadonlySet<string>) => void;
 }) {
-  const { library } = head;
+  const { library, showType } = head;
   const names = useMemo<Names>(
     () => ({
       sites: new Map(library.sites.map((site) => [site.id, site.name])),
       sagas: new Map(library.sagas.map((saga) => [saga.id, saga.title])),
       tags: new Map(library.tags.map((tag) => [tag.value, tag.label])),
+      types: new Map(library.types.map((type) => [type.id, type.name])),
     }),
     [library],
   );
@@ -113,7 +115,7 @@ export function WorksTable({
       <Table
         aria-label={t("optLibrary")}
         aria-rowcount={works.length + 1}
-        className="min-w-[72rem] table-fixed"
+        className={cn("table-fixed", head.showType ? "min-w-[74rem]" : "min-w-[72rem]")}
       >
         <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <TableRow className="hover:bg-transparent">
@@ -139,6 +141,7 @@ export function WorksTable({
               work={work}
               rowIndex={start + index + 2}
               names={names}
+              showType={showType}
               selected={chosen.has(work.id)}
               library={work.id === openId ? library : null}
               actions={actions}
@@ -160,6 +163,7 @@ const WorkRow = memo(function WorkRow({
   work,
   rowIndex,
   names,
+  showType,
   selected,
   library,
   actions,
@@ -167,6 +171,7 @@ const WorkRow = memo(function WorkRow({
   work: Work;
   rowIndex: number;
   names: Names;
+  showType: boolean;
   selected: boolean;
   /** Only given to the expanded row: the others do not depend on it. */
   library: Library | null;
@@ -214,6 +219,13 @@ const WorkRow = memo(function WorkRow({
             </div>
           </div>
         </TableCell>
+        {showType && (
+          <TableCell className="truncate" title={names.types.get(work.typeId)}>
+            {names.types.get(work.typeId) ?? (
+              <span className="text-muted-foreground">{t("typeNone")}</span>
+            )}
+          </TableCell>
+        )}
         <TableCell>{groupLabel(groupOf(work))}</TableCell>
         <TableCell>
           <WorkProgress work={work} />
@@ -236,7 +248,7 @@ const WorkRow = memo(function WorkRow({
       </TableRow>
       {library && (
         <TableRow className="bg-muted/40 hover:bg-muted/40">
-          <TableCell colSpan={COLUMNS} className="px-5 pt-3 pb-3.5">
+          <TableCell colSpan={COLUMNS + Number(showType)} className="px-5 pt-3 pb-3.5">
             <WorkDetails work={work} library={library} />
           </TableCell>
         </TableRow>

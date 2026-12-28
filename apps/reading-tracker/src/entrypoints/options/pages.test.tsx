@@ -10,6 +10,8 @@ import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import { DataSection } from "./DataSection";
 import { LibraryPage } from "./LibraryPage";
 import { SitesSection } from "./SitesSection";
+import { TypesSection } from "./TypesSection";
+import { TypeTabs } from "./TypeTabs";
 
 let sent: [type: string, data: unknown][] = [];
 let send: ReturnType<typeof spyOn>;
@@ -54,7 +56,7 @@ const column = (name: string) => {
 };
 const closeMenu = () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 const show = (managingTags = false) =>
-  render(<LibraryPage library={library} managingTags={managingTags} />);
+  render(<LibraryPage library={library} tab="all" managingTags={managingTags} />);
 
 describe("library", () => {
   test("requires every chosen tag, or one of them, and clears the filters", () => {
@@ -217,7 +219,7 @@ describe("library", () => {
         makeWork({ id: `w${n}`, title: `W ${n}`, lastReadAt: 100 - n }),
       ]),
     );
-    render(<LibraryPage library={{ ...library, works }} managingTags={false} />);
+    render(<LibraryPage library={{ ...library, works }} tab="all" managingTags={false} />);
     expect(titles()).toHaveLength(25);
     expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("61");
     fireEvent.click(button("Page 3"));
@@ -242,7 +244,7 @@ describe("expanded row", () => {
   };
   const expand = (over: Partial<Library["works"][string]> = {}) => {
     const works = { ...library.works, a: { ...makeWork(library.works["a"]), ...over } };
-    const page = (value: Library) => <LibraryPage library={value} managingTags={false} />;
+    const page = (value: Library) => <LibraryPage library={value} tab="all" managingTags={false} />;
     const { rerender } = render(page({ ...library, works }));
     fireEvent.click(screen.getByText("Alpha"));
     return (next: Library["works"]) => rerender(page({ ...library, works: next }));
@@ -326,6 +328,109 @@ describe("expanded row", () => {
     expect(titles()).toEqual(["Alpha", "Beta", "Gamma"]);
     fireEvent(document, new Event("visibilitychange"));
     expect(titles()).toEqual(["Gamma", "Alpha", "Beta"]);
+  });
+});
+
+describe("types", () => {
+  const typed: Library = {
+    ...library,
+    works: {
+      a: makeWork({ id: "a", title: "Alpha", typeId: "manga", lastReadAt: 30 }),
+      b: makeWork({ id: "b", title: "Beta", typeId: "novel", lastReadAt: 20 }),
+      c: makeWork({ id: "c", title: "Gamma", lastReadAt: 10 }),
+    },
+  };
+  const page = (tab: string) => <LibraryPage library={typed} tab={tab} managingTags={false} />;
+
+  test("each tab has its table; the search stays, and tells where the results are", () => {
+    const { rerender } = render(page("all"));
+    expect(titles()).toHaveLength(3);
+    expect(screen.getByRole("columnheader", { name: "Type" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Alpha" }));
+    rerender(page("manga"));
+    expect(titles()).toEqual(["Alpha"]);
+    expect(screen.queryByRole("columnheader", { name: "Type" })).toBeNull();
+    expect(screen.queryByText("1 œuvre sélectionnée")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "beta" } });
+    expect(screen.getByRole("link", { name: "1 dans Novel" }).getAttribute("href")).toBe(
+      "#library/novel",
+    );
+    rerender(page("novel"));
+    expect(titles()).toEqual(["Beta"]);
+    rerender(page("webtoon"));
+    expect(screen.getByText("Aucune œuvre dans cet onglet.")).toBeTruthy();
+  });
+
+  test("changes the type of the selected works", async () => {
+    render(page("all"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Gamma" }));
+    fireEvent.keyDown(button("Changer de type"), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Webtoon" }));
+    await waitFor(() =>
+      expect(commands()).toEqual([{ type: "setType", ids: ["c"], typeId: "webtoon" }]),
+    );
+  });
+
+  test("the tabs become a menu above five types", async () => {
+    const extra = ["BD", "Comics", "Manhua"].map((name) => ({ id: name, name }));
+    const tabs = (count: number) => (
+      <TypeTabs
+        library={{ ...typed, types: [...typed.types, ...extra.slice(0, count)] }}
+        current="manga"
+      />
+    );
+    const { rerender } = render(tabs(2));
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Tout 3",
+      "Manga 1",
+      "Webtoon 0",
+      "Novel 1",
+      "BD 0",
+      "Comics 0",
+      "Sans type 1",
+    ]);
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Manga 1");
+    rerender(tabs(3));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    fireEvent.keyDown(button("Choisir un type, Manga"), { key: "Enter" });
+    expect(await screen.findAllByRole("menuitem")).toHaveLength(8);
+  });
+
+  test("adds a type and opens its tab, but not twice the same", async () => {
+    render(<TypeTabs library={typed} current="all" />);
+    fireEvent.click(button("Ajouter un type"));
+    const field = screen.getByLabelText("Nom du type");
+    fireEvent.change(field, { target: { value: " MANGÀ " } });
+    fireEvent.click(button("Ajouter"));
+    expect(screen.getByRole("alert").textContent).toBe("Ce type existe déjà.");
+    fireEvent.change(field, { target: { value: "BD" } });
+    fireEvent.click(button("Ajouter"));
+    await waitFor(() => expect(commands()).toMatchObject([{ type: "addType", name: "BD" }]));
+    const [command] = commands();
+    const id = command?.type === "addType" ? command.id : "";
+    await waitFor(() => expect(location.hash).toBe(`#library/${id}`));
+    location.hash = "";
+  });
+
+  test("removes an unused type at once, and asks what to do of a used one", async () => {
+    render(<TypesSection library={typed} />);
+    fireEvent.click(button("Supprimer « Webtoon »"));
+    expect(commands()).toEqual([{ type: "removeType", id: "webtoon", to: null }]);
+    fireEvent.click(button("Supprimer « Manga »"));
+    expect(screen.getByRole("dialog").textContent).toContain("1 œuvre a ce type");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() =>
+      expect(commands().at(-1)).toEqual({ type: "removeType", id: "manga", to: null }),
+    );
+  });
+
+  test("offers the type of a site to its works that have none", async () => {
+    const sites = [makeSite({ typeId: "manga" })];
+    render(<TypesSection library={{ ...typed, sites }} />);
+    fireEvent.click(button("Classer en Manga les œuvres sans type de a.test"));
+    await waitFor(() =>
+      expect(commands()).toEqual([{ type: "setType", ids: ["c"], typeId: "manga" }]),
+    );
   });
 });
 

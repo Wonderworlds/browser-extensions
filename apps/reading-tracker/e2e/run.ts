@@ -26,6 +26,7 @@ interface StoredWork {
   note: string;
   rating: number | null;
   favorite: boolean;
+  typeId: string | null;
   sources: { siteId: string; key: string }[];
   position: { chapter: number; page: number } | null;
 }
@@ -464,6 +465,92 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await until("settings", async () => (await body()).includes("Exporter"));
       await shot("08-settings");
       equal("ignored", (await stored()).ignored.length, 1);
+    },
+  ],
+  [
+    "each type has its tab, a site gives one to its works",
+    async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
+      const body = () => driver.page<string>("document.body.innerText");
+      const shows = (wanted: string) =>
+        until(`page shows "${wanted}"`, async () => (await body()).includes(wanted));
+      const pressIn = (label: string, selector?: string) =>
+        until(`page: click "${label}"`, () => driver.clickIn("page", byText(label, selector)));
+      const nameType = async (name: string) => {
+        await until("name of the type", () =>
+          driver.page<boolean>(
+            `(() => { const e = document.querySelector("[role=dialog] input"); if (!e) return false; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, ${JSON.stringify(name)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+          ),
+        );
+        await pressIn("Ajouter", "[role=dialog] button");
+      };
+      const typesOf = async () => Object.values((await stored()).works).map((item) => item.typeId);
+      equal(
+        "no type yet",
+        (await typesOf()).every((type) => type === null),
+        true,
+      );
+
+      await driver.openOptions("#settings");
+      await pressIn("Type par défaut de", "[role=combobox]");
+      await pressIn("Webtoon", "[role=option]");
+      const closed = () =>
+        until("the list is closed", async () => {
+          const open = "Boolean(document.querySelector('[role=listbox], [role=menu]'))";
+          return !(await driver.page<boolean>(open));
+        });
+      await closed();
+      await pressIn("Classer en Webtoon");
+      await shows("classée");
+      await shot("32-types-settings");
+      equal("given", (await typesOf()).includes("webtoon"), true);
+
+      await until("last site", () =>
+        driver.clickIn(
+          "page",
+          `[...document.querySelectorAll('[aria-label^="Type par défaut de"]')].at(-1)`,
+        ),
+      );
+      await pressIn("Novel", "[role=option]");
+      await closed();
+
+      await driver.openOptions("#library");
+      await shot("33-types-tabs");
+      await pressIn("Webtoon", "nav a");
+      // Not the address: it changes just before the tab, which empties the selection.
+      await until("tab", () =>
+        driver.page<boolean>(
+          "document.querySelector('nav a[aria-current=page]')?.textContent.startsWith('Webtoon')",
+        ),
+      );
+      await pressIn("Sélectionner Iron Mist", "[role=checkbox]");
+      await shows("1 œuvre sélectionnée");
+      await pressIn("Changer de type");
+      await pressIn("Manga", "[role=menuitem]");
+      await shows("1 œuvre classée : Manga");
+      await pressIn("Manga 1", "nav a");
+      await shows("Iron Mist");
+      for (const name of ["BD", "Comics", "Manhua"]) {
+        if (name === "Manhua") {
+          await shot("34-five-types");
+        }
+        await pressIn("Ajouter un type");
+        await nameType(name);
+        await shows("Aucune œuvre dans cet onglet.");
+      }
+      await pressIn("Choisir un type, Manhua");
+      await Bun.sleep(300);
+      await shot("35-types-menu");
+      await pressIn("Manga", "[role=menuitem]");
+      await shows("Iron Mist");
+
+      // The type of the site is offered with a new work.
+      await driver.goto(`${sites.novel}/roman/le-mascaret/chapitre-2`);
+      await openPanel();
+      await press("panel", "Suivre");
+      await sees("toast", "par défaut sur ce site");
+      await shot("36-type-toast");
+      await press("toast", "Webtoon");
+      await sees("toast", "pour cette œuvre seulement");
     },
   ],
   [

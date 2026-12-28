@@ -14,6 +14,7 @@ import type { Library, WorkState } from "@/lib/model";
 import { runCommand } from "./actions";
 import { useOpenList } from "./list-context";
 import { MoveDialog } from "./MoveDialog";
+import { typeChanged } from "./TypesSection";
 
 /** "To start" is not offered: it would contradict the chapters already read. */
 const STATES = ["reading", "paused", "done"] as const satisfies readonly WorkState[];
@@ -46,6 +47,11 @@ export function SelectionBar({
   const setState = async (state: WorkState) => {
     const message = counted(ids.length, ["optStateChangedOne", "optStateChangedMany"]);
     if (await runCommand({ type: "setState", ids, state }, message)) {
+      onClear();
+    }
+  };
+  const setType = async (typeId: string | null, name: string) => {
+    if (await runCommand({ type: "setType", ids, typeId }, typeChanged(ids.length, name))) {
       onClear();
     }
   };
@@ -86,6 +92,26 @@ export function SelectionBar({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {library.types.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              {t("typeChange")}
+              <ChevronDownIcon aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-w-72">
+            {library.types.map(({ id, name }) => (
+              <DropdownMenuItem key={id} onSelect={() => void setType(id, name)}>
+                <span className="truncate">{name}</span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onSelect={() => void setType(null, t("typeNone"))}>
+              {t("typeNone")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {others.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

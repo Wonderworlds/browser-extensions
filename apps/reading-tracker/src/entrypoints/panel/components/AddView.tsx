@@ -12,6 +12,7 @@ import { t } from "@/lib/i18n";
 import { suggestWorks } from "@/lib/match";
 import type { Library, PageAnalysis } from "@/lib/model";
 import type { TabState } from "@/lib/tab-state";
+import { typeOfSite } from "@/lib/work-types";
 import { usePanel } from "../lib/use-panel";
 import { commandsToAdd, formOfPage, sourceOfPage, workFormSchema } from "../lib/work-form";
 import { ImportView } from "./ImportView";
@@ -56,11 +57,12 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
   const page = known ? null : tab.analysis;
   const source = sourceOfPage(library, page, tab.siteId);
 
+  const typeId = typeOfSite(library, tab.siteId);
   const form = useForm({
     resolver: zodResolver(workFormSchema),
-    defaultValues: formOfPage(page),
+    defaultValues: formOfPage(page, typeId),
   });
-  useFollowPage(page, form.reset, form.formState.isDirty);
+  useFollowPage(page, typeId, form.reset, form.formState.isDirty);
 
   const about = page && page.kind !== "other" ? page.url : null;
   const siteTags = useSiteTags(about, () => actions.siteTags(), library.tags);
@@ -98,7 +100,7 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
               </Button>
             </div>
           )}
-          <WorkFields form={form} tab={tab} sagas={library.sagas} reading />
+          <WorkFields form={form} tab={tab} sagas={library.sagas} types={library.types} reading />
           <SiteTagList choice={siteTags} loading={siteTags.loading} />
           {source && page && Object.keys(library.works).length > 0 && (
             <LinkPage library={library} page={page} />
@@ -120,6 +122,7 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
 /** Fills the form again when the page shows another work, unless the user typed something. */
 function useFollowPage(
   page: PageAnalysis | null,
+  typeId: string | null,
   reset: (values: ReturnType<typeof formOfPage>) => void,
   dirty: boolean,
 ): void {
@@ -127,7 +130,7 @@ function useFollowPage(
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the page changes
   useEffect(() => {
     if (!dirty) {
-      reset(formOfPage(page));
+      reset(formOfPage(page, typeId));
     }
   }, [url]);
 }

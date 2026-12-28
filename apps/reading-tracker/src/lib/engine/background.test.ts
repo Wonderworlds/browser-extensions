@@ -220,6 +220,19 @@ describe("following a work", () => {
     expect(await world.fromFrame(tabId, "library.undo", { undo })).toBe(false);
   });
 
+  test("gives the type of the site, unless another one is chosen", async () => {
+    const follow = async (typeId?: string | null) => {
+      await setLibrary([], { sites: [makeSite({ typeId: "webtoon" })] });
+      const { tabId } = await openTab();
+      const data = typeId === undefined ? given : { ...given, typeId };
+      const { workId } = (await world.fromFrame(tabId, "work.follow", data)) as { workId: string };
+      return (await workOf(workId))?.typeId;
+    };
+    expect(await follow()).toBe("webtoon");
+    expect(await follow("novel")).toBe("novel");
+    expect(await follow(null)).toBeNull();
+  });
+
   test("is not offered again just after being undone", async () => {
     await setLibrary();
     await settings.setValue({ ...(await settings.getValue()), offer: "open" });
