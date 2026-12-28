@@ -371,21 +371,19 @@ test("corrects the authors, one label per name, then removes them all", async ()
   await waitFor(async () => expect(await authors()).toEqual([]));
 });
 
-test("rates by half a star, and choosing the same one again clears it", async () => {
+test("rates with a slider, and clears the rating", async () => {
   await show();
   await openSheet("Brume de fer");
   const rating = async () => (await libraryItem.getValue()).works["iron"]?.rating;
-  fireEvent.click(screen.getByRole("radio", { name: "3,5 sur 5" }));
+  const slider = screen.getByRole("slider", { name: "Ma note" });
+  fireEvent.change(slider, { target: { value: "3.5" } });
+  expect(screen.getByText("3,5 sur 5")).toBeTruthy();
+  expect(await rating()).toBeNull();
+  fireEvent.keyUp(slider, { key: "ArrowRight" });
   await waitFor(async () => expect(await rating()).toBe(3.5));
-  await waitFor(() =>
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: "3,5 sur 5" }).checked).toBe(true),
-  );
-  fireEvent.click(screen.getByRole("radio", { name: "3,5 sur 5" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Effacer la note" }));
   await waitFor(async () => expect(await rating()).toBeNull());
-  fireEvent.click(screen.getByRole("radio", { name: "2 sur 5" }));
-  await waitFor(async () => expect(await rating()).toBe(2));
-  fireEvent.keyDown(screen.getByRole("radio", { name: "2 sur 5" }), { key: "Delete" });
-  await waitFor(async () => expect(await rating()).toBeNull());
+  await screen.findByText("Pas de note");
 });
 
 test("shows the favorites in every state, alone", async () => {

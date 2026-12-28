@@ -263,8 +263,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       // The offer stays on the next page.
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await sees("toast", "Pas de note");
-      const star = `document.querySelector("input[type=radio][value='4.5']")`;
-      await until("star", () => driver.clickIn("toast", star));
+      await fill("toast", "input[type=range]", "4.5");
       await sees("toast", "4,5 sur 5");
       await fill("toast", "textarea", "Belle fin");
       await shot("17-rate");
@@ -292,6 +291,26 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       const { state, readThrough, rating, note, favorite } = await work("Iron Mist");
       equal("state", [state, readThrough], ["done", 12]);
       equal("opinion", [rating, note, favorite], [4.5, "Belle fin", true]);
+
+      // In the table, with the mouse: to the left, then back.
+      await driver.openOptions("#library");
+      const slider = `document.querySelector('[aria-label="Ma note pour Iron Mist"]')?.parentElement`;
+      const says = (wanted: string) =>
+        until(wanted, () =>
+          driver.page<boolean>(
+            `${slider}?.firstElementChild.getAttribute("aria-valuetext") === ${JSON.stringify(wanted)}`,
+          ),
+        );
+      await says("4,5 sur 5");
+      await driver.drag(slider, 0.88, 0.48);
+      await says("2,5 sur 5");
+      await shot("29-rate-table");
+      equal("dragged", (await work("Iron Mist")).rating, 2.5);
+      await driver.openOptions("#library");
+      await says("2,5 sur 5");
+      await driver.drag(slider, 0.48, 0.88);
+      await says("4,5 sur 5");
+      equal("dragged back", (await work("Iron Mist")).rating, 4.5);
     },
   ],
   [

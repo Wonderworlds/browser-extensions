@@ -74,6 +74,19 @@ describe("library", () => {
     expect(screen.getByText("Aucune œuvre ne correspond à ces filtres.")).toBeTruthy();
   });
 
+  test("rates a work from its row, once released", async () => {
+    show();
+    const slider = screen.getByRole("slider", { name: "Ma note pour Beta" });
+    fireEvent.change(slider, { target: { value: "2" } });
+    fireEvent.change(slider, { target: { value: "2.5" } });
+    expect(within(slider.closest("tr") as HTMLElement).getByText("2,5")).toBeTruthy();
+    expect(commands()).toEqual([]);
+    fireEvent.keyUp(slider, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(commands()).toEqual([{ type: "editWork", id: "b", patch: { rating: 2.5 } }]),
+    );
+  });
+
   test("tells the sorted column", () => {
     show();
     const head = () => screen.getByRole("columnheader", { name: "Œuvre" });

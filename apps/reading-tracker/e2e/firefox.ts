@@ -159,6 +159,41 @@ export async function launchFirefox(archive: string): Promise<Driver> {
     url: () => cmd("GET", "/url"),
     page: (expression) => run(`return (${expression})`),
     frame: (name, expression) => withFrame(name, () => run(`return (${expression})`)),
+    drag: async (find, from, to) => {
+      const box = await cmd<{ x: number; y: number; width: number } | null>(
+        "POST",
+        "/execute/sync",
+        {
+          script: `const e = ${find}; if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y + b.height / 2, width: b.width };`,
+          args: [],
+        },
+      );
+      if (!box) {
+        return false;
+      }
+      const move = (part: number) => ({
+        type: "pointerMove",
+        duration: 50,
+        x: Math.round(box.x + box.width * part),
+        y: Math.round(box.y),
+      });
+      await cmd("POST", "/actions", {
+        actions: [
+          {
+            type: "pointer",
+            id: "mouse",
+            actions: [
+              move(from),
+              { type: "pointerDown", button: 0 },
+              move((from + to) / 2),
+              move(to),
+              { type: "pointerUp", button: 0 },
+            ],
+          },
+        ],
+      });
+      return true;
+    },
     clickIn: async (name, find, { ctrl = false } = {}) =>
       (name === "page"
         ? await click(find, ctrl)

@@ -161,6 +161,26 @@ export async function launchChrome(extension: string, language = "en"): Promise<
     url: () => evaluate(page, "location.href"),
     page: (expression) => evaluate(page, expression),
     frame: inFrame,
+    drag: async (find, from, to) => {
+      const box = await evaluate<{ x: number; y: number; width: number } | null>(
+        page,
+        `(() => { const e = ${find}; if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y + b.height / 2, width: b.width }; })()`,
+      );
+      if (!box) {
+        return false;
+      }
+      const mouse = (type: string, part: number, buttons: number) =>
+        send(
+          "Input.dispatchMouseEvent",
+          { type, x: box.x + box.width * part, y: box.y, button: "left", buttons, clickCount: 1 },
+          page,
+        );
+      await mouse("mousePressed", from, 1);
+      await mouse("mouseMoved", (from + to) / 2, 1);
+      await mouse("mouseMoved", to, 1);
+      await mouse("mouseReleased", to, 0);
+      return true;
+    },
     clickIn: async (name, find, { ctrl = false } = {}) => {
       if (name === "page") {
         // A real click: the content script ignores those made by scripts.

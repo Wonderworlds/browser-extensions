@@ -2462,6 +2462,17 @@
   "ratingNone": {
     "message": "No rating"
   },
+  "ratingHint": {
+    "message": "Drag to rate; the left end removes the rating"
+  },
+  "ratingOf": {
+    "message": "My rating of $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "ratingClear": {
     "message": "Clear the rating"
   },
