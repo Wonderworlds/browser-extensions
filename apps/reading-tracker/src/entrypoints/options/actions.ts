@@ -1,6 +1,5 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { toast } from "sonner";
-import { browser } from "wxt/browser";
 import type { Command } from "@/lib/commands";
 import { t } from "@/lib/i18n";
 import { messaging } from "@/lib/protocol";
@@ -51,14 +50,13 @@ export async function runCommand(command: Command, message?: string): Promise<bo
   return answer !== undefined;
 }
 
-/** Resumes a work in this tab, or in a new one. */
-export async function openWork(workId: string, newTab: boolean): Promise<void> {
+/** Resumes a work in a new tab, as the library stays open; `behind`: without showing it. */
+export async function openWork(workId: string, behind: boolean): Promise<void> {
   await attempt(async () => {
-    const own = newTab ? undefined : (await browser.tabs.getCurrent())?.id;
     const opened = await messaging.sendMessage("nav.openWork", {
       workId,
-      newTab,
-      ...(own === undefined ? {} : { tabId: own }),
+      newTab: true,
+      front: !behind,
     });
     if (!opened) {
       toast.error(t("toastNoAddress"));

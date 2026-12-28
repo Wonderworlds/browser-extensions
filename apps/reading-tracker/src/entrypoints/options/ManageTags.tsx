@@ -1,76 +1,153 @@
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
+import { PencilIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { plural, t } from "@/lib/i18n";
+import type { Library } from "@/lib/model";
 import { tagValue } from "@/lib/text";
 import { runCommand } from "./actions";
-import type { TagCount } from "./library-view";
+import { type TagCount, toggle } from "./library-view";
 import { SidePane } from "./SidePane";
+import { TagButton, TagList } from "./TagList";
 
-const countText = (count: number): string =>
-  count === 0
-    ? t("optWorksNone")
-    : plural(count, t("optWorksOne", String(count)), t("optWorksMany", String(count)));
-
-/** All the tags: rename, merge (rename to an existing one) and delete. */
+/** All the tags: rename one, merge it (rename to an existing one), delete one or several. */
 export function ManageTags({
+  library,
   tags,
   onClose,
   onRenamed,
 }: {
+  library: Library;
   tags: readonly TagCount[];
   onClose: () => void;
   onRenamed: (from: string, to: string) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [marked, setMarked] = useState<readonly string[]>([]);
+  const chosen = tags.filter((tag) => marked.includes(tag.value));
   return (
-    <SidePane title={t("optManageTags")} onClose={onClose}>
-      {tags.length === 0 && <p className="text-muted-foreground text-sm">{t("optNoTags")}</p>}
-      <ul className="-mt-2">
-        {tags.map((tag) => (
-          <li key={tag.value} className="border-b">
-            {editing === tag.value ? (
-              <RenameTag
-                tag={tag}
-                tags={tags}
-                onDone={(value) => {
-                  setEditing(null);
-                  if (value !== null) {
-                    onRenamed(tag.value, value);
-                  }
-                }}
+    <SidePane
+      title={t("optManageTags")}
+      onClose={onClose}
+      footer={
+        chosen.length > 0 && (
+          <DeleteTags library={library} tags={chosen} onCancel={() => setMarked([])} />
+        )
+      }
+    >
+      <TagList
+        tags={tags}
+        className="-mx-2 min-h-0 flex-1"
+        tools={(shown) => {
+          const values = shown.map((tag) => tag.value);
+          const all = values.length > 0 && values.every((value) => marked.includes(value));
+          return (
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <p className="text-muted-foreground text-xs">{t("optTagsMark")}</p>
+              <Button
+                variant="link"
+                className="h-7 p-0 text-xs underline"
+                disabled={values.length === 0}
+                onClick={() =>
+                  setMarked(
+                    all
+                      ? marked.filter((value) => !values.includes(value))
+                      : [...new Set([...marked, ...values])],
+                  )
+                }
+              >
+                {t(all ? "tagsNone" : "tagsAll")}
+              </Button>
+            </div>
+          );
+        }}
+      >
+        {(tag) =>
+          editing === tag.value ? (
+            <RenameTag
+              tag={tag}
+              tags={tags}
+              onDone={(value) => {
+                setEditing(null);
+                if (value !== null) {
+                  onRenamed(tag.value, value);
+                }
+              }}
+            />
+          ) : (
+            <div className="flex items-center gap-1">
+              <TagButton
+                label={tag.label}
+                count={tag.count}
+                mark={marked.includes(tag.value) ? "check" : null}
+                pressed={marked.includes(tag.value)}
+                onClick={() => setMarked(toggle(marked, tag.value))}
               />
-            ) : (
-              <TagRow tag={tag} onEdit={() => setEditing(tag.value)} />
-            )}
-          </li>
-        ))}
-      </ul>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("optRenameTag", tag.label)}
+                title={t("optRenameTag", tag.label)}
+                onClick={() => setEditing(tag.value)}
+              >
+                <PencilIcon />
+              </Button>
+            </div>
+          )
+        }
+      </TagList>
     </SidePane>
   );
 }
 
-function TagRow({ tag, onEdit }: { tag: TagCount; onEdit: () => void }) {
-  const remove = () =>
-    runCommand({ type: "deleteTag", value: tag.value }, t("optTagDeleted", tag.label));
+/** Names what is deleted, even when the search hides it, and tells how many works change. */
+function DeleteTags({
+  library,
+  tags,
+  onCancel,
+}: {
+  library: Library;
+  tags: readonly TagCount[];
+  onCancel: () => void;
+}) {
+  const values = tags.map((tag) => tag.value);
+  const names = tags.map((tag) => tag.label).join(", ");
+  const used = Object.values(library.works).filter((work) =>
+    work.tags.some((tag) => values.includes(tag)),
+  ).length;
+  const count = String(tags.length);
+  const remove = async (button: HTMLElement) => {
+    const pane = button.closest("aside");
+    await runCommand(
+      { type: "deleteTags", values },
+      tags.length === 1 ? t("optTagDeleted", names) : t("optTagsDeleted", count),
+    );
+    pane?.querySelector("input")?.focus(); // The button is gone with the tags.
+  };
   return (
-    <div className="flex min-h-12 items-center gap-1 py-1">
-      <div className="min-w-0 flex-1">
-        <p className="break-words font-medium text-sm">{tag.label}</p>
-        <p className="text-muted-foreground text-xs">{countText(tag.count)}</p>
+    <div className="flex flex-col gap-2.5">
+      <div role="status">
+        <p title={names} className="line-clamp-2 break-words font-medium text-sm">
+          {names}
+        </p>
+        <p className="text-muted-foreground text-xs">
+          {used === 0
+            ? t("optTagsUnused")
+            : plural(used, t("optTagsUsedOne", String(used)), t("optTagsUsedMany", String(used)))}
+        </p>
       </div>
-      <Button variant="ghost" size="sm" aria-label={t("optRenameTag", tag.label)} onClick={onEdit}>
-        {t("optRename")}
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-destructive hover:text-destructive"
-        aria-label={t("optDeleteTag", tag.label)}
-        onClick={() => void remove()}
-      >
-        {t("optDelete")}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={(event) => void remove(event.currentTarget)}
+        >
+          {plural(tags.length, t("optDeleteTagsOne", count), t("optDeleteTagsMany", count))}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          {t("optUnselect")}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -112,7 +189,7 @@ function RenameTag({
   const count = String(tag.count);
   return (
     <form
-      className="flex flex-col gap-1.5 py-2.5"
+      className="flex flex-col gap-1.5 px-2 py-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

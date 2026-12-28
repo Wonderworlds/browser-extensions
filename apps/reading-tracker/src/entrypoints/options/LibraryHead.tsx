@@ -1,16 +1,13 @@
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { Input } from "@repo/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 import { TableHead } from "@repo/ui/components/table";
 import { cn } from "@repo/ui/lib/utils";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  CheckIcon,
   ChevronDownIcon,
   ListFilterIcon,
-  MinusIcon,
   StarIcon,
 } from "lucide-react";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
@@ -19,7 +16,6 @@ import type { SearchItem } from "@/components/work-search";
 import { groupLabel } from "@/components/work-text";
 import { type MessageKey, t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
-import { fold } from "@/lib/text";
 import {
   countChoices,
   countTagChoices,
@@ -33,10 +29,10 @@ import {
   type Sort,
   type SortKey,
   sortTags,
-  type TagChoice,
   tagChoice,
   toggle,
 } from "./library-view";
+import { TagButton, TagList } from "./TagList";
 
 /** Headers of the library table: each one opens the sort and the filter of its column. */
 
@@ -345,62 +341,57 @@ function TagChoices({
   onManageTags,
   leave,
 }: HeadProps & { leave: Leave }) {
-  const [text, setText] = useState("");
-  const options = useMemo(() => sortTags(library.tags), [library.tags]);
+  const tags = useMemo(() => sortTags(library.tags), [library.tags]);
   const counts = useMemo(() => countTagChoices(library, filters, index), [library, filters, index]);
-  const wanted = fold(text.trim());
-  const shown = options.filter(({ label }) => fold(label).includes(wanted));
   const modes = [
     { any: false, label: t("optTagsAll") },
     { any: true, label: t("optTagsAny") },
   ];
   return (
     <>
-      {/* First: it takes the focus when the menu opens. */}
-      <Input
-        type="search"
-        aria-label={t("optTagSearch")}
-        placeholder={t("optTagSearch")}
-        className="mb-1.5 h-8 text-sm"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      {/* biome-ignore lint/a11y/useSemanticElements: buttons, not the fields of a form */}
-      <div
-        role="group"
-        aria-label={t("optCombineTags")}
-        className="mb-1.5 flex gap-0.5 rounded-md bg-muted p-0.5"
-      >
-        {modes.map(({ any, label }) => (
-          <Button
-            key={label}
-            variant="ghost"
-            size="xs"
-            className="flex-1 aria-pressed:bg-background aria-pressed:shadow-xs"
-            aria-pressed={filters.anyTag === any}
-            onClick={() => onFilter({ ...filters, anyTag: any })}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <p className="px-2 pb-1 text-muted-foreground text-xs">{t("optTagCycle")}</p>
-      <div className="max-h-72 overflow-y-auto [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]">
-        {shown.map(({ value, label }) => (
-          <TagButton
-            key={value}
-            label={label}
-            count={counts.get(value) ?? 0}
-            choice={tagChoice(filters, value)}
-            onClick={() => onFilter(cycleTag(filters, value))}
-          />
-        ))}
-        {shown.length === 0 && (
-          <p role="status" className="px-2 py-1.5 text-muted-foreground">
-            {t("optTagNoMatch")}
-          </p>
+      <TagList
+        tags={tags}
+        className="max-h-72"
+        tools={() => (
+          <>
+            {/* biome-ignore lint/a11y/useSemanticElements: buttons, not the fields of a form */}
+            <div
+              role="group"
+              aria-label={t("optCombineTags")}
+              className="mb-1.5 flex gap-0.5 rounded-md bg-muted p-0.5"
+            >
+              {modes.map(({ any, label }) => (
+                <Button
+                  key={label}
+                  variant="ghost"
+                  size="xs"
+                  className="flex-1 aria-pressed:bg-background aria-pressed:shadow-xs"
+                  aria-pressed={filters.anyTag === any}
+                  onClick={() => onFilter({ ...filters, anyTag: any })}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <p className="px-2 pb-1 text-muted-foreground text-xs">{t("optTagCycle")}</p>
+          </>
         )}
-      </div>
+      >
+        {({ value, label }) => {
+          const choice = tagChoice(filters, value);
+          return (
+            <TagButton
+              label={label}
+              count={counts.get(value) ?? 0}
+              mark={choice && (choice === "included" ? "check" : "minus")}
+              said={
+                choice ? t(choice === "included" ? "optTagIncluded" : "optTagExcluded") : undefined
+              }
+              onClick={() => onFilter(cycleTag(filters, value))}
+            />
+          );
+        }}
+      </TagList>
       <hr className="my-1.5" />
       <Button
         variant="ghost"
@@ -411,53 +402,5 @@ function TagChoices({
         {t("optManageTags")}
       </Button>
     </>
-  );
-}
-
-/** Included, excluded or neither: more than a checkbox can say. */
-function TagButton({
-  label,
-  count,
-  choice,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  choice: TagChoice;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="h-auto min-h-8 w-full justify-start gap-2.5 whitespace-normal px-2 text-left font-normal"
-      onClick={onClick}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input [&_svg]:size-3.5",
-          choice === "included" && "border-primary bg-primary text-primary-foreground",
-          choice === "excluded" && "border-destructive bg-destructive text-white",
-        )}
-      >
-        {choice === "included" && <CheckIcon />}
-        {choice === "excluded" && <MinusIcon />}
-      </span>
-      <span
-        className={cn(
-          "min-w-0 break-words",
-          choice === "excluded" && "text-muted-foreground line-through",
-        )}
-      >
-        {label}
-      </span>
-      {choice && (
-        <span className="sr-only">
-          {t(choice === "included" ? "optTagIncluded" : "optTagExcluded")}
-        </span>
-      )}
-      <Count>{count}</Count>
-    </Button>
   );
 }

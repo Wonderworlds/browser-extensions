@@ -1241,17 +1241,6 @@
       }
     }
   },
-  "optDelete": {
-    "message": "Supprimer"
-  },
-  "optDeleteTag": {
-    "message": "Supprimer $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "optMerge": {
     "message": "Fusionner"
   },
@@ -3246,5 +3235,46 @@
   },
   "typeNoneChosen": {
     "message": "aucun choisi"
+  },
+  "optTagsMark": {
+    "message": "Cochez les tags à supprimer"
+  },
+  "optTagsUnused": {
+    "message": "Aucune œuvre ne les utilise."
+  },
+  "optTagsUsedOne": {
+    "message": "Retiré de $P1$ œuvre, qui reste dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsUsedMany": {
+    "message": "Retiré de $P1$ œuvres, qui restent dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDeleteTagsOne": {
+    "message": "Supprimer le tag"
+  },
+  "optDeleteTagsMany": {
+    "message": "Supprimer les $P1$ tags",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsDeleted": {
+    "message": "$P1$ tags supprimés",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

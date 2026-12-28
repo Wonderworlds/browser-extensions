@@ -115,7 +115,7 @@ export function WorksTable({
       <Table
         aria-label={t("optLibrary")}
         aria-rowcount={works.length + 1}
-        className={cn("table-fixed", head.showType ? "min-w-[74rem]" : "min-w-[72rem]")}
+        className={cn("table-fixed", head.showType ? "min-w-[70rem]" : "min-w-[65rem]")}
       >
         <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <TableRow className="hover:bg-transparent">
@@ -129,7 +129,7 @@ export function WorksTable({
               />
             </TableHead>
             <LibraryHead {...head} />
-            <TableHead className="w-22">
+            <TableHead className="w-12">
               <span className="sr-only">{t("optColActions")}</span>
             </TableHead>
           </TableRow>
@@ -185,7 +185,7 @@ const WorkRow = memo(function WorkRow({
         aria-selected={selected}
         data-state={selected ? "selected" : undefined}
         className={cn(
-          "cursor-pointer data-[state=selected]:bg-muted/50",
+          "cursor-pointer data-[state=selected]:bg-muted/50 [&>td]:py-1",
           open && "border-b-0 bg-muted/40",
         )}
         onClick={(event) => {
@@ -202,7 +202,7 @@ const WorkRow = memo(function WorkRow({
             onCheckedChange={() => actions.select(work.id)}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className="group/name relative [@media(hover:none)]:pr-12">
           <div className="flex min-w-0 items-center gap-2">
             <FavoriteButton
               work={work}
@@ -210,7 +210,7 @@ const WorkRow = memo(function WorkRow({
                 void runCommand({ type: "editWork", id: work.id, patch: { favorite } })
               }
             />
-            <WorkCover title={work.title} cover={work.cover} className="h-[42px] w-[30px]" />
+            <WorkCover title={work.title} cover={work.cover} className="h-9 w-[26px]" />
             <div className="min-w-0">
               <span title={work.title} className="block truncate font-semibold">
                 {work.title}
@@ -218,6 +218,7 @@ const WorkRow = memo(function WorkRow({
               <DetailLine work={work} sagas={names.sagas} />
             </div>
           </div>
+          <ResumeButton work={work} />
         </TableCell>
         {showType && (
           <TableCell className="truncate" title={names.types.get(work.typeId)}>
@@ -243,7 +244,7 @@ const WorkRow = memo(function WorkRow({
           <LastRead at={work.lastReadAt} />
         </TableCell>
         <TableCell>
-          <RowButtons work={work} open={open} onExpand={() => actions.expand(work.id)} />
+          <ExpandButton work={work} open={open} onExpand={() => actions.expand(work.id)} />
         </TableCell>
       </TableRow>
       {library && (
@@ -257,35 +258,51 @@ const WorkRow = memo(function WorkRow({
   );
 });
 
-function RowButtons({ work, open, onExpand }: { work: Work; open: boolean; onExpand: () => void }) {
+/** Over the end of the name: shown under the mouse or with the keyboard, always on a touch screen. */
+function ResumeButton({ work }: { work: Work }) {
   const target = resumeTarget(work);
+  return (
+    target && (
+      <Button
+        asChild
+        size="icon-sm"
+        className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 shadow-md transition-opacity focus-visible:opacity-100 group-hover/name:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+      >
+        <a
+          href={target.url}
+          aria-label={t("optResume", work.title)}
+          title={t("optColResume")}
+          {...openProps((behind) => void openWork(work.id, behind))}
+        >
+          <PlayIcon />
+        </a>
+      </Button>
+    )
+  );
+}
+
+function ExpandButton({
+  work,
+  open,
+  onExpand,
+}: {
+  work: Work;
+  open: boolean;
+  onExpand: () => void;
+}) {
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
   const label = t(open ? "optCollapse" : "optExpand", work.title);
   return (
-    <div className="flex justify-end gap-1">
-      {target && (
-        <Button asChild variant="secondary" size="icon-sm">
-          <a
-            href={target.url}
-            aria-label={t("optResume", work.title)}
-            title={t("optColResume")}
-            {...openProps((newTab) => void openWork(work.id, newTab))}
-          >
-            <PlayIcon />
-          </a>
-        </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
-        onClick={onExpand}
-      >
-        <Chevron />
-      </Button>
-    </div>
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-expanded={open}
+      aria-label={label}
+      title={label}
+      onClick={onExpand}
+    >
+      <Chevron />
+    </Button>
   );
 }
 

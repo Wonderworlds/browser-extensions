@@ -155,7 +155,8 @@ const commands = [
   }),
   /** Renames a tag; merges it when the new value belongs to another tag. */
   z.object({ type: z.literal("renameTag"), value: z.string(), label: z.string().max(100) }),
-  z.object({ type: z.literal("deleteTag"), value: z.string() }),
+  /** Their works lose them. */
+  z.object({ type: z.literal("deleteTags"), values: z.array(z.string()).min(1).max(10_000) }),
 
   z.object({ type: z.literal("addSaga"), id, title: z.string().trim().min(1).max(500) }),
   z.object({
@@ -801,10 +802,11 @@ const handlers: Handlers = {
   removeType,
   tagWorks,
   renameTag,
-  deleteTag: (library, { value }, now) => ({
-    ...replaceTag(library, value, null, now),
-    tags: library.tags.filter((tag) => tag.value !== value),
-  }),
+  deleteTags: (library, { values }, now) => {
+    const tags = library.tags.filter((tag) => !values.includes(tag.value));
+    const next = values.reduce((all, value) => replaceTag(all, value, null, now), library);
+    return tags.length === library.tags.length ? next : { ...next, tags };
+  },
   addSaga: (library, { id: sagaId, title }) =>
     library.sagas.some((saga) => saga.id === sagaId)
       ? library

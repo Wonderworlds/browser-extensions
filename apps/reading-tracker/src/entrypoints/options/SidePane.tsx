@@ -7,10 +7,13 @@ import { t } from "@/lib/i18n";
 export function SidePane({
   title,
   onClose,
+  footer,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Always in sight, under what scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const pane = useRef<HTMLElement>(null);
@@ -47,7 +50,8 @@ export function SidePane({
           <XIcon />
         </Button>
       </header>
-      <div className="flex-1 overflow-y-auto p-4">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{children}</div>
+      {footer && <footer className="border-t px-4 py-3">{footer}</footer>}
     </aside>
   );
 }

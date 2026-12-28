@@ -99,6 +99,8 @@ export const messaging = defineMessaging({
       /** Start of the chapter instead of the saved page. */
       fromStart: z.boolean().optional(),
       newTab: z.boolean(),
+      /** Shows the new tab at once, which otherwise opens behind. */
+      front: z.boolean().optional(),
     }),
     /** false when no address is known. */
     output: z.boolean(),

@@ -431,9 +431,40 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await until("tag forgotten", async () => (await rows()) === tagged);
       await pressIn("Gérer les tags", "[role=dialog] button");
       await Bun.sleep(500); // The menu leaves: it must not take the focus back.
+      const inPane = (selector: string) =>
+        driver.page<number>(`document.querySelectorAll("aside ${selector}").length`);
       const focus = "Boolean(document.activeElement?.closest('aside'))";
       equal("focus in the pane", await driver.page(focus), true);
+      const kept = JSON.stringify((await stored()).works);
+      await driver.page(
+        `(() => { const e = document.activeElement; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "steam"); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+      );
+      await until("tag found", async () => (await inPane("[aria-pressed]")) === 1);
+      await until("tag marked", () =>
+        driver.clickIn("page", "document.querySelector('aside [aria-pressed]')"),
+      );
+      await until("delete offered", async () => (await inPane("footer button")) === 2);
+      await shot("33-manage-tags");
+      await pressIn("Supprimer le tag");
+      await until("tag deleted", async () =>
+        (await stored()).tags.every((tag) => tag.label !== "Steampunk"),
+      );
+      equal(
+        "no work keeps it",
+        JSON.stringify((await stored()).works).includes("steampunk"),
+        false,
+      );
+      await Bun.sleep(600); // The message slides in: a click would miss its button.
+      await pressIn("Annuler");
+      await until("tag back", async () => JSON.stringify((await stored()).works) === kept);
       await pressIn("Fermer les tags");
+      equal(
+        "nothing to scroll sideways",
+        await driver.page(
+          "[...document.querySelectorAll('main, main *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1).length",
+        ),
+        0,
+      );
 
       const open = `[...document.querySelectorAll("tbody tr")].find((e) => e.textContent.includes(${JSON.stringify(title)}))?.children[2]`;
       await until("row", () => driver.clickIn("page", open));

@@ -205,14 +205,39 @@ describe("library", () => {
     );
   });
 
-  test("ctrl+click resumes in a new tab; a work without address cannot be resumed", async () => {
+  test("deletes several tags at once, found with the search", async () => {
+    show(true);
+    const pane = within(screen.getByRole("complementary", { name: "Gérer les tags" }));
+    const search = pane.getByRole("searchbox", { name: "Chercher un tag" });
+    fireEvent.change(search, { target: { value: "soi" } });
+    expect(pane.queryByRole("button", { name: "Roman 2" })).toBeNull();
+    fireEvent.click(pane.getByRole("button", { name: "Soir 1" }));
+    expect(pane.getByRole("status").textContent).toContain("1 œuvre");
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.click(pane.getByRole("button", { name: "Roman 2" }));
+    expect(pane.getByRole("status").textContent).toContain("2 œuvres");
+    fireEvent.click(pane.getByRole("button", { name: "Supprimer les 2 tags" }));
+    await waitFor(() =>
+      expect(commands()).toEqual([{ type: "deleteTags", values: ["roman", "soir"] }]),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(search));
+  });
+
+  test("resumes in a new tab, behind with ctrl; a work without address cannot be resumed", async () => {
     show();
+    fireEvent.click(screen.getByRole("link", { name: "Reprendre Alpha" }));
     fireEvent.click(screen.getByRole("link", { name: "Reprendre Alpha" }), { ctrlKey: true });
-    await waitFor(() => expect(sent).toEqual([["nav.openWork", { workId: "a", newTab: true }]]));
+    const request = { workId: "a", newTab: true };
+    await waitFor(() =>
+      expect(sent).toEqual([
+        ["nav.openWork", { ...request, front: true }],
+        ["nav.openWork", { ...request, front: false }],
+      ]),
+    );
     expect(screen.queryByRole("link", { name: "Reprendre Gamma" })).toBeNull();
   });
 
-  test("shows 25 works per page, and selects one page or all of them", () => {
+  test("shows 20 works per page, and selects one page or all of them", () => {
     const works = Object.fromEntries(
       Array.from({ length: 60 }, (_, n) => [
         `w${n}`,
@@ -220,18 +245,18 @@ describe("library", () => {
       ]),
     );
     render(<LibraryPage library={{ ...library, works }} tab="all" managingTags={false} />);
-    expect(titles()).toHaveLength(25);
+    expect(titles()).toHaveLength(20);
     expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("61");
     fireEvent.click(button("Page 3"));
-    expect(screen.getByText("51 à 60 sur 60")).toBeTruthy();
-    expect(titles()[0]).toBe("W 50");
+    expect(screen.getByText("41 à 60 sur 60")).toBeTruthy();
+    expect(titles()[0]).toBe("W 40");
     expect(button("Page suivante").hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner la page" }));
-    expect(screen.getByText("10 œuvres sélectionnées")).toBeTruthy();
+    expect(screen.getByText("20 œuvres sélectionnées")).toBeTruthy();
     fireEvent.click(button("Sélectionner les 60"));
     expect(screen.getByText("60 œuvres sélectionnées")).toBeTruthy();
     fireEvent.click(column("Œuvre").getByRole("button", { name: "De A à Z" }));
-    expect(screen.getByText("1 à 25 sur 60")).toBeTruthy();
+    expect(screen.getByText("1 à 20 sur 60")).toBeTruthy();
   });
 });
 

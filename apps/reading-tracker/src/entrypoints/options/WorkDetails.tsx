@@ -266,7 +266,7 @@ function TagsField({ work, library }: { work: Work; library: Library }) {
   );
 }
 
-/** Plain links to the page of the work: the browser opens them here, or in a tab with ctrl. */
+/** Links to the page of the work, in a new tab: the library stays open. */
 function SiteLinks({ work, library }: { work: Work; library: Library }) {
   const names = new Map(library.sites.map((site) => [site.id, site.name]));
   const sources = work.sources.toSorted((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
@@ -281,6 +281,8 @@ function SiteLinks({ work, library }: { work: Work; library: Library }) {
             <li key={`${siteId} ${key}`} className="flex min-h-7 items-center gap-2">
               <a
                 href={url}
+                target="_blank"
+                rel="noreferrer"
                 title={t("optSiteVisit", [work.title, name])}
                 className="min-w-0 flex-1 truncate rounded-sm text-sm underline underline-offset-4 outline-none hover:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >

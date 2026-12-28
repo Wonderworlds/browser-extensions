@@ -332,7 +332,7 @@ export function relativeDay(at: number, now: number, language: string): string {
   return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
 }
 
-export const PAGE_SIZE = 25;
+export const PAGE_SIZE = 20;
 
 export const lastPage = (count: number): number => Math.max(0, Math.ceil(count / PAGE_SIZE) - 1);
 

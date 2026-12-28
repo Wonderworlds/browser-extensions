@@ -184,6 +184,7 @@ export function LibraryPage({
       ) : (
         managingTags && (
           <ManageTags
+            library={list}
             tags={tags}
             onClose={() => showSection("library")}
             onRenamed={(from, to) => setWanted((current) => renameFilterTag(current, from, to))}

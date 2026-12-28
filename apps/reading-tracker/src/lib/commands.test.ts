@@ -48,10 +48,13 @@ describe("tags", () => {
     expect(work(merged).tags).toEqual(["roman"]);
   });
 
-  test("deleting removes it from every work", () => {
-    const library = run(withWorks(makeWork()), tag("Roman"), { type: "deleteTag", value: "roman" });
-    expect(library.tags).toEqual([]);
-    expect(work(library).tags).toEqual([]);
+  test("deleting several removes them from every work, and can be undone", () => {
+    const before = run(withWorks(makeWork()), tag("Roman", "Soir", "SF"));
+    const after = run(before, { type: "deleteTags", values: ["roman", "sf"] });
+    expect(after.tags).toEqual([{ value: "soir", label: "Soir" }]);
+    expect(work(after).tags).toEqual(["soir"]);
+    expect(applyUndo(after, undoOf(before, after))).toEqual(before);
+    expect(run(after, { type: "deleteTags", values: ["roman"] })).toBe(after);
   });
 });
 

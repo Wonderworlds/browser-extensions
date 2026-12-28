@@ -1241,17 +1241,6 @@
       }
     }
   },
-  "optDelete": {
-    "message": "Delete"
-  },
-  "optDeleteTag": {
-    "message": "Delete $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "optMerge": {
     "message": "Merge"
   },
@@ -3246,5 +3235,46 @@
   },
   "typeNoneChosen": {
     "message": "none chosen"
+  },
+  "optTagsMark": {
+    "message": "Tick the tags to delete"
+  },
+  "optTagsUnused": {
+    "message": "No work uses them."
+  },
+  "optTagsUsedOne": {
+    "message": "Removed from $P1$ work, which stays in the library.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsUsedMany": {
+    "message": "Removed from $P1$ works, which stay in the library.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDeleteTagsOne": {
+    "message": "Delete the tag"
+  },
+  "optDeleteTagsMany": {
+    "message": "Delete the $P1$ tags",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsDeleted": {
+    "message": "$P1$ tags deleted",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }
