@@ -9,10 +9,10 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/components/table";
-import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon, StarIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { memo, useCallback, useMemo, useRef } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { ratingNumber, ratingText } from "@/components/StarRating";
+import { ratingNumber, StarRating, useRatingDraft } from "@/components/StarRating";
 import { WorkCover } from "@/components/WorkCover";
 import { progressPercent, reachPercent } from "@/components/work-text";
 import { openProps } from "@/entrypoints/toast/open-props";
@@ -101,7 +101,7 @@ export function WorksTable({
       <Table
         aria-label={t("optLibrary")}
         aria-rowcount={works.length + 1}
-        className="min-w-[72rem] table-fixed"
+        className="min-w-[74rem] table-fixed"
       >
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -122,11 +122,11 @@ export function WorksTable({
             <SortableHead by="progress" className="w-36" {...header}>
               {t("optColProgress")}
             </SortableHead>
-            <SortableHead by="rating" className="w-26" {...header}>
+            <SortableHead by="rating" className="w-36" {...header}>
               {t("rating")}
             </SortableHead>
             <TableHead className="w-48">{t("optColTags")}</TableHead>
-            <TableHead className="w-36">{t("optColSites")}</TableHead>
+            <TableHead className="w-32">{t("optColSites")}</TableHead>
             <SortableHead by="lastRead" className="w-36" {...header}>
               {t("optColLast")}
             </SortableHead>
@@ -246,7 +246,7 @@ const WorkRow = memo(function WorkRow({
         <WorkProgress work={work} />
       </TableCell>
       <TableCell>
-        <Rating rating={work.rating} />
+        <Rating work={work} />
       </TableCell>
       <TableCell>
         <RowTags work={work} labels={names.tags} actions={actions} />
@@ -282,15 +282,17 @@ function sagaText({ saga }: Work, sagas: Names["sagas"]): string | null {
   return saga.volume === null ? title : t("optSagaVolume", [title, String(saga.volume)]);
 }
 
-function Rating({ rating }: { rating: number | null }) {
-  if (rating === null) {
-    return <span className="text-muted-foreground text-xs">{t("ratingNone")}</span>;
-  }
+function Rating({ work }: { work: Work }) {
+  const slider = useRatingDraft(work.rating, (rating) =>
+    runCommand({ type: "editWork", id: work.id, patch: { rating } }),
+  );
   return (
-    <span title={ratingText(rating)} className="flex items-center gap-1.5 font-semibold">
-      <StarIcon aria-hidden="true" className="size-4 fill-rating text-transparent" />
-      {ratingNumber(rating)}
-    </span>
+    <div className="flex items-center gap-1.5">
+      <StarRating {...slider} size="sm" label={t("ratingOf", work.title)} />
+      <span aria-hidden="true" className="font-semibold tabular-nums">
+        {slider.rating !== null && ratingNumber(slider.rating)}
+      </span>
+    </div>
   );
 }
 

@@ -2462,6 +2462,17 @@
   "ratingNone": {
     "message": "Pas de note"
   },
+  "ratingHint": {
+    "message": "Glissez pour noter ; tout à gauche, la note est effacée"
+  },
+  "ratingOf": {
+    "message": "Ma note pour $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "ratingClear": {
     "message": "Effacer la note"
   },

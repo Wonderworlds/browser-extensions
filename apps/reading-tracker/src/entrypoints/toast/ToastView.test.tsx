@@ -209,7 +209,8 @@ describe("rating a work", () => {
   test("saves only what was given", async () => {
     show({ kind: "caughtUp", workId: "w" });
     expect(screen.getByText("« Brume de fer » : les 12 chapitres parus sont lus.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "4,5 sur 5" }));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "4.5" } });
+    expect(screen.getByText("4,5 sur 5")).toBeTruthy();
     fireEvent.click(button("Enregistrer"));
     await screen.findByText("Note enregistrée");
     fireEvent.click(button("Modifier"));
@@ -237,6 +238,6 @@ describe("rating a work", () => {
   test("without the setting, the end of a work is only a message", () => {
     show({ ...finished, rate: false });
     expect(screen.getByRole("status").textContent).toContain("Œuvre terminée");
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
   });
 });

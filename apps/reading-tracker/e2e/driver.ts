@@ -13,6 +13,8 @@ export interface Driver {
   frame<T = unknown>(name: FrameName, expression: string): Promise<T | undefined>;
   /** Real mouse click on the first element that matches `find` (an expression) in a frame. */
   clickIn(name: FrameName | "page", find: string, options?: { ctrl?: boolean }): Promise<boolean>;
+  /** Real mouse drag in the page, over an element: from and to are parts of its width. */
+  drag(find: string, from: number, to: number): Promise<boolean>;
   /** Clicks the toolbar icon. */
   icon(): Promise<void>;
   /** Answers "allow" in the window that asks for the permission, in the browsers that open one. */
