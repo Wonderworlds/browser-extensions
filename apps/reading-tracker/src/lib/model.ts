@@ -249,6 +249,10 @@ export const scannedWorkSchema = z.object({
   /** Last read chapter, when the page shows it. */
   read: chapterNumber.nullable(),
   total: chapterNumber.nullable(),
+  /** Empty when the list does not name them. */
+  authors: authorsSchema.default([]),
+  /** Status that the reader gave to this work; null when only the list tells. */
+  state: workStateSchema.nullable().default(null),
 });
 export type ScannedWork = z.infer<typeof scannedWorkSchema>;
 

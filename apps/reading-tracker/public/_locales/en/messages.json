@@ -3455,5 +3455,8 @@
         "content": "$1"
       }
     }
+  },
+  "importOwnState": {
+    "message": "As on the page"
   }
 }

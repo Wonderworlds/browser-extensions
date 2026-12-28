@@ -223,13 +223,25 @@ test("imports the lists of the page after a review", async () => {
           cover: null,
           read: 2,
           total: 9,
+          authors: ["Mara Voss"],
+          state: null,
         },
-        { title: "Work", key: "/w", url: "https://a.test/w", cover: null, read: 1, total: 12 },
+        {
+          title: "Work",
+          key: "/w",
+          url: "https://a.test/w",
+          cover: null,
+          read: 1,
+          total: 12,
+          authors: [],
+          state: null,
+        },
       ],
     },
   ];
   await show(
-    { analysis: makeAnalysis({ kind: "other", key: null }), siteId: "site" },
+    // The page has just opened: its site is not in the state of the tab yet.
+    { analysis: makeAnalysis({ kind: "other", key: null }), siteId: null },
     {
       ...library,
       works: { iron },
@@ -242,6 +254,7 @@ test("imports the lists of the page after a review", async () => {
   siteTags = { "https://a.test/p": ["Steam-punk", "Mystery", "Drama"] };
   const rows = screen.getAllByRole("listitem");
   expect(rows.map((row) => within(row).getByRole("checkbox"))).toHaveLength(2);
+  expect(rows.at(0)?.textContent).toContain("Mara Voss");
   expect(rows.at(1)?.textContent).toContain("Déjà suivie, on garde le ch. 7");
   fireEvent.click(screen.getByRole("button", { name: "Récupérer les tags" }));
   // Iron Mist has tags already: its page is not read.
@@ -260,7 +273,11 @@ test("imports the lists of the page after a review", async () => {
 test("a scan that ends after the import does not bring its lists back", async () => {
   const work = { title: "Sept Phares", key: "/p", url: "https://a.test/p", cover: null };
   const lists: ScannedList[] = [
-    { name: "Reading", state: "reading", works: [{ ...work, read: 2, total: 9 }] },
+    {
+      name: "Reading",
+      state: "reading",
+      works: [{ ...work, read: 2, total: 9, authors: [], state: null }],
+    },
   ];
   scanned = lists;
   const analysis = makeAnalysis({ kind: "other", key: null });

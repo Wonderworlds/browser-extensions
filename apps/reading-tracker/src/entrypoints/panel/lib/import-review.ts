@@ -19,13 +19,21 @@ import { typeOfSite } from "@/lib/work-types";
 import { z } from "@/lib/zod";
 
 export const SKIP = "skip";
+/** Each work keeps the status that the page gives it; the others follow the name of the list. */
+export const OWN = "own";
 
 /** A list found in the page and where its works go. */
 export const importListSchema = scannedListSchema.extend({
   siteId: z.string(),
-  destination: z.union([workStateSchema, z.literal(SKIP)]),
+  destination: z.union([workStateSchema, z.literal([SKIP, OWN])]),
 });
 export type ImportList = z.infer<typeof importListSchema>;
+
+export const hasOwnStates = ({ works }: Pick<ScannedList, "works">): boolean =>
+  works.some((work) => work.state !== null);
+
+const defaultDestination = (list: ScannedList): ImportList["destination"] =>
+  hasOwnStates(list) ? OWN : list.state;
 
 /** Adds the lists of a new analysis; a list seen again is completed, its destination is kept. */
 export function mergeLists(
@@ -39,9 +47,11 @@ export function mergeLists(
     const old = lists[index];
     if (old) {
       const works = new Map([...old.works, ...list.works].map((work) => [work.key, work]));
-      lists[index] = { ...old, works: [...works.values()] };
+      const next = { ...old, works: [...works.values()] };
+      const untouched = old.destination === defaultDestination(old);
+      lists[index] = untouched ? { ...next, destination: defaultDestination(next) } : next;
     } else {
-      lists.push({ ...list, siteId, destination: list.state });
+      lists.push({ ...list, siteId, destination: defaultDestination(list) });
     }
   }
   return lists;
@@ -144,14 +154,15 @@ function reviewItem(
 /** The works to import, once each: the first list that has a work decides of its state. */
 function worksToImport(lists: readonly ImportList[]) {
   const works = new Map<string, { list: Destination; scanned: ScannedWork }>();
-  for (const { siteId, destination, works: found } of lists) {
+  for (const { siteId, destination, state: named, works: found } of lists) {
     if (destination === SKIP) {
       continue;
     }
     for (const scanned of found) {
       const id = sourceId(siteId, scanned.key);
       if (!works.has(id)) {
-        works.set(id, { list: { siteId, state: destination }, scanned });
+        const state = destination === OWN ? (scanned.state ?? named) : destination;
+        works.set(id, { list: { siteId, state }, scanned });
       }
     }
   }
@@ -212,6 +223,9 @@ const sourceOf = ({ scanned, siteId }: ReviewItem): Source => ({
   lastReadAt: null,
 });
 
+const authorsOf = ({ scanned }: ReviewItem): string[] | null =>
+  scanned.authors.length > 0 ? scanned.authors : null;
+
 function newWork(item: ReviewItem, now: number, id: string): Work {
   const { scanned, state } = item;
   const read = item.read ?? 0;
@@ -221,7 +235,8 @@ function newWork(item: ReviewItem, now: number, id: string): Work {
     altTitles: [],
     typeId: item.typeId,
     familyId: null,
-    authors: null, // Read on the page of the work, when it is opened.
+    // null: read on the page of the work, when it is opened.
+    authors: authorsOf(item),
     cover: scanned.cover,
     state,
     total: scanned.total === null ? null : Math.max(scanned.total, read),
@@ -257,6 +272,7 @@ function updatedWork(work: Work, item: ReviewItem, now: number): Work {
       work.total === null && item.total === null
         ? null
         : Math.max(work.total ?? 0, item.total ?? 0, readThrough),
+    authors: work.authors ?? authorsOf(item),
     cover: work.cover ?? item.scanned.cover,
     sources: item.link ? [...work.sources, sourceOf(item)] : work.sources,
     updatedAt: now,

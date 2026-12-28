@@ -1,6 +1,7 @@
 import { type ScannedList, type ScannedWork, scannedListSchema, type WorkState } from "../model";
 import { fold } from "../text";
 import { pageUrl } from "./analyse";
+import { cardAuthors, cardStates } from "./cards";
 import { imageUrl, isAside, metaContent, type PageLink, pageLinks, textOf } from "./dom";
 import { progressInText } from "./numbers";
 import { cleanTitle, type SiteNames, slugScore, withoutLabel, withoutLabels } from "./titles";
@@ -147,6 +148,8 @@ function toWork(card: Card, chapters: PageLink[], base: string, site: SiteNames)
     cover: imageUrl(card.element.querySelector("img"), base),
     read: progress.read ?? readChapterLink(card, chapters),
     total: progress.total,
+    authors: cardAuthors(card.element, title),
+    state: null,
   } satisfies ScannedWork;
 }
 
@@ -256,13 +259,16 @@ function readLists(doc: Document, base: string): ScannedList[] {
     }
     const list = byName.get(name) ?? { name, state: state ?? "reading", works: [] };
     const known = new Set(list.works.map(({ key }) => key));
-    for (const card of cards) {
+    const found = cards.flatMap((card) => {
       const work = known.has(card.key) ? null : toWork(card, chapters, base, site);
-      if (work) {
-        known.add(card.key);
-        list.works.push(work);
+      if (!work) {
+        return [];
       }
-    }
+      known.add(card.key);
+      return [{ element: card.element, title: work.title, work }];
+    });
+    const states = cardStates(found);
+    list.works.push(...found.map(({ work }, at) => ({ ...work, state: states[at] ?? null })));
     byName.set(name, list);
   }
   return [...byName.values()].flatMap((list) => {

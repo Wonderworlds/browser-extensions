@@ -1086,6 +1086,38 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await shows("Sites suivis");
     },
   ],
+  [
+    "an import keeps the authors and the status of each book",
+    async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
+      await driver.goto(`${sites.scan}/shelf`);
+      await openPanel();
+      await press("panel", "Ajouter ou importer");
+      await until("import tab", () =>
+        driver.clickIn("panel", byText("Importer une liste", "button, [role=tab]")),
+      );
+      await press("panel", "Analyser la page");
+      await sees("panel", "3 œuvres trouvées");
+      await sees("panel", "Selon la page");
+      await press("panel", "Vérifier les 3 œuvres");
+      await sees("panel", "Mara Voss");
+      await shot("06-import-authors");
+      await press("panel", "Récupérer aussi les tags du site"); // Unchecks it.
+      await press("panel", "Importer 3 œuvres");
+      await sees("panel", "Import terminé");
+      const added = Object.values((await stored()).works).filter((item) =>
+        ["Paper Harbour", "Salt and Ash", "The Quiet Mill"].includes(item.title),
+      );
+      equal(
+        "authors and status",
+        added.map((item) => `${item.title} ${item.authors} ${item.state}`).toSorted(),
+        [
+          "Paper Harbour Mara Voss done",
+          "Salt and Ash Tomo Ishida reading",
+          "The Quiet Mill Élise Marchand todo",
+        ],
+      );
+    },
+  ],
 ];
 
 async function runBrowser(name: string): Promise<boolean> {

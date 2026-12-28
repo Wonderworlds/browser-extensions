@@ -50,6 +50,8 @@ test("one list per heading, with covers and progress", () => {
       cover: "https://lantern.test/c/iron-mist.jpg",
       read: 12,
       total: 140,
+      authors: [],
+      state: null,
     },
     {
       title: "Red Sand",
@@ -58,6 +60,8 @@ test("one list per heading, with covers and progress", () => {
       cover: "https://lantern.test/c/red-sand.jpg",
       read: 3,
       total: 77,
+      authors: [],
+      state: null,
     },
   ]);
   expect(lists[1]?.works[0]).toMatchObject({ title: "Old Lantern", read: 40, total: 40 });
