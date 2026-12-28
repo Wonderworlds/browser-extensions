@@ -7,8 +7,8 @@ import { transact } from "./store";
 import { toContent } from "./view";
 
 /**
- * Number of chapters of a work just opened: read once on the work's own page, when the chapter
- * page does not say it. One request to the site being read, per work and browser session.
+ * Number of chapters and authors of a work just opened: read once on the work's own page, when
+ * they are not known. One request to the site being read, per work and browser session.
  */
 
 /** Page of the work to read, null when nothing is missing or when it is the displayed one. */
@@ -20,17 +20,17 @@ export function pageToLearn(
   if (!analysis || !siteId || !workId || !key || analysis.kind !== "chapter") {
     return null;
   }
-  const source = findTracked(library, siteId, key)?.source;
+  const { work, source } = findTracked(library, siteId, key) ?? {};
   const url = source ? new URL(source.url) : null;
   return source &&
-    source.total === null &&
+    (source.total === null || work?.authors === null) &&
     url?.origin === analysis.origin &&
     source.url !== analysis.url
     ? source
     : null;
 }
 
-export async function learnTotal(tabId: number): Promise<void> {
+export async function learnWork(tabId: number): Promise<void> {
   const source = await transact(async (transaction) => {
     const found = pageToLearn(await transaction.library(), await transaction.tab(tabId));
     const known = found ? await learnedItem.getValue() : [];

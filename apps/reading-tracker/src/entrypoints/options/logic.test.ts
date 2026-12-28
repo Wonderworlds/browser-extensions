@@ -23,6 +23,7 @@ const brume = makeWork({
   id: "brume",
   title: "Brume de fer",
   altTitles: ["Iron Mist"],
+  authors: ["Élise Marchand"],
   tags: ["steampunk", "lesoir"],
   readThrough: 7,
   total: 12,
@@ -58,9 +59,10 @@ const found = (over: Partial<Filters>) =>
   idsOf(filterWorks(library, { ...NO_FILTERS, ...over })).toSorted();
 
 describe("filterWorks", () => {
-  test("searches titles, other titles and sagas without accents", () => {
+  test("searches titles, other titles, authors and sagas without accents", () => {
     expect(found({ query: "iron mist" })).toEqual(["brume"]);
     expect(found({ query: "MAREES" })).toEqual(["etale"]);
+    expect(found({ query: "elise march" })).toEqual(["brume"]);
     expect(found({ query: "  " })).toHaveLength(3);
   });
 

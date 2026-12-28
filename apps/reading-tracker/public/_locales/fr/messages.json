@@ -835,7 +835,7 @@
     "message": "Rechercher dans la bibliothèque"
   },
   "optSearchHint": {
-    "message": "Titre ou saga"
+    "message": "Titre, saga ou auteur"
   },
   "optByState": {
     "message": "Filtrer par état"
@@ -1943,6 +1943,20 @@
   },
   "formTitle": {
     "message": "Titre"
+  },
+  "formAuthors": {
+    "message": "Auteurs"
+  },
+  "formAuthorAdd": {
+    "message": "Ajouter un nom, puis Entrée"
+  },
+  "formAuthorRemove": {
+    "message": "Retirer $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
   "formChapter": {
     "message": "Chapitre lu"

@@ -85,6 +85,15 @@ function texts(value: unknown): string[] {
   );
 }
 
+/** "A, B", { name: "A" }, or a list of them. An object without a name says nothing. */
+function names(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => (Array.isArray(item) ? [] : names(item)));
+  }
+  const name = isObject(value) ? firstOf(value, ["name", "title"], text) : text(value);
+  return name === null ? [] : isObject(value) ? [name] : name.split(",");
+}
+
 const number = (value: unknown): number | null => {
   const n = typeof value === "string" && value.trim() ? Number(value) : value;
   return typeof n === "number" && Number.isFinite(n) && n > 0 && n <= MAX_CHAPTER ? n : null;
@@ -127,6 +136,18 @@ const TOTAL = [
   "total_chapters",
 ];
 const TAGS = ["genres", "genre", "tags", "themes", "theme", "categories", "demographics"];
+const AUTHORS = [
+  "authors",
+  "author",
+  "writers",
+  "writer",
+  "mangaka",
+  "creators",
+  "creator",
+  "artists",
+  "artist",
+  "illustrator",
+];
 const ADDRESS = ["url", "href", "link", "path", "permalink", "@id"];
 const SLUG = ["slug", "hid", "hash_id", "slug_id"];
 
@@ -137,6 +158,7 @@ export interface EmbeddedWork {
   status: string | null;
   total: number | null;
   tags: string[];
+  authors: string[];
   /** Every address found inside the object: chapters, public databases. */
   urls: string[];
 }
@@ -172,6 +194,7 @@ function toWork(item: Json, base: string): EmbeddedWork {
     status: firstOf(item, STATUS, text),
     // "Action, Drama" is sometimes a single text.
     tags: TAGS.flatMap((name) => texts(item[name])).flatMap((tag) => tag.split(/[,;|]/)),
+    authors: AUTHORS.flatMap((name) => names(item[name])),
     total: totals.length > 0 ? Math.max(...totals) : null,
     urls,
   };
@@ -198,6 +221,7 @@ function merge(a: EmbeddedWork, b: EmbeddedWork): EmbeddedWork {
     status: a.status ?? b.status,
     total: a.total ?? b.total,
     tags: [...a.tags, ...b.tags],
+    authors: [...a.authors, ...b.authors],
     urls: [...a.urls, ...b.urls],
   };
 }

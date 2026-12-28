@@ -616,3 +616,24 @@ test("a question says which page it is about, a message does not", async () => {
   await world.fromFrame(tabId, "work.follow", given);
   expect(world.get(tabId).view).toMatchObject({ toast: true, about: null });
 });
+
+test("missing authors are read on the page of the work, once, and never replaced", async () => {
+  const source = makeSource({ url: "https://a.test/w", total: 140 });
+  const given = (authors: string[] | null) =>
+    setLibrary([makeWork({ authors, sources: [source] })]);
+  const own = makeAnalysis({ kind: "work", url: "https://a.test/w", authors: ["Mara Voss"] });
+  const read = async () => {
+    const analysis = chapter(8);
+    const tabId = world.addTab(analysis.url, { pages: { "https://a.test/w": own } });
+    await world.load(tabId, analysis);
+    await settled();
+    return world.get(tabId).received.filter(({ type }) => type === "content.learn").length;
+  };
+  await given([]);
+  expect(await read()).toBe(0); // Emptied by the user.
+  await given(null);
+  expect(await read()).toBe(1);
+  expect((await workOf())?.authors).toEqual(["Mara Voss"]);
+  await given(null);
+  expect(await read()).toBe(0); // Already asked in this session of the browser.
+});

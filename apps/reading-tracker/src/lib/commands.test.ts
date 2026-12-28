@@ -110,8 +110,36 @@ describe("sources", () => {
     chapters: [],
     externalIds: {},
     altTitles: [],
+    authors: [],
     cover: null,
     ...over,
+  });
+
+  test("the first site that names the authors fills them, for good", () => {
+    const empty = run(withWorks(makeWork()), learn({ authors: [] }));
+    expect(work(empty).authors).toBeNull();
+    const filled = run(empty, learn({ authors: ["Mara Voss"] }));
+    expect(work(filled).authors).toEqual(["Mara Voss"]);
+    expect(work(run(filled, learn({ authors: ["Other"] }))).authors).toEqual(["Mara Voss"]);
+    const emptied = run(filled, { type: "editWork", id: "work", patch: { authors: [] } });
+    expect(work(run(emptied, learn({ authors: ["Mara Voss"] }))).authors).toEqual([]);
+    // Another edit does not touch them.
+    const renamed = run(filled, { type: "editWork", id: "work", patch: { title: "New" } });
+    expect(work(renamed).authors).toEqual(["Mara Voss"]);
+  });
+
+  test("merging completes unknown authors, and keeps the most recent ones", () => {
+    const merged = (mine: string[] | null, recent: string[] | null) =>
+      work(
+        run(withWorks(makeWork({ authors: mine, updatedAt: 1 })), {
+          type: "importLibrary",
+          mode: "merge",
+          library: withWorks(makeWork({ authors: recent, updatedAt: 2 })),
+        }),
+      ).authors;
+    expect(merged(["A"], null)).toEqual(["A"]);
+    expect(merged(["A"], ["B"])).toEqual(["B"]);
+    expect(merged(["A"], [])).toEqual([]);
   });
 
   test("learning keeps the user's total until the site has a new one", () => {

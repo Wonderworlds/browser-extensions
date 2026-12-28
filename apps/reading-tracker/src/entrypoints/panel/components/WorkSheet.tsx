@@ -55,6 +55,9 @@ export function WorkSheet({ work, library, tab }: { work: Work; library: Library
         <WorkCover title={work.title} cover={work.cover} className="h-18 w-13" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="break-words font-semibold text-[15px] leading-tight">{work.title}</h2>
+          {work.authors && work.authors.length > 0 && (
+            <p className="break-words text-xs">{work.authors.join(", ")}</p>
+          )}
           {saga && (
             <p className="text-muted-foreground text-xs">
               {volume === null ? saga.title : t("sheetVolumeOf", [saga.title, String(volume)])}

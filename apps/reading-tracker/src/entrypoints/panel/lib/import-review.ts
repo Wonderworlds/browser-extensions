@@ -194,6 +194,7 @@ function newWork(item: ReviewItem, now: number, id: string): Work {
     id,
     title: scanned.title,
     altTitles: [],
+    authors: null, // Read on the page of the work, when it is opened.
     cover: scanned.cover,
     state,
     total: scanned.total === null ? null : Math.max(scanned.total, read),

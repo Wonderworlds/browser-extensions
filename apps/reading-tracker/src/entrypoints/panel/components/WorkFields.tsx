@@ -19,6 +19,7 @@ import { type Saga, WORK_STATES } from "@/lib/model";
 import type { Picked, TabState } from "@/lib/tab-state";
 import { usePanel } from "../lib/use-panel";
 import { NEW_SAGA, NO_SAGA, type WorkFormValues } from "../lib/work-form";
+import { AuthorsField } from "./AuthorsField";
 
 type FormApi = UseFormReturn<WorkFormValues>;
 type PickableField = "title" | "cover" | "total";
@@ -212,6 +213,7 @@ export function WorkFields({
         </div>
       </div>
       <TextField form={form} name="title" label={t("formTitle")} pick={tab} maxLength={500} />
+      <AuthorsField form={form} />
       <div className="grid grid-cols-2 gap-3">
         {reading && (
           <TextField

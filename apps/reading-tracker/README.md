@@ -77,7 +77,8 @@ then asks again for the permission of the sites: a file cannot grant it.
 ## Privacy
 
 There is no server. The extension only contacts the sites being read: it loads the covers they
-publish and, once per work, the work's own page, to know how many chapters exist. Feedback opens a
+publish and, once per work, the work's own page, to know its authors and how
+many chapters exist. Feedback opens a
 public GitHub form in a tab; nothing is sent without the user.
 
 Covers are loaded from the site that published them each time they are displayed, without telling

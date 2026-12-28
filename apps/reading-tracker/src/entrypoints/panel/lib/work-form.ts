@@ -1,6 +1,7 @@
 import type { Command } from "@/lib/commands";
 import { t } from "@/lib/i18n";
 import {
+  authorsSchema,
   chapterNumber,
   type Library,
   type PageAnalysis,
@@ -36,6 +37,8 @@ export const workFormSchema = z
       .trim()
       .min(1, { error: () => t("formTitleMissing") })
       .max(500),
+    /** null: not known and not touched. An empty list is a choice of the user. */
+    authors: authorsSchema.nullable(),
     cover: z
       .string()
       .trim()
@@ -63,6 +66,7 @@ const numberText = (n: number | null): string => (n === null ? "" : String(n));
 
 export const EMPTY_FORM: WorkFormValues = {
   title: "",
+  authors: null,
   cover: "",
   chapter: "",
   total: "",
@@ -81,6 +85,7 @@ export function formOfPage(page: PageAnalysis | null): WorkFormValues {
   return {
     ...EMPTY_FORM,
     title: page.title ?? "",
+    authors: page.authors.length > 0 ? page.authors : null,
     cover: page.cover ?? "",
     chapter: read > 0 ? String(read) : "",
     total: numberText(page.total),
@@ -92,6 +97,7 @@ export function formOfWork(work: Work): WorkFormValues {
   return {
     ...EMPTY_FORM,
     title: work.title,
+    authors: work.authors,
     cover: work.cover ?? "",
     total: numberText(work.total),
     state: work.state,
@@ -170,6 +176,7 @@ export function commandsToAdd(
         id,
         title: form.title,
         altTitles: [...altTitles.values()].slice(0, 100),
+        authors: form.authors,
         cover: form.cover || null,
         state: form.state,
         total: parseNumber(form.total),
@@ -196,6 +203,8 @@ export function commandsToEdit(
     id: work.id,
     patch: {
       title: form.title,
+      // Untouched: the site may have named them since the form was opened.
+      ...(form.authors ? { authors: form.authors } : {}),
       cover: form.cover || null,
       total: parseNumber(form.total),
       saga,

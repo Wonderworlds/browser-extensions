@@ -2,6 +2,7 @@ import type { z } from "@/lib/zod";
 import { analysisSchema, type KnownChapter, type PageAnalysis, type Selectors } from "../model";
 import { titleKey } from "../text";
 import { type Address, absoluteUrl, readAddress } from "./address";
+import { cleanAuthors, pageAuthors } from "./authors";
 import { type ChapterList, readChapters } from "./chapters";
 import { isComplete, metaImage, pageAltTitles, pageCover, pageStatus } from "./details";
 import {
@@ -51,6 +52,7 @@ function emptyAnalysis(url: string): PageAnalysis {
     complete: null,
     externalIds: {},
     tags: [],
+    authors: [],
     chapters: [],
     pages: 0,
     hasZone: false,
@@ -180,6 +182,7 @@ function validated(analysis: PageAnalysis): PageAnalysis {
     total: valid(shape.total, analysis.total, null),
     externalIds: valid(shape.externalIds, analysis.externalIds, {}),
     tags: valid(shape.tags, analysis.tags, []),
+    authors: valid(shape.authors, analysis.authors, []),
     chapters: valid(shape.chapters, analysis.chapters, []),
   };
 }
@@ -298,15 +301,16 @@ function withCurrent(chapters: KnownChapter[], chapter: number | null, url: stri
         .slice(-5_000);
 }
 
-/** Other titles and status: written in the page of the work, or in the data of any page. */
+/** Other titles, authors and status: written in the page of the work, or in the data of any page. */
 function readDetails(
   { doc }: Context,
   kind: "chapter" | "work",
   title: string | null,
   found: readonly (EmbeddedWork | null)[],
-): Pick<PageAnalysis, "altTitles" | "complete" | "tags"> {
+): Pick<PageAnalysis, "altTitles" | "complete" | "tags" | "authors"> {
   const isWork = kind === "work";
   const known = found.map((work) => isComplete(work?.status ?? null)).find((c) => c !== null);
+  const authors = cleanAuthors(found.flatMap((work) => work?.authors ?? []));
   const titles = found.flatMap((work) => work?.altTitles ?? []);
   return {
     altTitles: uniqueTitles([...titles, ...(isWork ? pageAltTitles(doc) : [])], title),
@@ -315,6 +319,8 @@ function readDetails(
       ...found.flatMap((work) => work?.tags ?? []),
       ...(isWork ? pageTags(doc) : []),
     ]),
+    // The data is surer than the texts: not mixed, a name may be written in two ways.
+    authors: authors.length > 0 || !isWork ? authors : pageAuthors(doc),
   };
 }
 
@@ -422,6 +428,7 @@ export function isBetter(before: PageAnalysis, after: PageAnalysis): boolean {
     (after.total ?? 0) > (before.total ?? 0) ||
     after.chapters.length > before.chapters.length ||
     after.tags.length > before.tags.length ||
+    after.authors.length > before.authors.length ||
     after.altTitles.length > before.altTitles.length ||
     Object.keys(after.externalIds).length > Object.keys(before.externalIds).length
   );
