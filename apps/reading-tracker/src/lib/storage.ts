@@ -13,6 +13,8 @@ export const settingsSchema = z.object({
   language: z.enum(LANGUAGES).default("fr"),
   /** When to offer to follow an unknown work: after a few pages, at once, or never. */
   offer: z.enum(["pages", "open", "never"]),
+  /** Offers to rate a work once it is finished, or once all its chapters are read. */
+  askRating: z.boolean().default(true),
   /** The panel takes its own place next to the page instead of floating above it. */
   docked: z.boolean(),
 });
@@ -21,7 +23,7 @@ export type Settings = z.infer<typeof settingsSchema>;
 /** Written directly by the pages of the extension. */
 export const settings = defineValidatedItem("local:settings", {
   schema: settingsSchema,
-  fallback: { theme: "system", language: "fr", offer: "pages", docked: false },
+  fallback: { theme: "system", language: "fr", offer: "pages", askRating: true, docked: false },
   version: 1,
 });
 

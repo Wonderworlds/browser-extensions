@@ -1,5 +1,6 @@
 import { undoOf } from "../commands";
 import type { Library, PageAnalysis, Site } from "../model";
+import { isUpToDate } from "../progress";
 import { settings } from "../storage";
 import { EMPTY_TAB, type TabState, type Toast } from "../tab-state";
 import { learnWork } from "./learning";
@@ -27,8 +28,11 @@ export async function contextOf(
   };
 }
 
-/** "Work finished", when the last change ended it. Undoing it keeps the chapters read. */
-export async function finishedToast(
+/**
+ * What to say when the last change ended the work, or read its last published chapter. Undoing
+ * "finished" keeps the chapters read.
+ */
+export async function endToast(
   transaction: Transaction,
   workId: string,
   before: Library,
@@ -36,12 +40,24 @@ export async function finishedToast(
 ): Promise<Toast | null> {
   const old = before.works[workId];
   const work = after.works[workId];
-  if (!old || work?.state !== "done" || old.state === "done") {
+  if (!old || !work) {
+    return null;
+  }
+  const { askRating } = await settings.getValue();
+  if (work.state !== "done") {
+    const caughtUp = work.readThrough > old.readThrough && isUpToDate(work) && !isUpToDate(old);
+    if (!caughtUp || !askRating || work.rating !== null || work.ratingAsked) {
+      return null;
+    }
+    await transaction.run([{ type: "askedRating", id: workId }]);
+    return { kind: "caughtUp", workId };
+  }
+  if (old.state === "done") {
     return null;
   }
   const state = old.state === "paused" ? "paused" : "reading";
   const undo = await transaction.saveUndo({ works: { [workId]: { ...work, state } }, rest: {} });
-  return { kind: "finished", workId, undo };
+  return { kind: "finished", workId, undo, rate: askRating };
 }
 
 const chapterTimers = new Map<number, { url: string; timer: ReturnType<typeof setTimeout> }>();
@@ -99,7 +115,7 @@ export async function seePage(
     if (toast?.kind === "autoLinked" && toast.undo === null) {
       toast = { ...toast, undo: await transaction.saveUndo(undoOf(before, after)) };
     } else if (tab.workId && !isQuestion(toast)) {
-      toast = (await finishedToast(transaction, tab.workId, before, after)) ?? toast;
+      toast = (await endToast(transaction, tab.workId, before, after)) ?? toast;
     }
     // Nothing is remembered about the pages of the sites that are not followed.
     if (context.site || context.tab !== EMPTY_TAB) {

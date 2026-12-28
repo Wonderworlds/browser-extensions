@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useLibrary, useTabId, useTabState } from "@/lib/hooks";
+import { asksRating } from "@/lib/tab-state";
 import { useTheme } from "@/lib/use-theme";
 import { ToastView } from "./ToastView";
 import { useReportedHeight } from "./use-frame";
@@ -22,7 +23,8 @@ export function App() {
     <main ref={frame} className="bg-popover text-popover-foreground">
       {!isNested && toast && stateLoaded && libraryLoaded && (
         <ToastView
-          key={`${state.url} ${JSON.stringify(toast)}`}
+          // A comment being written stays when the page changes its address.
+          key={`${asksRating(toast) ? "" : state.url} ${JSON.stringify(toast)}`}
           toast={toast}
           state={state}
           library={library}

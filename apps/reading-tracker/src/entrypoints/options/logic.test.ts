@@ -79,6 +79,14 @@ describe("filterWorks", () => {
   });
 });
 
+test("favorites are filtered with the search", () => {
+  const works = { ...library.works, brume: { ...brume, favorite: true } };
+  const shown = (query: string) =>
+    idsOf(filterWorks({ ...library, works }, { ...NO_FILTERS, favorites: true, query }));
+  expect(shown("")).toEqual(["brume"]);
+  expect(shown("kitsune")).toEqual([]);
+});
+
 test("toggleTag: no tag and the tags exclude each other", () => {
   expect(toggleTag(["a"], "b")).toEqual(["a", "b"]);
   expect(toggleTag(["a", "b"], "a")).toEqual(["b"]);
@@ -112,6 +120,14 @@ describe("sortWorks", () => {
       "brume",
       "etale",
     ]);
+  });
+
+  test("works without a rating are last, not lowest", () => {
+    const rated = [{ ...brume, rating: 0.5 }, kitsune, { ...etale, rating: 4.5 }];
+    const sorted = (direction: "ascending" | "descending") =>
+      idsOf(sortWorks(rated, { by: "rating", direction }));
+    expect(sorted("descending")).toEqual(["etale", "brume", "kitsune"]);
+    expect(sorted("ascending")).toEqual(["brume", "etale", "kitsune"]);
   });
 
   test("nextSort reverses the same column", () => {

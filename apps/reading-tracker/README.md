@@ -49,6 +49,12 @@ The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chro
 
 Nothing is asked at the end of a chapter. Opening a chapter further than the next one asks first.
 
+### Ratings, comments and favorites
+
+All optional, on the sheet of a work. The end of a work, and the first time its last published
+chapter is read, offer to rate and comment it; Settings → _Offers_ turns this off. "Not rated"
+(`null`) is not the lowest rating. Merging two copies loses neither a rating nor a favorite.
+
 ### Languages
 
 French by default, English in the settings. `t()` (`lib/i18n.ts`) reads `public/_locales` itself,

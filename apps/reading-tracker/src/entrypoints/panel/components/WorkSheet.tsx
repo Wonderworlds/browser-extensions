@@ -13,6 +13,7 @@ import { Switch } from "@repo/ui/components/switch";
 import { PencilIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { WorkCover } from "@/components/WorkCover";
 import { countLine, resumeLabel, STATE_KEYS } from "@/components/work-text";
 import { t } from "@/lib/i18n";
@@ -23,6 +24,7 @@ import { commandsToEdit, formOfWork, workFormSchema } from "../lib/work-form";
 import { ChapterList } from "./ChapterList";
 import { NoteField } from "./NoteField";
 import { OpenButton } from "./OpenButton";
+import { RatingField } from "./RatingField";
 import { ReadingStats } from "./ReadingStats";
 import { SourceList } from "./SourceList";
 import { TagsField } from "./TagsField";
@@ -51,7 +53,7 @@ export function WorkSheet({ work, library, tab }: { work: Work; library: Library
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4.5 overflow-y-auto p-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <WorkCover title={work.title} cover={work.cover} className="h-18 w-13" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="break-words font-semibold text-[15px] leading-tight">{work.title}</h2>
@@ -73,6 +75,12 @@ export function WorkSheet({ work, library, tab }: { work: Work; library: Library
             </p>
           )}
         </div>
+        <FavoriteButton
+          work={work}
+          onChange={(favorite) =>
+            void actions.run({ type: "editWork", id: work.id, patch: { favorite } })
+          }
+        />
       </div>
 
       {resume !== null && (
@@ -87,8 +95,9 @@ export function WorkSheet({ work, library, tab }: { work: Work; library: Library
       <ReadingStats work={work} />
       {tab.workId === work.id && tab.peek && <PeekSwitch chapter={tab.chapter} />}
       <StateField work={work} />
-      <TagsField work={work} tags={library.tags} />
+      <RatingField work={work} />
       <NoteField workId={work.id} note={work.note} />
+      <TagsField work={work} tags={library.tags} />
       <SourceList work={work} sites={library.sites} />
       <ChapterList work={work} />
 

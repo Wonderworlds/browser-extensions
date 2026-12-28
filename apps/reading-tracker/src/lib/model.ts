@@ -72,6 +72,10 @@ export const positionSchema = z.object({
 export type Position = z.infer<typeof positionSchema>;
 
 export const MAX_AUTHORS = 20;
+/** Stars given by the user, by half. */
+export const MAX_RATING = 5;
+export const ratingSchema = z.number().min(0.5).max(MAX_RATING).multipleOf(0.5);
+
 /** Names, in the order of the site. */
 export const authorsSchema = z.array(text(100)).max(MAX_AUTHORS);
 
@@ -84,6 +88,11 @@ export const workSchema = z.object({
    * them: an empty list stays empty.
    */
   authors: authorsSchema.nullable().default(null),
+  /** null: not rated, which is not the lowest rating. */
+  rating: ratingSchema.nullable().default(null),
+  favorite: z.boolean().default(false),
+  /** The rating was already offered when the last chapter published was read: only once. */
+  ratingAsked: z.boolean().default(false),
   cover: webUrl.nullable(),
   state: workStateSchema,
   /** Last known chapter, in the work's numbers. */

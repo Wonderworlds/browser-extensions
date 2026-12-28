@@ -8,6 +8,7 @@ import {
   librarySchema,
   originSchema,
   positionSchema,
+  ratingSchema,
   type Source,
   selectorsSchema,
   siteSchema,
@@ -41,7 +42,16 @@ const source = sourceSchema.omit({ lastReadAt: true });
 
 /** A work to create. `id` is chosen by the caller, so it can link to it at once. */
 export const newWorkSchema = workSchema
-  .omit({ createdAt: true, updatedAt: true, history: true, lastReadAt: true, reread: true })
+  .omit({
+    createdAt: true,
+    updatedAt: true,
+    history: true,
+    lastReadAt: true,
+    reread: true,
+    rating: true,
+    favorite: true,
+    ratingAsked: true,
+  })
   .partial({
     altTitles: true,
     authors: true,
@@ -65,9 +75,15 @@ const commands = [
     patch: workSchema
       .pick({ title: true, altTitles: true, cover: true, total: true, saga: true, note: true })
       .partial()
-      // Not from the schema of a work: its default would erase the authors at each edit.
-      .extend({ authors: authorsSchema.optional() }),
+      // Not from the schema of a work: their defaults would erase them at each edit.
+      .extend({
+        authors: authorsSchema.optional(),
+        rating: ratingSchema.nullable().optional(),
+        favorite: z.boolean().optional(),
+      }),
   }),
+  /** The rating was offered: not asked again at each new chapter. */
+  z.object({ type: z.literal("askedRating"), id }),
   z.object({ type: z.literal("setState"), ids, state: workStateSchema }),
   z.object({ type: z.literal("removeWorks"), ids }),
 
@@ -217,6 +233,9 @@ function addWorks(library: Library, { works }: CommandOf<"addWorks">, now: numbe
       extra: given.extra ?? [],
       position: given.position ?? null,
       reread: null,
+      rating: null,
+      favorite: false,
+      ratingAsked: false,
       saga: given.saga ?? null,
       note: given.note ?? "",
       externalIds: given.externalIds ?? {},
@@ -430,6 +449,14 @@ function learnSource(library: Library, command: CommandOf<"learnSource">, now: n
 
 const readLast = (a: Work, b: Work): Work => ((a.lastReadAt ?? 0) >= (b.lastReadAt ?? 0) ? a : b);
 
+/** What the user thinks of the work: nothing said on one side only is lost. */
+const mergeOpinion = (recent: Work, old: Work) => ({
+  rating: recent.rating ?? old.rating,
+  favorite: recent.favorite || old.favorite,
+  ratingAsked: recent.ratingAsked || old.ratingAsked,
+  note: recent.note || old.note,
+});
+
 /** Two copies of a work: the most recently changed one wins, the furthest progress is kept. */
 function mergeWork(a: Work, b: Work): Work {
   const [recent, old] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a];
@@ -446,6 +473,7 @@ function mergeWork(a: Work, b: Work): Work {
     ...reading,
     altTitles: mergeTitles(recent, [old.title, ...old.altTitles]),
     authors: recent.authors ?? old.authors,
+    ...mergeOpinion(recent, old),
     cover: recent.cover ?? old.cover,
     total: recent.total === null ? old.total : Math.max(recent.total, old.total ?? 0),
     position,
@@ -455,7 +483,6 @@ function mergeWork(a: Work, b: Work): Work {
       (x, y) => x.at - y.at,
     ),
     tags: [...new Set([...recent.tags, ...old.tags])],
-    note: recent.note || old.note,
     externalIds: { ...old.externalIds, ...recent.externalIds },
     sources: uniqueBy([...old.sources, ...recent.sources], (s) => `${s.siteId} ${s.key}`),
     createdAt: Math.min(a.createdAt, b.createdAt),
@@ -623,6 +650,8 @@ const handlers: Handlers = {
         ? { altTitles: mergeTitles({ ...work, title: patch.title }, [work.title]) }
         : {}),
     })),
+  askedRating: (library, { id: workId }, now) =>
+    updateWork(library, workId, now, () => ({ ratingAsked: true })),
   setState: (library, { ids: workIds, state }, now) =>
     workIds.reduce(
       (next, workId) =>

@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@repo/ui/components/select";
 import { SearchIcon } from "lucide-react";
+import { FavoritesFilter } from "@/components/FavoriteButton";
 import { STATE_KEYS } from "@/components/work-text";
 import { t } from "@/lib/i18n";
 import type { Site } from "@/lib/model";
@@ -98,6 +99,10 @@ export function LibraryFilters({
             ))}
           </SelectContent>
         </Select>
+        <FavoritesFilter
+          on={filters.favorites}
+          onChange={(favorites) => onChange({ ...filters, favorites })}
+        />
         <Button variant="outline" className="ml-auto" onClick={onManageTags}>
           {t("optManageTags")}
         </Button>

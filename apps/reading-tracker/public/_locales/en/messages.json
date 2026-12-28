@@ -2077,7 +2077,7 @@
     }
   },
   "sheetNote": {
-    "message": "Personal note"
+    "message": "Comment"
   },
   "sheetNotePlaceholder": {
     "message": "Only for you"
@@ -2416,5 +2416,119 @@
   },
   "importTagsEmpty": {
     "message": "No tag was found on the site. The works can be imported without tags."
+  },
+  "favorite": {
+    "message": "Favorite"
+  },
+  "favorites": {
+    "message": "Favorites"
+  },
+  "favoriteAdd": {
+    "message": "Add to favorites: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "favoriteRemove": {
+    "message": "Remove from favorites: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelFavorites": {
+    "message": "Favorites, in every state"
+  },
+  "panelNoFavorite": {
+    "message": "No favorite. Press the heart on the sheet of a work to add one."
+  },
+  "optional": {
+    "message": "(optional)"
+  },
+  "rating": {
+    "message": "My rating"
+  },
+  "ratingValue": {
+    "message": "$P1$ out of 5",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ratingNone": {
+    "message": "No rating"
+  },
+  "ratingClear": {
+    "message": "Clear the rating"
+  },
+  "rateFinishedText": {
+    "message": "“$P1$” is complete, and you have read everything.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "rateCaughtUp": {
+    "message": "You are up to date"
+  },
+  "rateCaughtUpOne": {
+    "message": "“$P1$”: the only published chapter is read.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "rateCaughtUpMany": {
+    "message": "“$P1$”: the $P2$ published chapters are read.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "rateReopen": {
+    "message": "Not finished yet"
+  },
+  "rateNever": {
+    "message": "Stop offering to rate"
+  },
+  "rateSaved": {
+    "message": "Rating saved"
+  },
+  "rateCommentSaved": {
+    "message": "Comment saved"
+  },
+  "rateSavedText": {
+    "message": "Find it on the sheet of the work."
+  },
+  "rateChange": {
+    "message": "Change"
+  },
+  "rateOff": {
+    "message": "Understood"
+  },
+  "rateOffText": {
+    "message": "This message will not be displayed again. You can turn it back on in the settings."
+  },
+  "rateReopened": {
+    "message": "Work set back to reading"
+  },
+  "rateReopenedText": {
+    "message": "Your progress is kept."
+  },
+  "optRate": {
+    "message": "Offer to rate a work"
+  },
+  "optRateText": {
+    "message": "When you finish it, or when you have read every published chapter. The rating and the comment can still be changed on its sheet."
   }
 }

@@ -2,7 +2,7 @@ import { findMatches } from "../match";
 import type { Library, PageAnalysis, Site, Work } from "../model";
 import { currentRead, isElsewhere, maxRead } from "../progress";
 import type { Settings } from "../storage";
-import type { TabState, Toast, ToastKind } from "../tab-state";
+import { asksRating, type TabState, type Toast, type ToastKind } from "../tab-state";
 import { titleKey } from "../text";
 import { keyOf } from "./facts";
 
@@ -48,6 +48,7 @@ export const CARRIED: readonly ToastKind[] = [
   "autoLinked",
   "linked",
   "finished",
+  "caughtUp",
   "removed",
 ];
 const INFOS: readonly ToastKind[] = [...CARRIED, "siteAdded", "resumed", "nextByButton"];
@@ -224,6 +225,10 @@ export function isStillValid(toast: Toast, tab: TabState, tracked: Work | null, 
       return analysis?.hasZone === false;
     case "missing":
       return analysis?.missing === true;
+    case "finished":
+    case "caughtUp":
+      // It has no end of its own: another work being read closes it.
+      return !asksRating(toast) || tracked === null || tracked.id === toast.workId;
     default:
       return true;
   }

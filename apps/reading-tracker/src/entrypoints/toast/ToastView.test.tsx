@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { browser } from "wxt/browser";
 import { EMPTY_LIBRARY } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
+import { settings } from "@/lib/storage";
 import { EMPTY_TAB, type TabState, type Toast } from "@/lib/tab-state";
 import { makeAnalysis, makeWork } from "@/lib/test-utils";
 import { ToastView } from "./ToastView";
@@ -192,4 +193,50 @@ test("autoLinked: separating is one message, which also undoes the link", async 
   show({ kind: "autoLinked", workId: "w", undo: "u" });
   fireEvent.click(button("Séparer"));
   await waitFor(() => expect(sent).toEqual([["work.separate", {}]]));
+});
+
+describe("rating a work", () => {
+  const finished: Toast = { kind: "finished", workId: "w", undo: "u", rate: true };
+  const field = () => screen.getByLabelText<HTMLTextAreaElement>(/Commentaire/);
+
+  test("nothing has to be answered", async () => {
+    show(finished);
+    expect(button("Enregistrer").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button("Pas maintenant"));
+    await waitFor(() => expect(sent).toEqual([["toast.show", { toast: null }]]));
+  });
+
+  test("saves only what was given", async () => {
+    show({ kind: "caughtUp", workId: "w" });
+    expect(screen.getByText("« Brume de fer » : les 12 chapitres parus sont lus.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "4,5 sur 5" }));
+    fireEvent.click(button("Enregistrer"));
+    await screen.findByText("Note enregistrée");
+    fireEvent.click(button("Modifier"));
+    fireEvent.change(field(), { target: { value: "Lent au début" } });
+    fireEvent.click(button("Enregistrer"));
+    await screen.findByText("Commentaire enregistré");
+    expect(sent).toEqual([
+      ["library.run", { type: "editWork", id: "w", patch: { rating: 4.5 } }],
+      ["library.run", { type: "editWork", id: "w", patch: { note: "Lent au début" } }],
+    ]);
+  });
+
+  test("can be turned off, and the work reopened", async () => {
+    show(finished);
+    fireEvent.click(button("Ne plus proposer de noter"));
+    await screen.findByText("C’est noté");
+    expect((await settings.getValue()).askRating).toBe(false);
+    fireEvent.click(button("Annuler"));
+    fireEvent.click(await screen.findByRole("button", { name: "Pas encore terminée" }));
+    await screen.findByText("Œuvre remise en cours");
+    expect((await settings.getValue()).askRating).toBe(true);
+    expect(sent).toEqual([["library.run", { type: "setState", ids: ["w"], state: "reading" }]]);
+  });
+
+  test("without the setting, the end of a work is only a message", () => {
+    show({ ...finished, rate: false });
+    expect(screen.getByRole("status").textContent).toContain("Œuvre terminée");
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
 });

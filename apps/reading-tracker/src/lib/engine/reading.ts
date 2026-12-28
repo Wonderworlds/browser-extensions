@@ -14,7 +14,7 @@ import { openIn } from "./nav";
 import { chapterToken, isQuestion, pageQuestion } from "./questions";
 import { type Transaction, transact } from "./store";
 import { toContent } from "./view";
-import { contextOf, finishedToast, watchChapter } from "./visits";
+import { contextOf, endToast, watchChapter } from "./visits";
 
 /** Reading: position in the chapter, chapters read, answers to the questions about them. */
 
@@ -79,11 +79,10 @@ async function record(
   command: Command,
 ): Promise<void> {
   const { before, after } = await transaction.run([command]);
-  const finished = tab.workId ? await finishedToast(transaction, tab.workId, before, after) : null;
-  await transaction.setTab(
-    tabId,
-    finished && !isQuestion(tab.toast) ? { ...tab, toast: finished } : tab,
-  );
+  // Nothing is offered over a question: it would not be displayed, and not offered again.
+  const workId = isQuestion(tab.toast) ? null : tab.workId;
+  const ended = workId === null ? null : await endToast(transaction, workId, before, after);
+  await transaction.setTab(tabId, ended ? { ...tab, toast: ended } : tab);
 }
 
 export function onProgress(tabId: number, progress: PageProgress): Promise<void> {

@@ -221,7 +221,7 @@ describe("followed work", () => {
   test("a message stays on the next page, a question does not", () => {
     const library = libraryOf([reading()]);
     const next = { url: "https://a.test/w/8b" };
-    const finished = { kind: "finished", workId: "work", undo: "u" } as const;
+    const finished = { kind: "finished", workId: "work", undo: "u", rate: false } as const;
     expect(see({ library, tab: shown({ toast: finished }) }, next).toast).toEqual(finished);
     const jump = { kind: "jump", workId: "work", lastRead: 1, chapter: 5 } as const;
     expect(see({ library, tab: shown({ toast: jump }) }, next).toast).toBeNull();
@@ -230,6 +230,16 @@ describe("followed work", () => {
     expect(see({ library, tab: shown({ toast: finished }) }, far).toast).toMatchObject({
       kind: "jump",
     });
+  });
+
+  test("the offer to rate stays on the next page, until another work is read", () => {
+    const other = reading({ id: "other", sources: [makeSource({ key: "/other" })] });
+    const library = libraryOf([reading(), other]);
+    const toast = { kind: "caughtUp", workId: "work" } as const;
+    const tab = shown({ toast });
+    expect(see({ library, tab }, { url: "https://a.test/", kind: "other" }).toast).toEqual(toast);
+    const page = { url: "https://a.test/other/8", key: "/other" };
+    expect(see({ library, tab }, page).toast).toBeNull();
   });
 
   test("'just a look' ends with the chapter", () => {
