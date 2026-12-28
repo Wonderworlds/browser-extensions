@@ -1,6 +1,5 @@
 import { browser } from "wxt/browser";
 import { groupOf } from "../progress";
-import { libraryItem } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { log } from "./log";
 import { type OpenRequest, openTarget } from "./open-target";
@@ -25,7 +24,7 @@ async function pageLeft(tabId: number, state: TabState): Promise<TabState["back"
 }
 
 export async function openIn(tabId: number | null, request: OpenWorkRequest): Promise<boolean> {
-  const url = await transact(async (transaction) => {
+  const url = await transact(tabId, async (transaction) => {
     const { works, sites } = await transaction.library();
     const work = works[request.workId];
     const found = work && openTarget(work, request);
@@ -62,7 +61,7 @@ export async function openIn(tabId: number | null, request: OpenWorkRequest): Pr
 }
 
 export async function goBack(tabId: number): Promise<void> {
-  const back = await transact(async (transaction) => {
+  const back = await transact(tabId, async (transaction) => {
     const state = await transaction.tab(tabId);
     if (state.back) {
       await transaction.setTab(tabId, { ...state, back: null, opening: null, toast: null });
@@ -75,25 +74,44 @@ export async function goBack(tabId: number): Promise<void> {
 }
 
 /** The options page already open: Chrome lists the extension's pages, Firefox shows their address. */
-async function findOptionsTab(page: string): Promise<number | undefined> {
+async function findOptionsTab(page: string, windowId?: number): Promise<number | undefined> {
   try {
     if (typeof browser.runtime.getContexts === "function") {
       const contexts = await browser.runtime.getContexts({ contextTypes: ["TAB"] });
-      return contexts.find((item) => item.documentUrl?.startsWith(page))?.tabId;
+      return contexts.find(
+        (item) =>
+          item.documentUrl?.startsWith(page) &&
+          (windowId === undefined || item.windowId === windowId),
+      )?.tabId;
     }
-    return (await browser.tabs.query({})).find((tab) => tab.url?.startsWith(page))?.id;
+    return (await browser.tabs.query(windowId === undefined ? {} : { windowId })).find((tab) =>
+      tab.url?.startsWith(page),
+    )?.id;
   } catch (error) {
     log.debug("options page not searched", error);
     return undefined;
   }
 }
 
-export async function openOptions(section: "library" | "settings" | "tags"): Promise<void> {
+/** Window of the tab, when it matters: with several lists, each window shows its own. */
+async function windowToUse(tabId: number | null): Promise<number | undefined> {
+  const lists = await transact(tabId, (transaction) => transaction.lists());
+  return tabId === null || lists.length === 1
+    ? undefined
+    : (await browser.tabs.get(tabId)).windowId;
+}
+
+/** `from`: tab where the user asks for it. */
+export async function openOptions(
+  section: "library" | "settings" | "tags",
+  from: number | null,
+): Promise<void> {
   const page = browser.runtime.getURL("/options.html");
   const url = `${page}#${section}`;
-  const tabId = await findOptionsTab(page);
+  const windowId = await windowToUse(from);
+  const tabId = await findOptionsTab(page, windowId);
   if (tabId === undefined) {
-    await browser.tabs.create({ url });
+    await browser.tabs.create({ url, ...(windowId === undefined ? {} : { windowId }) });
     return;
   }
   const tab = await browser.tabs.update(tabId, { active: true, url });
@@ -103,14 +121,15 @@ export async function openOptions(section: "library" | "settings" | "tags"): Pro
 }
 
 /** Keyboard shortcut: the most recently read work, in the current tab. */
-export async function resumeLast(tabId: number | undefined): Promise<void> {
-  const library = await libraryItem.getValue();
+export async function resumeLast(given: number | undefined): Promise<void> {
+  const tabId = given ?? (await activeTab());
+  const library = await transact(tabId, (transaction) => transaction.library());
   const works = Object.values(library.works)
     .filter((work) => work.lastReadAt !== null && groupOf(work) !== "done")
     .toSorted((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
   const work = works.find((item) => openTarget(item, {}) !== null);
   if (work) {
-    await openIn(tabId ?? (await activeTab()), { workId: work.id, newTab: false });
+    await openIn(tabId, { workId: work.id, newTab: false });
   }
 }
 

@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
+import { sitesOfAllLists } from "../lists";
 import type { Library, Site } from "../model";
-import { libraryItem } from "../storage";
 import { log } from "./log";
 import { originOf, originPattern, siteOfOrigin } from "./origins";
 import { PAGE_SCRIPT } from "./view";
@@ -59,10 +59,10 @@ async function registerScript(sites: readonly Site[]): Promise<void> {
 
 let registering: Promise<void> = Promise.resolve();
 
-/** Aligns the registered content script with the followed sites. */
+/** Aligns the registered content script with the sites followed by any list. */
 export function syncSites(): Promise<void> {
   registering = registering
-    .then(async () => registerScript((await libraryItem.getValue()).sites))
+    .then(async () => registerScript(await sitesOfAllLists()))
     .catch((error: unknown) => log.error("content script not registered", error));
   return registering;
 }

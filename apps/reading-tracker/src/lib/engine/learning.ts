@@ -31,7 +31,7 @@ export function pageToLearn(
 }
 
 export async function learnWork(tabId: number): Promise<void> {
-  const source = await transact(async (transaction) => {
+  const source = await transact(tabId, async (transaction) => {
     const found = pageToLearn(await transaction.library(), await transaction.tab(tabId));
     const known = found ? await learnedItem.getValue() : [];
     if (!found || known.includes(found.url)) {
@@ -50,7 +50,7 @@ export async function learnWork(tabId: number): Promise<void> {
   if (!page || keyOf(page) !== source.key) {
     return;
   }
-  await transact(async (transaction) => {
+  await transact(tabId, async (transaction) => {
     const found = findTracked(await transaction.library(), source.siteId, source.key);
     if (found) {
       await transaction.run([learn(found.work.id, found.source, page)]);
@@ -64,7 +64,7 @@ const MAX_READ = 500;
 
 /** Genres and tags of a work: from the page displayed, else from the work's own page. */
 export async function siteTags(tabId: number, url?: string): Promise<string[] | null> {
-  const { analysis } = await transact((transaction) => transaction.tab(tabId));
+  const { analysis } = await transact(tabId, (transaction) => transaction.tab(tabId));
   if (url === undefined && analysis && analysis.tags.length > 0) {
     return analysis.tags;
   }

@@ -2,7 +2,9 @@ import { browser } from "wxt/browser";
 import { getLanguage, setLanguage } from "../i18n";
 import type { Library, Site } from "../model";
 import { settings } from "../storage";
+import { markNewPage } from "./badge";
 import { registerHandlers } from "./handlers";
+import { onTabAttached, onTabDetached, onWindowRemoved } from "./lists";
 import { log } from "./log";
 import { resumeLast } from "./nav";
 import { originPattern } from "./origins";
@@ -33,25 +35,38 @@ export function changedSites({ before, after }: { before: Library; after: Librar
   return after.sites.filter((site) => site.enabled && old.get(site.id) !== aspect(site));
 }
 
-async function applyChanges({ library, tabs }: Changes): Promise<void> {
+async function applyChanges({ libraries, tabs }: Changes): Promise<void> {
   const views = tabs.map(async ({ tabId, before, after }) => {
     if (after && !isSameView(before, after)) {
       await pushView(tabId, after);
     }
   });
   await Promise.all(views);
-  if (library && library.before.sites !== library.after.sites) {
+  const changed = libraries.filter(({ before, after }) => before.sites !== after.sites);
+  if (changed.length > 0) {
     await syncSites();
-    await refreshTabs(changedSites(library));
+    await Promise.all(changed.map((library) => refreshTabs(library.listId, changedSites(library))));
   }
+}
+
+/** Reads again the pages of the sites of every list, each in the windows that show it. */
+async function refreshSites(isConcerned: (site: Site) => boolean): Promise<void> {
+  const lists = await transact(null, async (transaction) =>
+    Promise.all(
+      (await transaction.lists()).map(async ({ id }) => ({
+        id,
+        sites: (await transaction.library(id)).sites.filter(isConcerned),
+      })),
+    ),
+  );
+  await Promise.all(lists.map(({ id, sites }) => refreshTabs(id, sites)));
 }
 
 async function onInstalled(): Promise<void> {
   await createMenu();
   await syncSites();
   // The content scripts of the previous version cannot reach this one.
-  const { sites } = await transact((transaction) => transaction.library());
-  await refreshTabs(sites);
+  await refreshSites(() => true);
 }
 
 async function onTabGone(tabId: number): Promise<void> {
@@ -63,9 +78,8 @@ async function onTabGone(tabId: number): Promise<void> {
 /** Also covers a site already followed, whose permission is given back. */
 async function onPermissionAdded(patterns: readonly string[]): Promise<void> {
   await syncSites();
-  const { sites } = await transact((transaction) => transaction.library());
-  await refreshTabs(
-    sites.filter((site) => site.origins.some((origin) => patterns.includes(originPattern(origin)))),
+  await refreshSites((site) =>
+    site.origins.some((origin) => patterns.includes(originPattern(origin))),
   );
 }
 
@@ -84,7 +98,7 @@ export function startBackground(): void {
   browser.runtime.onInstalled.addListener(() => launch(onInstalled()));
   browser.runtime.onStartup.addListener(() => {
     launch(createMenu()); // Its texts, and the title of the icon, are not kept by every browser.
-    launch(transact((transaction) => transaction.tabs())); // Clears the states of the last session.
+    launch(transact(null, (transaction) => transaction.tabs())); // Clears the states of the last session.
     launch(syncSites());
   });
   browser.permissions.onAdded.addListener(({ origins = [] }) => launch(onPermissionAdded(origins)));
@@ -92,10 +106,18 @@ export function startBackground(): void {
 
   browser.tabs.onRemoved.addListener((tabId) => launch(onTabGone(tabId)));
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
+    if (status === "loading" || status === "complete") {
+      launch(markNewPage(tabId));
+    }
     if (status === "complete") {
       launch(onPageLoaded(tabId));
     }
   });
+  browser.tabs.onDetached.addListener((tabId, { oldWindowId }) =>
+    onTabDetached(tabId, oldWindowId),
+  );
+  browser.tabs.onAttached.addListener((tabId) => launch(onTabAttached(tabId)));
+  browser.windows.onRemoved.addListener((windowId) => launch(onWindowRemoved(windowId)));
 
   browser.action.onClicked.addListener((tab) => launch(onIconClicked(tab)));
   browser.contextMenus.onClicked.addListener((info, tab) => launch(onMenuClicked(info, tab)));

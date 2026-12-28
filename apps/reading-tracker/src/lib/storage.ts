@@ -27,12 +27,14 @@ export const settings = defineValidatedItem("local:settings", {
   version: 1,
 });
 
-/** READ ONLY outside the background: change it with the `library.run` message. */
-export const libraryItem = defineValidatedItem("local:library", {
-  schema: librarySchema,
-  fallback: EMPTY_LIBRARY,
-  version: 1,
-});
+export const defineLibraryItem = (key: `local:library${string}`) =>
+  defineValidatedItem(key, { schema: librarySchema, fallback: EMPTY_LIBRARY, version: 1 });
+
+/**
+ * Library of the default list; `libraryItemOf` (lib/lists.ts) gives the one of any list. READ ONLY
+ * outside the background: change it with the `library.run` message.
+ */
+export const libraryItem = defineLibraryItem("local:library");
 
 /** READ ONLY outside the background. Key: tab id. */
 export const tabStates = defineValidatedItem("local:tabs", {

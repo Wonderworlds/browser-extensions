@@ -1,6 +1,6 @@
 import { useStorageItem } from "@repo/extension-kit/react";
 import { useMemo, useState } from "react";
-import { useLibrary, useTabId, useTabState } from "@/lib/hooks";
+import { useLibrary, useListId, useTabId, useTabState } from "@/lib/hooks";
 import type { Library } from "@/lib/model";
 import { settings } from "@/lib/storage";
 import type { TabState } from "@/lib/tab-state";
@@ -17,7 +17,8 @@ export function App({ framed = window.self !== window.top }: { framed?: boolean 
   useTheme();
   const tabId = useTabId();
   const [tab, tabLoaded] = useTabState(tabId);
-  const [library, loaded] = useLibrary();
+  const listId = useListId(tabId);
+  const [library, loaded] = useLibrary(listId);
   const [{ docked }] = useStorageItem(settings);
 
   // Any site can put this page in a frame and lure the user into clicking: it stays empty unless
@@ -25,11 +26,14 @@ export function App({ framed = window.self !== window.top }: { framed?: boolean 
   if (framed && (window.parent !== window.top || !(tabLoaded && tab.panelOpen))) {
     return null;
   }
-  if (!loaded) {
+  if (!loaded || listId === null) {
     return null;
   }
   return (
     <Panel
+      // Nothing typed or displayed goes from a list to another one.
+      key={listId}
+      listId={listId}
       library={library}
       tab={tab}
       tabId={tabId}
@@ -51,12 +55,14 @@ function firstView({ panelWork }: TabState): View {
 }
 
 function Panel({
+  listId,
   library,
   tab,
   tabId,
   framed,
   docked,
 }: {
+  listId: string;
   library: Library;
   tab: TabState;
   tabId: number | null;
@@ -69,10 +75,11 @@ function Panel({
     setRequest(tab.panelWork.at);
     setView({ kind: "work", workId: tab.panelWork.workId });
   }
-  const actions = usePanelActions(tabId, framed);
+  const actions = usePanelActions(tabId, listId, framed);
   const panel = useMemo(
     () => ({
       tabId,
+      listId,
       framed,
       actions,
       go: (next: View) => {
@@ -82,7 +89,7 @@ function Panel({
         setView(next);
       },
     }),
-    [tabId, framed, actions],
+    [tabId, listId, framed, actions],
   );
   const work = view.kind === "work" ? library.works[view.workId] : undefined;
   // The work of the sheet may be removed from elsewhere.

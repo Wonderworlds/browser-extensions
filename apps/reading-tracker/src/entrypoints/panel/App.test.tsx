@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { applyCommand, type Command, commandSchema } from "@/lib/commands";
+import { libraryItemOf, listsItem, windowListsItem } from "@/lib/lists";
 import { EMPTY_LIBRARY, type Library, type ScannedList } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { libraryItem, tabStates } from "@/lib/storage";
@@ -68,7 +69,7 @@ async function show(tab: Partial<TabState> = {}, given = library) {
   await libraryItem.setValue(given);
   await tabStates.setValue({ "1": { ...EMPTY_TAB, panelOpen: true, ...tab } });
   const view = render(<App framed />);
-  await screen.findByRole("heading", { name: "Ma lecture" });
+  await screen.findByRole("heading", { name: /Ma lecture/ });
   return view;
 }
 const openSheet = async (title: string) => {
@@ -303,7 +304,7 @@ describe("open site, in the browser's side panel", () => {
     await libraryItem.setValue(library);
     await tabStates.setValue({});
     render(<App framed={false} />);
-    await screen.findByRole("heading", { name: "Ma lecture" });
+    await screen.findByRole("heading", { name: /Ma lecture/ });
     return request;
   }
   const sent = () => (messaging.sendMessage as ReturnType<typeof mock>).mock.calls;
@@ -397,4 +398,38 @@ test("shows the favorites in every state, alone", async () => {
   await openSheet("Kitsune 404");
   fireEvent.click(screen.getByRole("button", { name: "Retirer des favoris : Kitsune 404" }));
   await screen.findByRole("button", { name: "Ajouter aux favoris : Kitsune 404" });
+});
+
+test("shows the list of the window, and lets another one be chosen", async () => {
+  const lists = [
+    { id: "main", name: null },
+    { id: "evening", name: "Soirée" },
+  ];
+  await listsItem.setValue(lists);
+  const night = makeWork({ id: "night", title: "Nuit d’ambre", lastReadAt: 1 });
+  await libraryItemOf("evening").setValue({ ...EMPTY_LIBRARY, works: { night } });
+  let current = "main";
+  const chosen: unknown[] = [];
+  spyOn(messaging, "sendMessage").mockImplementation((async (type: string, data: unknown) => {
+    if (type === "list.current") {
+      return current;
+    }
+    if (type === "list.choose") {
+      chosen.push(data);
+      current = (data as { listId: string }).listId;
+      await windowListsItem.setValue({ windows: { "1": current }, moves: 0 });
+      return null;
+    }
+    return answer(type, data);
+  }) as typeof messaging.sendMessage);
+  await show();
+  await screen.findByText("Brume de fer");
+  fireEvent.keyDown(screen.getByRole("button", { name: "Changer de liste, Ma lecture" }), {
+    key: "Enter",
+  });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Soirée" }));
+  await screen.findByText("Nuit d’ambre");
+  expect(screen.queryByText("Brume de fer")).toBeNull();
+  expect(chosen).toEqual([{ tabId: 1, listId: "evening" }]);
+  await listsItem.setValue([{ id: "main", name: null }]);
 });

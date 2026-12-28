@@ -5,6 +5,7 @@ import { settings, tabStates } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { onSiteGranted, onSiteMoved, openPermissionWindow } from "./follow-site";
 import { learnWork, siteTags } from "./learning";
+import { chooseList, createList, currentList, moveToList, removeList, renameList } from "./lists";
 import { activeTab, goBack, openIn, openOptions } from "./nav";
 import { originOf } from "./origins";
 import { closePanel, dockPanel, showPanel } from "./panel";
@@ -69,6 +70,10 @@ const fromPage =
 const frameTab = (sender: MessageSender): number | null =>
   sender.frameId ? (sender.tab?.id ?? null) : null;
 
+/** Tab that tells the window of the sender. The browser's side panel is in none: it was clicked. */
+const placeOf = async (sender: MessageSender, tabId?: number): Promise<number | null> =>
+  tabId ?? sender.tab?.id ?? (await activeTab());
+
 /** Questions about the page left are not displayed while the new one is being read. */
 const isStale = (tab: TabState, url: string | undefined) =>
   tab.url !== url && tab.toast !== null && !CARRIED.includes(tab.toast.kind);
@@ -93,11 +98,44 @@ export function registerHandlers(): void {
 
   onMessage(
     "library.run",
-    trusted((command, sender) => runCommand(command, frameTab(sender))),
+    trusted(async ({ listId, ...command }, sender) =>
+      runCommand(listId ? { listId } : await placeOf(sender), command, frameTab(sender)),
+    ),
   );
   onMessage(
     "library.undo",
     trusted(({ undo }, sender) => undoCommand(undo, frameTab(sender))),
+  );
+
+  onMessage(
+    "list.current",
+    trusted(async ({ tabId }, sender) => currentList(await placeOf(sender, tabId))),
+  );
+  onMessage(
+    "list.choose",
+    trusted(async ({ tabId, listId }, sender) => {
+      const place = await placeOf(sender, tabId);
+      if (place === null) {
+        throw new Error("No window given");
+      }
+      return nothing(chooseList(place, listId));
+    }),
+  );
+  onMessage(
+    "list.create",
+    trusted(({ name }) => createList(name)),
+  );
+  onMessage(
+    "list.rename",
+    trusted(({ listId, name }) => nothing(renameList(listId, name))),
+  );
+  onMessage(
+    "list.remove",
+    trusted(({ listId }) => nothing(removeList(listId))),
+  );
+  onMessage(
+    "list.move",
+    trusted(({ from, to, workIds }) => moveToList(from, to, workIds)),
   );
 
   onMessage(
@@ -112,7 +150,7 @@ export function registerHandlers(): void {
   );
   onMessage(
     "nav.options",
-    trusted(({ section }) => nothing(openOptions(section))),
+    trusted(async ({ section }, sender) => nothing(openOptions(section, await placeOf(sender)))),
   );
 
   onMessage(
@@ -134,8 +172,16 @@ export function registerHandlers(): void {
 
   onMessage(
     "site.granted",
-    trusted(({ tabId, origin, granted, siteId }, sender) =>
-      nothing(onSiteGranted(tabId ?? frameTab(sender), origin, granted, siteId)),
+    trusted(async ({ tabId, origin, granted, siteId }, sender) =>
+      nothing(
+        onSiteGranted(
+          await placeOf(sender, tabId),
+          tabId ?? frameTab(sender),
+          origin,
+          granted,
+          siteId,
+        ),
+      ),
     ),
   );
   onMessage(
@@ -146,8 +192,8 @@ export function registerHandlers(): void {
   );
   onMessage(
     "site.moved",
-    trusted(({ tabId, origin, siteId }, sender) =>
-      nothing(onSiteMoved(tabId ?? frameTab(sender), origin, siteId)),
+    trusted(async ({ tabId, origin, siteId }, sender) =>
+      nothing(onSiteMoved(await placeOf(sender, tabId), tabId ?? frameTab(sender), origin, siteId)),
     ),
   );
 
@@ -244,6 +290,13 @@ export function registerHandlers(): void {
     fromPage(
       () => null,
       (tabId, picked) => nothing(onPicked(tabId, picked)),
+    ),
+  );
+  onMessage(
+    "page.list",
+    fromPage(
+      () => null,
+      (tabId: number) => currentList(tabId),
     ),
   );
   onMessage("page.view", (data, sender) =>

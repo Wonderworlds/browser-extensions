@@ -6,10 +6,14 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
 import { ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 import { STATE_KEYS } from "@/components/work-text";
 import { plural, t } from "@/lib/i18n";
-import type { WorkState } from "@/lib/model";
+import { listName, type ReadingList } from "@/lib/lists";
+import type { Library, WorkState } from "@/lib/model";
 import { runCommand } from "./actions";
+import { useOpenList } from "./list-context";
+import { MoveDialog } from "./MoveDialog";
 
 /** "To start" is not offered: it would contradict the chapters already read. */
 const STATES = ["reading", "paused", "done"] as const satisfies readonly WorkState[];
@@ -22,14 +26,18 @@ const counted = (count: number, [one, many]: CountKeys): string =>
   plural(count, t(one, String(count)), t(many, String(count)));
 
 export function SelectionBar({
+  library,
   ids,
   onEditTags,
   onClear,
 }: {
+  library: Library;
   ids: string[];
   onEditTags: () => void;
   onClear: () => void;
 }) {
+  const { others } = useOpenList();
+  const [target, setTarget] = useState<ReadingList | null>(null);
   const setState = async (state: WorkState) => {
     const message = counted(ids.length, ["optStateChangedOne", "optStateChangedMany"]);
     if (await runCommand({ type: "setState", ids, state }, message)) {
@@ -68,6 +76,36 @@ export function SelectionBar({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {others.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              {t("moveTo")}
+              <ChevronDownIcon aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-w-72">
+            {others.map((list) => (
+              <DropdownMenuItem key={list.id} onSelect={() => setTarget(list)}>
+                <span className="truncate">{listName(list)}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {target && (
+        <MoveDialog
+          library={library}
+          ids={ids}
+          to={target}
+          onClose={(moved) => {
+            setTarget(null);
+            if (moved) {
+              onClear();
+            }
+          }}
+        />
+      )}
       <Button
         variant="ghost"
         size="sm"

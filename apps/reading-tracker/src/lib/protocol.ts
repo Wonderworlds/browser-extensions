@@ -1,6 +1,7 @@
 import { defineMessaging } from "@repo/extension-kit/messaging";
 import { z } from "@/lib/zod";
 import { commandSchema } from "./commands";
+import { listNameSchema } from "./lists";
 import { analysisSchema, chapterNumber, originSchema, scannedListSchema, webUrl } from "./model";
 import { pickedSchema, pickTargetSchema, toastSchema } from "./tab-state";
 
@@ -33,10 +34,31 @@ export const messaging = defineMessaging({
   /** Tab in which the sender is displayed; null in the browser's side panel or an own tab. */
   "tab.id": { input: none, output: z.number().int().nullable() },
 
-  /** Changes the library. `undo` is given to `library.undo`; null when nothing changed. */
-  "library.run": { input: commandSchema, output: z.object({ undo: z.string().nullable() }) },
+  /**
+   * Changes the library of `listId`: the list displayed by the sender, even if its window has just
+   * changed. Omitted: the list that the window of the sender shows now. `undo` is given to `library.undo`; null
+   * when nothing changed.
+   */
+  "library.run": {
+    input: z.intersection(commandSchema, z.object({ listId: id.optional() })),
+    output: z.object({ undo: z.string().nullable() }),
+  },
   /** false when it is too late (only the last ones are kept). */
   "library.undo": { input: z.object({ undo: z.string() }), output: z.boolean() },
+
+  /** List shown by the window of the tab. */
+  "list.current": { input: tab, output: id },
+  /** Shows a list in the window of the tab. */
+  "list.choose": { input: tab.extend({ listId: id }), output: done },
+  "list.create": { input: z.object({ name: listNameSchema }), output: z.object({ listId: id }) },
+  "list.rename": { input: z.object({ listId: id, name: listNameSchema }), output: done },
+  /** For good, with its works. */
+  "list.remove": { input: z.object({ listId: id }), output: done },
+  /** Moves works. `undo` as above. */
+  "list.move": {
+    input: z.object({ from: id, to: id, workIds: z.array(id).min(1) }),
+    output: z.object({ undo: z.string().nullable() }),
+  },
 
   /** Opens what `resumeTarget` says, in the current tab unless `newTab` (ctrl+click). */
   "nav.openWork": {
@@ -170,6 +192,8 @@ export const messaging = defineMessaging({
   /** The user pressed the site's "next chapter" control (button, link or key). */
   "page.next": { input: z.object({ url: webUrl }), output: done },
   "page.picked": { input: pickedSchema.omit({ at: true }).nullable(), output: done },
+  /** List shown by the window of the page. */
+  "page.list": { input: none, output: id },
   /** What to display in this tab when the page is loaded. */
   "page.view": { input: none, output: pageViewSchema },
 

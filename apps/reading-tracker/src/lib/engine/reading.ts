@@ -24,25 +24,27 @@ const SAVE_EVERY = 5_000;
 interface Pending {
   savedAt: number;
   command: Command | null;
+  /** List of the command: the tab may be closed, or show another one, when it is written. */
+  listId: string | null;
   timer: ReturnType<typeof setTimeout> | null;
 }
 const pending = new Map<number, Pending>();
 
-function takePending(tabId: number, now: number): Command | null {
+function takePending(tabId: number, now: number): Pick<Pending, "command" | "listId"> {
   const entry = pending.get(tabId);
   if (entry?.timer) {
     clearTimeout(entry.timer);
   }
-  pending.set(tabId, { savedAt: now, command: null, timer: null });
-  return entry?.command ?? null;
+  pending.set(tabId, { savedAt: now, command: null, listId: null, timer: null });
+  return { command: entry?.command ?? null, listId: entry?.listId ?? null };
 }
 
 export async function flushPosition(tabId: number): Promise<void> {
-  const command = takePending(tabId, Date.now());
-  if (command?.type !== "setPosition") {
+  const { command, listId } = takePending(tabId, Date.now());
+  if (command?.type !== "setPosition" || listId === null) {
     return;
   }
-  await transact(async (transaction) => {
+  await transact({ listId }, async (transaction) => {
     const { works } = await transaction.library();
     const work = works[command.id];
     // Finished meanwhile: the position is no longer useful.
@@ -53,15 +55,21 @@ export async function flushPosition(tabId: number): Promise<void> {
   });
 }
 
+/** Before the works or the lists of the windows change. */
+export async function flushPositions(): Promise<void> {
+  await Promise.all([...pending.keys()].map(flushPosition));
+}
+
 /** The position to write now; otherwise it is written within a few seconds. */
-function throttle(tabId: number, command: Command, now: number): Command | null {
-  const entry = pending.get(tabId) ?? { savedAt: 0, command: null, timer: null };
+function throttle(tabId: number, listId: string, command: Command, now: number): Command | null {
+  const entry = pending.get(tabId) ?? { savedAt: 0, command: null, listId: null, timer: null };
   const wait = entry.savedAt + SAVE_EVERY - now;
   if (wait <= 0) {
     takePending(tabId, now);
     return command;
   }
   entry.command = command;
+  entry.listId = listId;
   entry.timer ??= setTimeout(() => void flushPosition(tabId), wait);
   pending.set(tabId, entry);
   return null;
@@ -86,7 +94,7 @@ async function record(
 }
 
 export function onProgress(tabId: number, progress: PageProgress): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const state = await transaction.tab(tabId);
     const context = await contextOf(transaction, tabId, state.analysis?.origin);
     const decision = decideProgress(context, progress);
@@ -100,7 +108,8 @@ export function onProgress(tabId: number, progress: PageProgress): Promise<void>
       return;
     }
     await transaction.setTab(tabId, tab);
-    const command = position && throttle(tabId, position, transaction.now);
+    const command =
+      position && throttle(tabId, await transaction.listId(), position, transaction.now);
     if (command) {
       await transaction.run([command]);
     }
@@ -109,7 +118,7 @@ export function onProgress(tabId: number, progress: PageProgress): Promise<void>
 
 /** The chapter of the page is finished: "next" button, or long enough on a chapter-only site. */
 export function readCurrent(tabId: number, url: string): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const tab = await transaction.tab(tabId);
     const command = decideRead(await contextOf(transaction, tabId, tab.analysis?.origin), url);
     if (command) {
@@ -134,7 +143,7 @@ export async function settle(
 }
 
 export async function answerJump(tabId: number, choice: "update" | "goto" | "peek"): Promise<void> {
-  const target = await transact(async (transaction) => {
+  const target = await transact(tabId, async (transaction) => {
     const tab = await transaction.tab(tabId);
     const work = tab.workId ? (await transaction.library()).works[tab.workId] : undefined;
     if (!work || tab.chapter === null) {
@@ -165,7 +174,7 @@ export async function answerJump(tabId: number, choice: "update" | "goto" | "pee
 }
 
 export function setPeek(tabId: number, peek: boolean): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const tab = { ...(await transaction.tab(tabId)), peek };
     const asking = tab.toast?.kind === "jump" || tab.toast?.kind === "unknownChapter";
     if (tab.toast === null || (peek && asking)) {
@@ -178,7 +187,7 @@ export function setPeek(tabId: number, peek: boolean): Promise<void> {
 
 /** Chapter given by the user, in the site's numbers. */
 export function setChapter(tabId: number, chapter: number): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const tab = await transaction.tab(tabId);
     const { analysis } = tab;
     const key = analysis && keyOf(analysis);
@@ -202,7 +211,7 @@ export async function scrollToStart(tabId: number): Promise<void> {
   await toContent(tabId, (target) =>
     messaging.sendMessage("content.scrollTo", { page: 0, ratio: 0 }, target),
   );
-  await transact(async (transaction) => {
+  await transact(tabId, async (transaction) => {
     const tab = await transaction.tab(tabId);
     if (tab.toast?.kind === "resumed") {
       await settle(transaction, tabId, tab);

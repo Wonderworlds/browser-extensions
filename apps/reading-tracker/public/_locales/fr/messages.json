@@ -2530,5 +2530,198 @@
   },
   "optRateText": {
     "message": "Quand vous la terminez, ou quand vous avez lu tous les chapitres parus. La note et le commentaire restent modifiables dans la fiche."
+  },
+  "actionOtherList": {
+    "message": "Suivi de lecture, autre liste ouverte"
+  },
+  "lists": {
+    "message": "Listes"
+  },
+  "listsText": {
+    "message": "Chaque liste a ses propres œuvres, tags et sites. Une nouvelle fenêtre ouvre toujours la liste par défaut."
+  },
+  "listChange": {
+    "message": "Changer de liste, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listOfWindow": {
+    "message": "Liste de cette fenêtre"
+  },
+  "listDefault": {
+    "message": "Par défaut"
+  },
+  "listDefaultText": {
+    "message": "Liste par défaut, ouverte dans chaque nouvelle fenêtre"
+  },
+  "listManage": {
+    "message": "Créer ou gérer les listes"
+  },
+  "listNew": {
+    "message": "Nouvelle liste"
+  },
+  "listCreate": {
+    "message": "Créer"
+  },
+  "listCreated": {
+    "message": "Liste « $P1$ » créée. Ouvrez-la depuis son nom, en haut du panneau ou de cette page.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listName": {
+    "message": "Nom"
+  },
+  "listNameText": {
+    "message": "Ce nom est visible dans le choix des listes."
+  },
+  "listNameEmpty": {
+    "message": "Donnez un nom à la liste."
+  },
+  "listNameTaken": {
+    "message": "Une liste porte déjà ce nom."
+  },
+  "listRename": {
+    "message": "Renommer"
+  },
+  "listRenameOne": {
+    "message": "Renommer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listRenamed": {
+    "message": "Liste renommée"
+  },
+  "listRemove": {
+    "message": "Supprimer"
+  },
+  "listRemoveOne": {
+    "message": "Supprimer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listRemoveAsk": {
+    "message": "Supprimer « $P1$ » ?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listRemoveText": {
+    "message": "Ses œuvres et leur progression seront perdues. Cette suppression est définitive."
+  },
+  "listRemoved": {
+    "message": "Liste « $P1$ » supprimée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "move": {
+    "message": "Déplacer"
+  },
+  "moveTo": {
+    "message": "Déplacer vers"
+  },
+  "moveAskOne": {
+    "message": "Déplacer $P1$ œuvre vers « $P2$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "moveAskMany": {
+    "message": "Déplacer $P1$ œuvres vers « $P2$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "moveKept": {
+    "message": "Progression, tags, notes et commentaires sont conservés."
+  },
+  "moveLeaving": {
+    "message": "$P1$ quittera aussi « $P2$ » : aucune autre œuvre n’y utilise ce site.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "moveStaying": {
+    "message": "$P1$ reste suivi dans « $P2$ ». Si vous y lisez de nouveau l’œuvre dans cette liste, l’extension proposera de l’ajouter.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "movedOne": {
+    "message": "$P1$ œuvre déplacée vers « $P2$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "movedMany": {
+    "message": "$P1$ œuvres déplacées vers « $P2$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optSitesOf": {
+    "message": "Sites suivis dans « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDataOf": {
+    "message": "Données de « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optBackupList": {
+    "message": "Le fichier contient cette liste seulement."
   }
 }

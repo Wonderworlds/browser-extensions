@@ -33,6 +33,7 @@ The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chro
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `lib/model.ts`              | The library: sites, works, sagas, tags. A work has one _source_ per site, each with its own chapter numbers.           |
 | `lib/commands.ts`           | Every change of the library is a command: a pure function, with a patch to undo it.                                    |
+| `lib/lists.ts`              | The reading lists: one library each, in its own storage item. `lib/move.ts` moves works between them.                  |
 | `lib/engine/`               | Background. `store.ts` is the single writer (one transaction at a time); `pages.ts` and `questions.ts` decide, purely. |
 | `lib/page/`                 | Reads a page without knowing the site: address, titles, chapters, reading area, position.                              |
 | `entrypoints/page.content/` | Injected at runtime into the followed sites only. Reads the page, follows the scrolling, displays the frames.          |
@@ -54,6 +55,18 @@ Nothing is asked at the end of a chapter. Opening a chapter further than the nex
 All optional, on the sheet of a work. The end of a work, and the first time its last published
 chapter is read, offer to rate and comment it; Settings → _Offers_ turns this off. "Not rated"
 (`null`) is not the lowest rating. Merging two copies loses neither a rating nor a favorite.
+
+### Reading lists
+
+Settings → _Lists_. A list is a whole library: its own works, tags, sagas, ignored works and
+followed sites. Nothing in a list says what another one contains. The list is chosen for a window,
+from its name at the top of the panel or of the options; a new window always opens the default one,
+and a dot on the icon tells that another one is open. Works selected in the table can be moved to
+another list, with their progress. An export contains the open list only.
+
+A transaction of the background always names its list, most often the one of the window of a tab:
+nothing falls back to the default list when it cannot be known. The permission of a site is shared
+by the lists, and given back when none of them follows it.
 
 ### Languages
 

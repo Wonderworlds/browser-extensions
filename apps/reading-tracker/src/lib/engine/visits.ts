@@ -103,7 +103,7 @@ export async function seePage(
   analysis: PageAnalysis,
   options: PageOptions = {},
 ): Promise<PageAnswer> {
-  const answer = await transact(async (transaction) => {
+  const answer = await transact(tabId, async (transaction) => {
     const { analysis: last } = await transaction.tab(tabId);
     if (last?.key !== analysis.key || last.chapter !== analysis.chapter) {
       await transaction.askJumpsAgain(tabId);
@@ -128,7 +128,7 @@ export async function seePage(
   return answer;
 }
 
-const stateOf = (tabId: number) => transact((transaction) => transaction.tab(tabId));
+const stateOf = (tabId: number) => transact(tabId, (transaction) => transaction.tab(tabId));
 
 /** Reads the page again. false when it cannot be read. */
 export async function refreshPage(tabId: number, options: PageOptions = {}): Promise<boolean> {
@@ -139,9 +139,16 @@ export async function refreshPage(tabId: number, options: PageOptions = {}): Pro
   return analysis !== null;
 }
 
-/** Open tabs of sites just followed or changed. A new content script announces its page itself. */
-export async function refreshTabs(sites: readonly Site[]): Promise<void> {
-  const tabIds = await openTabsOf(sites);
+/**
+ * Open tabs of sites just followed or changed, in the windows that show the list. A new content
+ * script announces its page itself.
+ */
+export async function refreshTabs(listId: string, sites: readonly Site[]): Promise<void> {
+  const open = await openTabsOf(sites);
+  const lists = await Promise.all(
+    open.map((tabId) => transact(tabId, (transaction) => transaction.listOf(tabId))),
+  );
+  const tabIds = open.filter((_, index) => lists[index] === listId);
   await Promise.all(
     tabIds.map(async (tabId) => {
       const alive = await pushView(tabId, await stateOf(tabId));
@@ -170,7 +177,7 @@ export async function onPageLoaded(tabId: number): Promise<void> {
     return;
   }
   stopChapterTimer(tabId);
-  await transact(async (transaction) => {
+  await transact(tabId, async (transaction) => {
     if (lastSeen.get(tabId) === started) {
       const { back, panelOpen } = await transaction.tab(tabId);
       await transaction.setTab(tabId, { ...EMPTY_TAB, back, panelOpen });
@@ -181,16 +188,19 @@ export async function onPageLoaded(tabId: number): Promise<void> {
 export async function onTabRemoved(tabId: number): Promise<void> {
   stopChapterTimer(tabId);
   lastSeen.delete(tabId);
-  await transact((transaction) => transaction.removeTab(tabId));
+  await transact(tabId, (transaction) => transaction.removeTab(tabId));
 }
 
 /** A permission was removed in the browser: its tabs are not followed any more. */
 export function forgetRefusedSites(): Promise<void> {
-  return transact(async (transaction) => {
-    const library = await transaction.library();
+  return transact(null, async (transaction) => {
     for (const [key, tab] of Object.entries(await transaction.tabs())) {
       const origin = tab.analysis?.origin;
-      if (tab.siteId !== null && origin && !(await followedSite(library, origin))) {
+      const listId = await transaction.listOf(Number(key));
+      if (tab.siteId === null || !origin || listId === null) {
+        continue;
+      }
+      if (!(await followedSite(await transaction.library(listId), origin))) {
         const { back, panelOpen } = tab;
         await transaction.setTab(Number(key), { ...EMPTY_TAB, back, panelOpen });
       }

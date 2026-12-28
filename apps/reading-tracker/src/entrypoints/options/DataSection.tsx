@@ -9,11 +9,13 @@ import {
   readBackup,
 } from "@/lib/backup";
 import { t } from "@/lib/i18n";
+import { libraryItemOf } from "@/lib/lists";
 import type { Library, Site } from "@/lib/model";
-import { libraryItem, settings } from "@/lib/storage";
+import { settings } from "@/lib/storage";
 import { attempt } from "./actions";
 import { BlockedSites } from "./BlockedSites";
 import { ImportDialog } from "./ImportDialog";
+import { useOpenList } from "./list-context";
 import { Box, Line, Section } from "./Section";
 
 const ERRORS = {
@@ -35,13 +37,17 @@ function download(name: string, content: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-async function exportAll(): Promise<void> {
+async function exportList(listId: string): Promise<void> {
   const now = new Date();
-  const [library, preferences] = await Promise.all([libraryItem.getValue(), settings.getValue()]);
+  const [library, preferences] = await Promise.all([
+    libraryItemOf(listId).getValue(),
+    settings.getValue(),
+  ]);
   download(backupFileName(now), JSON.stringify(createBackup(library, preferences, now)));
 }
 
 export function DataSection({ library, blocked }: { library: Library; blocked: readonly Site[] }) {
+  const { listId, name } = useOpenList();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -70,12 +76,19 @@ export function DataSection({ library, blocked }: { library: Library; blocked: r
     }
   };
   return (
-    <Section title={t("optData")}>
-      <p className="text-muted-foreground text-sm">{t("optBackupHow")}</p>
+    <Section title={name ? t("optDataOf", name) : t("optData")}>
+      <p className="text-muted-foreground text-sm">
+        {t("optBackupHow")}
+        {name && ` ${t("optBackupList")}`}
+      </p>
       <Box>
         <Line title={t("optBackup")} text={t("optBackupText")}>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => void attempt(exportAll)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void attempt(() => exportList(listId))}
+            >
               {t("optExport")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => input.current?.click()}>

@@ -17,14 +17,16 @@ import type { Library } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { settings } from "@/lib/storage";
 import { announce, attempt } from "./actions";
+import { useOpenList } from "./list-context";
 
 type Mode = "merge" | "replace";
 
 /** Applies the file. The settings only follow when everything is replaced. */
-async function applyBackup(backup: Backup, mode: Mode): Promise<void> {
+async function applyBackup(listId: string, backup: Backup, mode: Mode): Promise<void> {
   const { library } = backup;
   const { undo } = await messaging.sendMessage("library.run", {
     type: "importLibrary",
+    listId,
     library,
     mode,
   });
@@ -47,6 +49,7 @@ export function ImportDialog({
   library: Library;
   onClose: (imported: boolean) => void;
 }) {
+  const { listId } = useOpenList();
   const [mode, setMode] = useState<Mode>("merge");
   const [busy, setBusy] = useState(false);
   const summary = useMemo(() => summarizeImport(library, backup.library), [library, backup]);
@@ -59,7 +62,7 @@ export function ImportDialog({
   const apply = async () => {
     setBusy(true);
     const done = await attempt(async () => {
-      await applyBackup(backup, mode);
+      await applyBackup(listId, backup, mode);
       return true;
     });
     setBusy(false);

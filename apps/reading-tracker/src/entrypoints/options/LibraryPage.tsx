@@ -89,6 +89,7 @@ export function LibraryPage({
       />
       {selected.length > 0 && (
         <SelectionBar
+          library={library}
           ids={selected}
           onEditTags={() => editTags(selected)}
           onClear={() => setSelection(new Set())}

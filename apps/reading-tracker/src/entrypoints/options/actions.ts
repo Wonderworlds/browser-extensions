@@ -29,7 +29,8 @@ async function undoChange(undo: string, onUndone?: () => unknown): Promise<void>
 /** Tells what was done, with a button to undo it. */
 export function announce(message: string, undo: string | null, onUndone?: () => unknown): void {
   toast(message, {
-    duration: 10_000,
+    // Long enough to undo; without it, not in the way of the page.
+    duration: undo === null ? 4_000 : 10_000,
     ...(undo === null
       ? {}
       : {

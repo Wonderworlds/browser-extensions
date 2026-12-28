@@ -9,7 +9,13 @@ const MAX_TOKENS = 200;
 const MAX_SEPARATED = 2_000;
 
 export const undoItem = defineValidatedItem("session:undo", {
-  schema: z.array(z.object({ id: z.string(), undo: undoSchema })),
+  /** The lists changed together, each with its own undo. */
+  schema: z.array(
+    z.object({
+      id: z.string(),
+      changes: z.array(z.object({ listId: z.string(), undo: undoSchema })),
+    }),
+  ),
   fallback: [],
 });
 
