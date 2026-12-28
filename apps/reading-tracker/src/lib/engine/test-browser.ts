@@ -63,6 +63,9 @@ export function createBrowser() {
     removed: makeEvent(),
     tabRemoved: makeEvent(),
     updated: makeEvent(),
+    attached: makeEvent(),
+    detached: makeEvent(),
+    windowRemoved: makeEvent(),
   };
   const get = (id: number): FakeTab => {
     const tab = tabs.get(id);
@@ -118,6 +121,8 @@ export function createBrowser() {
   /** Windows whose side panel is open. */
   const sidePanels = new Set<number>();
   const { local } = fakeBrowser.storage;
+  /** Text on the icon, by tab. */
+  const badges = new Map<number, string>();
   const createWindow = mock(async (_options: { url: string }) => ({}));
 
   Object.assign(fakeBrowser, {
@@ -138,9 +143,13 @@ export function createBrowser() {
     tabs: {
       onRemoved: events.tabRemoved,
       onUpdated: events.updated,
+      onAttached: events.attached,
+      onDetached: events.detached,
       get: async (tabId: number) => get(tabId),
-      query: async () => [...tabs.values()],
-      create: async ({ url }: { url: string }) => get(addTab(url)),
+      query: async ({ windowId }: { windowId?: number } = {}) =>
+        [...tabs.values()].filter((tab) => windowId === undefined || tab.windowId === windowId),
+      create: async ({ url, windowId = 1 }: { url: string; windowId?: number }) =>
+        get(addTab(url, { windowId })),
       update: async (tabId: number, { url }: { url?: string }) => {
         const tab = get(tabId);
         if (url) {
@@ -192,11 +201,22 @@ export function createBrowser() {
       contains: async ({ origins }: { origins: string[] }) =>
         origins.every((origin) => allowed.has(origin)),
     },
-    action: { onClicked: events.clicked },
+    action: {
+      onClicked: events.clicked,
+      setTitle: async () => {},
+      setBadgeBackgroundColor: async () => {},
+      setBadgeText: async ({ tabId, text }: { tabId: number; text: string }) => {
+        badges.set(tabId, text);
+      },
+    },
     commands: { onCommand: events.command },
     contextMenus: { onClicked: events.menu, removeAll: async () => {}, create: () => 1 },
     sidePanel: { open: openPanel, close: closePanel, setPanelBehavior },
-    windows: { create: createWindow, update: async () => ({}) },
+    windows: {
+      create: createWindow,
+      update: async () => ({}),
+      onRemoved: events.windowRemoved,
+    },
   });
   startBackground();
 
@@ -214,6 +234,7 @@ export function createBrowser() {
     sidePanels,
     setPanelBehavior,
     createWindow,
+    badges,
     state: async (tabId: number): Promise<TabState> =>
       (await tabStates.getValue())[String(tabId)] ?? EMPTY_TAB,
     library: () => libraryItem.getValue(),

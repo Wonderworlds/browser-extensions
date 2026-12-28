@@ -4,6 +4,7 @@ import { browser } from "wxt/browser";
 import { hostOf } from "@/entrypoints/toast/facts";
 import { originPattern } from "@/lib/engine/origins";
 import { t } from "@/lib/i18n";
+import { sitesOfAllLists } from "@/lib/lists";
 import type { Site } from "@/lib/model";
 import { askPermission } from "@/lib/permission";
 import { messaging } from "@/lib/protocol";
@@ -73,16 +74,19 @@ export const allowSites = (sites: readonly Site[]): Promise<boolean> => {
   return allowOrigins(origins, () => followOrigins(origins));
 };
 
-/** Removes a site, and gives back its permission unless another site needs it. */
-export async function removeSite(site: Site, sites: readonly Site[]): Promise<void> {
-  if (!(await runCommand({ type: "removeSite", id: site.id }, t("optSiteRemoved", site.name)))) {
-    return;
-  }
-  const kept = new Set(
-    sites.filter(({ id }) => id !== site.id).flatMap(({ origins }) => origins.map(originPattern)),
-  );
-  const origins = site.origins.map(originPattern).filter((pattern) => !kept.has(pattern));
+/** Gives back the permission of removed sites, unless another site or list needs it. */
+export async function releaseSites(sites: readonly Site[]): Promise<void> {
+  const patternsOf = (from: readonly Site[]) =>
+    from.flatMap(({ origins }) => origins.map(originPattern));
+  const kept = new Set(patternsOf(await sitesOfAllLists()));
+  const origins = [...new Set(patternsOf(sites))].filter((pattern) => !kept.has(pattern));
   if (origins.length > 0) {
     await attempt(() => browser.permissions.remove({ origins }));
+  }
+}
+
+export async function removeSite(site: Site): Promise<void> {
+  if (await runCommand({ type: "removeSite", id: site.id }, t("optSiteRemoved", site.name))) {
+    await releaseSites([site]);
   }
 }

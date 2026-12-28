@@ -18,7 +18,7 @@ const HINTS: Record<PickTarget, () => string> = {
 };
 
 export async function startPick(tabId: number, target: PickTarget): Promise<boolean> {
-  const state = await transact((transaction) => transaction.tab(tabId));
+  const state = await transact(tabId, (transaction) => transaction.tab(tabId));
   if (!(await ensureContent(tabId, state))) {
     return false;
   }
@@ -34,7 +34,7 @@ export async function startPick(tabId: number, target: PickTarget): Promise<bool
 }
 
 const patch = (tabId: number, values: { picking: PickTarget | null; picked?: null }) =>
-  transact(async (transaction) =>
+  transact(tabId, async (transaction) =>
     transaction.setTab(tabId, { ...(await transaction.tab(tabId)), ...values }),
   );
 
@@ -45,7 +45,7 @@ export async function cancelPick(tabId: number): Promise<void> {
 
 /** Only an element that the user was asked for is accepted. */
 export function onPicked(tabId: number, picked: Omit<Picked, "at"> | null): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const tab = await transaction.tab(tabId);
     if (tab.picking === null || (picked && picked.target !== tab.picking)) {
       return;
@@ -62,7 +62,7 @@ const selectorsOf = ({ target, selector }: Picked): Selectors | null =>
   target === "title" || target === "chapter" || target === "zone" ? { [target]: selector } : null;
 
 export async function savePick(tabId: number): Promise<void> {
-  const saved = await transact(async (transaction) => {
+  const saved = await transact(tabId, async (transaction) => {
     const { picked, siteId } = await transaction.tab(tabId);
     const selectors = picked && selectorsOf(picked);
     if (!selectors || !siteId) {
@@ -77,7 +77,7 @@ export async function savePick(tabId: number): Promise<void> {
 }
 
 export async function scanPage(tabId: number): Promise<ScannedList[] | null> {
-  const state = await transact((transaction) => transaction.tab(tabId));
+  const state = await transact(tabId, (transaction) => transaction.tab(tabId));
   if (!(await ensureContent(tabId, state))) {
     return null;
   }

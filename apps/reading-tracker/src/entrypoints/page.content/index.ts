@@ -1,11 +1,12 @@
 import { createLogger } from "@repo/extension-kit/logger";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { libraryItemOf, listsItem, MAIN_LIST } from "@/lib/lists";
 import type { Library, PageAnalysis } from "@/lib/model";
 import { isLaterChapter } from "@/lib/page/address";
 import { type PageReading, pageUrl } from "@/lib/page/analyse";
 import { scanLists } from "@/lib/page/scan";
 import { messaging, type PageView } from "@/lib/protocol";
-import { libraryItem, settings } from "@/lib/storage";
+import { settings } from "@/lib/storage";
 import { readElsewhere } from "./elsewhere";
 import { createFollower } from "./follower";
 import { createFrames } from "./frames";
@@ -36,6 +37,14 @@ const done = (action: () => void): null => {
 
 const siteOf = (library: Library) =>
   library.sites.find((site) => site.origins.includes(location.origin));
+
+/** The library shown by the window of the page. */
+const currentLibrary = async () => {
+  const lists = await listsItem.getValue();
+  return libraryItemOf(
+    lists.length === 1 ? MAIN_LIST : await messaging.sendMessage("page.list", undefined),
+  );
+};
 
 /** The user started to follow the work after the page was loaded. */
 function isFollowed(library: Library, { key }: PageAnalysis): boolean {
@@ -70,7 +79,9 @@ export default defineContentScript({
     let previousUrl: string | null = null;
     let following = false;
     let unwatch: (() => void) | null = null;
+    let watches = 0;
     const stopWatching = () => {
+      watches += 1;
       unwatch?.();
       unwatch = null;
     };
@@ -81,7 +92,13 @@ export default defineContentScript({
     );
     const frames = createFrames(ctx, titles);
     const selectors = async () =>
-      (await quietly(libraryItem.getValue().then(siteOf)))?.selectors ?? {};
+      (
+        await quietly(
+          currentLibrary()
+            .then((item) => item.getValue())
+            .then(siteOf),
+        )
+      )?.selectors ?? {};
     const reader = createReader(ctx, {
       selectors,
       onRead: (reading, first) => void tellSeen(reading, first),
@@ -121,13 +138,23 @@ export default defineContentScript({
       following = follow;
       follower.setEnabled(follow && analysis.hasZone);
       if (!follow && analysis.kind === "chapter" && analysis.key !== null) {
-        unwatch = libraryItem.watch((library) => {
-          if (isFollowed(library, analysis)) {
-            setFollowing(true, analysis);
-          }
-        });
+        void quietly(watchFollowed(analysis));
       }
     };
+    /** The library is known a little later: the work may already be followed by then. */
+    async function watchFollowed(analysis: PageAnalysis) {
+      const own = watches;
+      const item = await currentLibrary();
+      const check = (library: Library) => {
+        if (own === watches && isFollowed(library, analysis)) {
+          setFollowing(true, analysis);
+        }
+      };
+      if (own === watches) {
+        unwatch = item.watch(check);
+        check(await item.getValue());
+      }
+    }
 
     async function tellSeen(reading: PageReading, first: boolean) {
       const { analysis } = reading;

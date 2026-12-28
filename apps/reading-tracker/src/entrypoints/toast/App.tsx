@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useLibrary, useTabId, useTabState } from "@/lib/hooks";
+import { useLibrary, useListId, useTabId, useTabState } from "@/lib/hooks";
 import { asksRating } from "@/lib/tab-state";
 import { useTheme } from "@/lib/use-theme";
 import { ToastView } from "./ToastView";
@@ -13,8 +13,9 @@ export function App() {
   useTheme();
   const frame = useRef<HTMLElement>(null);
   useReportedHeight(frame);
-  const [state, stateLoaded] = useTabState(useTabId());
-  const [library, libraryLoaded] = useLibrary();
+  const tabId = useTabId();
+  const [state, stateLoaded] = useTabState(tabId);
+  const [library, libraryLoaded] = useLibrary(useListId(tabId));
   const { toast } = state;
   // A frame inside the page (an advertisement for instance) must not get the toast of the tab.
   const isNested = window.parent !== window.top;

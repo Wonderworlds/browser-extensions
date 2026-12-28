@@ -20,7 +20,7 @@ function closedToken({ toast, analysis, siteId }: TabState): string | null {
 }
 
 export function showToast(tabId: number, toast: Toast | null): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const tab = await transaction.tab(tabId);
     if (toast) {
       await transaction.setTab(tabId, { ...tab, toast });

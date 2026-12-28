@@ -1,11 +1,11 @@
-import { applyUndo, type Command, undoOf } from "../commands";
+import { type Command, undoOf } from "../commands";
 import { maxRead } from "../progress";
 import type { TabState, Toast } from "../tab-state";
 import { findTracked, followCommands, keyOf, linkCommands } from "./facts";
 import { isCutDifferently, offerToken, type Separated, unknownWork } from "./questions";
 import { settle } from "./reading";
 import { worksOf } from "./reconcile";
-import { type Transaction, transact } from "./store";
+import { type Scope, type Transaction, transact } from "./store";
 import { contextOf, endToast } from "./visits";
 
 /** Changes of the library asked by the panel, the toast and the options page. */
@@ -13,17 +13,22 @@ import { contextOf, endToast } from "./visits";
 /** Commands that record reading: they may finish the work. */
 const READING: readonly Command["type"][] = ["readChapters", "setReadThrough"];
 
+/** `tabId`: tab whose page displays the sender, null when it is not in a page. */
 export function runCommand(
+  scope: Scope,
   command: Command,
   tabId: number | null,
 ): Promise<{ undo: string | null }> {
-  return transact(async (transaction) => {
+  return transact(scope, async (transaction) => {
     const { before, after } = await transaction.run([command]);
     if (before === after) {
       return { undo: null };
     }
     const undo = await transaction.saveUndo(undoOf(before, after));
-    if (tabId !== null && "id" in command && READING.includes(command.type)) {
+    // The window may have changed its list since: the message would name a work of another one.
+    const shown =
+      tabId !== null && (await transaction.listOf(tabId)) === (await transaction.listId());
+    if (shown && "id" in command && READING.includes(command.type)) {
       const toast = await endToast(transaction, command.id, before, after);
       if (toast) {
         const tab = await transaction.tab(tabId);
@@ -35,9 +40,8 @@ export function runCommand(
 }
 
 export function undoCommand(id: string, tabId: number | null): Promise<boolean> {
-  return transact(async (transaction) => {
-    const undo = await transaction.takeUndo(id);
-    if (!undo) {
+  return transact(tabId, async (transaction) => {
+    if (!(await transaction.undo(id))) {
       return false;
     }
     const tab = tabId === null ? null : await transaction.tab(tabId);
@@ -56,7 +60,6 @@ export function undoCommand(id: string, tabId: number | null): Promise<boolean> 
       // The user just changed their mind: not offered again at once.
       await transaction.dismiss(tabId, offerToken(tab.siteId, key));
     }
-    await transaction.setLibrary(applyUndo(await transaction.library(), undo));
     return true;
   });
 }
@@ -118,7 +121,7 @@ export interface FollowRequest {
 }
 
 export function followWork(tabId: number, given: FollowRequest): Promise<{ workId: string }> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const page = await pageOf(transaction, tabId);
     const { siteId, key, tab } = page;
     const known = findTracked(await transaction.library(), siteId, key);
@@ -154,7 +157,7 @@ export function followWork(tabId: number, given: FollowRequest): Promise<{ workI
 }
 
 export function linkWork(tabId: number, workId: string, sameAs?: number): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const page = await pageOf(transaction, tabId);
     const { tab, analysis, siteId, key } = page;
     const library = await transaction.library();
@@ -180,7 +183,7 @@ export function linkWork(tabId: number, workId: string, sameAs?: number): Promis
 }
 
 export function ignoreWork(tabId: number): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const { tab, analysis, siteId, key } = await pageOf(transaction, tabId);
     const title = analysis.title ?? "";
     const { externalIds } = analysis;
@@ -195,16 +198,13 @@ export function ignoreWork(tabId: number): Promise<void> {
 /** Undoes an automatic link completely, or only removes the site from the work. */
 async function unlink(transaction: Transaction, toast: Toast | null, command: Command) {
   const undoId = toast?.kind === "autoLinked" ? toast.undo : null;
-  const undo = undoId ? await transaction.takeUndo(undoId) : null;
-  if (undo) {
-    await transaction.setLibrary(applyUndo(await transaction.library(), undo));
-  } else {
+  if (!undoId || !(await transaction.undo(undoId))) {
     await transaction.run([command]);
   }
 }
 
 export function separateWork(tabId: number): Promise<void> {
-  return transact(async (transaction) => {
+  return transact(tabId, async (transaction) => {
     const { tab, analysis, siteId, key } = await pageOf(transaction, tabId);
     const linked = findTracked(await transaction.library(), siteId, key)?.work.id;
     const workIds = new Set([

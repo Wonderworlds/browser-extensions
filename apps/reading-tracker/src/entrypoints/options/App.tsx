@@ -1,9 +1,11 @@
 import { cn } from "@repo/ui/lib/utils";
 import { useEffect, useSyncExternalStore } from "react";
-import { useLibrary } from "@/lib/hooks";
+import { useLibrary, useListId } from "@/lib/hooks";
 import { t } from "@/lib/i18n";
 import { useTheme } from "@/lib/use-theme";
 import { LibraryPage } from "./LibraryPage";
+import { ListChoice } from "./ListChoice";
+import { ListContext } from "./list-context";
 import { SettingsPage } from "./SettingsPage";
 
 const SECTIONS = ["library", "settings", "tags"] as const;
@@ -21,7 +23,8 @@ function subscribe(onChange: () => void) {
 export function App() {
   useTheme();
   const section = useSyncExternalStore(subscribe, readHash);
-  const [library, loaded] = useLibrary();
+  const listId = useListId();
+  const [library, loaded] = useLibrary(listId);
   useEffect(() => {
     document.title = t("extName");
   }, []);
@@ -36,11 +39,18 @@ export function App() {
           <NavLink href="#settings" current={section === "settings"}>
             {t("optSettings")}
           </NavLink>
+          {listId !== null && <ListChoice listId={listId} />}
         </nav>
       </header>
-      {loaded && section === "settings" && <SettingsPage library={library} />}
-      {loaded && section !== "settings" && (
-        <LibraryPage library={library} managingTags={section === "tags"} />
+      {loaded && listId !== null && (
+        // Filters, selection and dialogs are about one list.
+        <ListContext key={listId} value={listId}>
+          {section === "settings" ? (
+            <SettingsPage library={library} />
+          ) : (
+            <LibraryPage library={library} managingTags={section === "tags"} />
+          )}
+        </ListContext>
       )}
     </div>
   );

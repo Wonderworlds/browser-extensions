@@ -21,10 +21,10 @@ import { refreshPage } from "./visits";
 
 /** Toolbar icon, panel and context menu. */
 
-const stateOf = (tabId: number) => transact((transaction) => transaction.tab(tabId));
+const stateOf = (tabId: number) => transact(tabId, (transaction) => transaction.tab(tabId));
 
 const patchTab = (tabId: number, patch: Partial<TabState>) =>
-  transact(async (transaction) =>
+  transact(tabId, async (transaction) =>
     transaction.setTab(tabId, { ...(await transaction.tab(tabId)), ...patch }),
   );
 
@@ -36,7 +36,7 @@ async function toggle(tabId: number, origin: string): Promise<void> {
     await patchTab(tabId, { panelOpen: false, ...(asking ? { toast: null } : {}) });
     return;
   }
-  const library = await transact((transaction) => transaction.library());
+  const library = await transact(tabId, (transaction) => transaction.library());
   if (await followedSite(library, origin)) {
     if (await ensureContent(tabId, state)) {
       await patchTab(tabId, { panelOpen: true });
@@ -84,7 +84,7 @@ async function toggleDocked(
     }
     return;
   }
-  const library = await transact((transaction) => transaction.library());
+  const library = await transact(tabId, (transaction) => transaction.library());
   if (!(await followedSite(library, origin))) {
     await askSite(tabId, origin, false);
   } else if (!opened) {
@@ -136,7 +136,7 @@ export async function dockPanel(tabId: number, docked: boolean): Promise<void> {
   }
   if (docked) {
     // The browser's side panel replaces the floating one in every tab.
-    await transact(async (transaction) => {
+    await transact(tabId, async (transaction) => {
       for (const [key, tab] of Object.entries(await transaction.tabs())) {
         if (tab.panelOpen) {
           await transaction.setTab(Number(key), { ...tab, panelOpen: false });
@@ -174,10 +174,11 @@ export async function onMenuClicked(
   if (menuItemId !== MENU_ID || tab?.id === undefined || !origin || !isScriptable(tab.url)) {
     return;
   }
-  const library = await transact((transaction) => transaction.library());
+  const { id } = tab;
+  const library = await transact(id, (transaction) => transaction.library());
   if (await followedSite(library, origin)) {
-    await refreshPage(tab.id, { force: true, siteAdded: true });
+    await refreshPage(id, { force: true, siteAdded: true });
   } else {
-    await askSite(tab.id, origin, false);
+    await askSite(id, origin, false);
   }
 }

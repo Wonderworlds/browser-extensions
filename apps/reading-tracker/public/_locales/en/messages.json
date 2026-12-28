@@ -2530,5 +2530,310 @@
   },
   "optRateText": {
     "message": "When you finish it, or when you have read every published chapter. The rating and the comment can still be changed on its sheet."
+  },
+  "actionOtherList": {
+    "message": "Reading tracker, another list open"
+  },
+  "lists": {
+    "message": "Lists"
+  },
+  "listsText": {
+    "message": "Each list has its own works, tags and sites. A new window always opens the default list."
+  },
+  "listChange": {
+    "message": "Change list, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listOfWindow": {
+    "message": "List of this window"
+  },
+  "listDefault": {
+    "message": "Default"
+  },
+  "listDefaultText": {
+    "message": "Default list, always open without a password"
+  },
+  "listManage": {
+    "message": "Create or manage lists"
+  },
+  "listNew": {
+    "message": "New list"
+  },
+  "listCreate": {
+    "message": "Create"
+  },
+  "listCreated": {
+    "message": "List “$P1$” created. Open it from the list name, at the top of the panel or of this page.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listName": {
+    "message": "Name"
+  },
+  "listNameText": {
+    "message": "This name stays visible where lists are chosen, even for a protected list."
+  },
+  "listNameEmpty": {
+    "message": "Give the list a name."
+  },
+  "listNameTaken": {
+    "message": "A list already has this name."
+  },
+  "listRename": {
+    "message": "Rename"
+  },
+  "listRenameOne": {
+    "message": "Rename “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listRenamed": {
+    "message": "List renamed"
+  },
+  "listRemove": {
+    "message": "Delete"
+  },
+  "listRemoveOne": {
+    "message": "Delete “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listRemoveAsk": {
+    "message": "Delete “$P1$”?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listRemoveText": {
+    "message": "Its works and their progress will be lost. This cannot be undone."
+  },
+  "listRemoved": {
+    "message": "List “$P1$” deleted",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "move": {
+    "message": "Move"
+  },
+  "moveTo": {
+    "message": "Move to"
+  },
+  "moveAskOne": {
+    "message": "Move $P1$ work to “$P2$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "moveAskMany": {
+    "message": "Move $P1$ works to “$P2$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "moveKept": {
+    "message": "Progress, tags, ratings and comments are kept."
+  },
+  "moveLeaving": {
+    "message": "$P1$ will also leave “$P2$”: no other work uses it there.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "moveStaying": {
+    "message": "$P1$ is still followed in “$P2$”. If you read the work there again in this list, the extension will offer to add it.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "movedOne": {
+    "message": "$P1$ work moved to “$P2$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "movedMany": {
+    "message": "$P1$ works moved to “$P2$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optSitesOf": {
+    "message": "Followed sites in “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDataOf": {
+    "message": "Data of “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optBackupList": {
+    "message": "The file contains this list only. It is not protected: anyone who opens it can read it."
+  },
+  "password": {
+    "message": "Password"
+  },
+  "passwordOf": {
+    "message": "Password of “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "passwordCurrent": {
+    "message": "Current password"
+  },
+  "passwordNew": {
+    "message": "New password"
+  },
+  "passwordAgain": {
+    "message": "Repeat the password"
+  },
+  "passwordOptional": {
+    "message": "Password (optional)"
+  },
+  "passwordEmpty": {
+    "message": "Enter the password."
+  },
+  "passwordChoose": {
+    "message": "Choose a password."
+  },
+  "passwordWrong": {
+    "message": "Wrong password."
+  },
+  "passwordDifferent": {
+    "message": "The two passwords are different."
+  },
+  "passwordForgotten": {
+    "message": "Forgotten password?"
+  },
+  "passwordForgottenTitle": {
+    "message": "Forgotten password"
+  },
+  "passwordForgottenText": {
+    "message": "Choose a new one. The works of the list are kept."
+  },
+  "passwordReplace": {
+    "message": "Replace and open"
+  },
+  "passwordChangeText": {
+    "message": "Leave the new password empty to remove the protection."
+  },
+  "passwordLimits": {
+    "message": "It keeps the list out of sight, without encrypting the data: someone who uses this browser can replace it with “Forgotten password”."
+  },
+  "listProtect": {
+    "message": "Protect"
+  },
+  "listProtectOne": {
+    "message": "Protect “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listProtectText": {
+    "message": "It will be asked in each window where you open this list."
+  },
+  "listProtected": {
+    "message": "List “$P1$” protected",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listUnprotected": {
+    "message": "Password of “$P1$” removed",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listLocked": {
+    "message": "Protected"
+  },
+  "listOpenHere": {
+    "message": "Protected, open here"
+  },
+  "listNoPassword": {
+    "message": "No password"
+  },
+  "listLock": {
+    "message": "Lock"
+  },
+  "listOpenBar": {
+    "message": "Open in this window"
+  },
+  "listOpen": {
+    "message": "Open"
+  },
+  "listOpenAsk": {
+    "message": "Open “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listOpenText": {
+    "message": "It will open in this window only, until the window is closed."
   }
 }

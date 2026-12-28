@@ -15,6 +15,7 @@ import { messaging } from "@/lib/protocol";
 import { AddressForm } from "./AddressForm";
 import { announce, runCommand } from "./actions";
 import { BlockedSites } from "./BlockedSites";
+import { useOpenList } from "./list-context";
 import { Box, Section } from "./Section";
 import { currentOrigin } from "./sites";
 import { allowOrigins, allowSites, followOrigins, removeSite } from "./use-permissions";
@@ -33,6 +34,7 @@ export function SitesSection({ library, blocked }: { library: Library; blocked: 
   const [open, setOpen] = useState<string | null>(null);
   const counts = useMemo(() => countBySite(library), [library]);
   const { sites } = library;
+  const { name: list } = useOpenList();
 
   const add = async (origin: string): Promise<boolean> => {
     const added = await allowOrigins([origin], () => followOrigins([origin]));
@@ -42,7 +44,7 @@ export function SitesSection({ library, blocked }: { library: Library; blocked: 
     return added;
   };
   return (
-    <Section title={t("optSites")} count={sites.length}>
+    <Section title={list ? t("optSitesOf", list) : t("optSites")} count={sites.length}>
       <AddressForm label={t("optAddSite")} action={t("toastAdd")} sites={sites} onSubmit={add} />
       <BlockedSites sites={blocked} list={false} />
       {sites.length === 0 ? (
@@ -209,7 +211,7 @@ function SiteDetails({ site, sites }: { site: Site; sites: readonly Site[] }) {
           size="sm"
           variant="ghost"
           className="text-destructive hover:text-destructive"
-          onClick={() => void removeSite(site, sites)}
+          onClick={() => void removeSite(site)}
         >
           {t("optRemoveSite")}
         </Button>

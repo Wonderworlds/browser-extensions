@@ -1,15 +1,55 @@
+import { createLogger } from "@repo/extension-kit/logger";
 import { useStorageItem } from "@repo/extension-kit/react";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
+import { libraryItemOf, listsItem, MAIN_LIST, windowListsItem } from "./lists";
 import type { Library } from "./model";
 import { messaging } from "./protocol";
-import { libraryItem, tabStates } from "./storage";
+import { tabStates } from "./storage";
 import { EMPTY_TAB, type TabState } from "./tab-state";
 
-/** The library, live. Change it with `messaging.sendMessage("library.run", command)`. */
-export function useLibrary(): [library: Library, loaded: boolean] {
-  const [library, , loaded] = useStorageItem(libraryItem);
-  return [library, loaded];
+const log = createLogger("lists");
+
+/**
+ * List shown by the window of a tab, live; null until known. Without `tabId`, the window of this
+ * page itself.
+ */
+export function useListId(tabId?: number | null): string | null {
+  const [lists, , loaded] = useStorageItem(listsItem);
+  const [windows] = useStorageItem(windowListsItem);
+  const [listId, setListId] = useState<string | null>(null);
+  const alone = lists.length === 1;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again when a window changes its list
+  useEffect(() => {
+    if (!loaded || tabId === null) {
+      return;
+    }
+    if (alone) {
+      setListId(MAIN_LIST);
+      return;
+    }
+    let stopped = false;
+    messaging
+      .sendMessage("list.current", tabId === undefined ? {} : { tabId })
+      .then((current) => {
+        if (!stopped) {
+          setListId(current);
+        }
+      })
+      .catch((error: unknown) => log.warn("list not known", error));
+    return () => {
+      stopped = true;
+    };
+  }, [loaded, alone, tabId, windows]);
+
+  return listId;
+}
+
+/** The library of a list, live. Change it with `messaging.sendMessage("library.run", command)`. */
+export function useLibrary(listId: string | null): [library: Library, loaded: boolean] {
+  const [library, , loaded] = useStorageItem(libraryItemOf(listId ?? MAIN_LIST));
+  return [library, loaded && listId !== null];
 }
 
 /**

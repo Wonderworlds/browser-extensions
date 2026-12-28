@@ -4,7 +4,7 @@ import type { Library } from "../model";
 import { hostOf, originOf, siteOfOrigin } from "./origins";
 import { siteQuestion } from "./questions";
 import { isAllowed, syncSites } from "./sites";
-import { transact } from "./store";
+import { type Scope, transact } from "./store";
 import { ensureContent, readPage } from "./view";
 import { refreshPage } from "./visits";
 
@@ -14,12 +14,12 @@ const WINDOW = { width: 420, height: 300 };
 
 /** Asks "add this site?" in a page that the user has just designated (activeTab). */
 export async function askSite(tabId: number, origin: string, withPanel: boolean): Promise<boolean> {
-  const state = await transact((transaction) => transaction.tab(tabId));
+  const state = await transact(tabId, (transaction) => transaction.tab(tabId));
   const analysis = await readPage(tabId, state);
   if (!analysis && !(await ensureContent(tabId, state))) {
     return false;
   }
-  await transact(async (transaction) => {
+  await transact(tabId, async (transaction) => {
     const library = await transaction.library();
     const tab = await transaction.tab(tabId);
     const known = Object.keys(library.works).length > 0 || siteOfOrigin(library.sites, origin);
@@ -56,8 +56,8 @@ export async function openPermissionWindow(
   }
 }
 
-async function follow(tabId: number | null, commands: Command[]): Promise<void> {
-  await transact((transaction) => transaction.run(commands));
+async function follow(scope: Scope, tabId: number | null, commands: Command[]): Promise<void> {
+  await transact(scope, (transaction) => transaction.run(commands));
   await syncSites();
   if (tabId !== null) {
     await refreshPage(tabId, { force: true, siteAdded: true });
@@ -73,7 +73,9 @@ function removedSiteId({ works, sites }: Library, origin: string): string | unde
     )?.siteId;
 }
 
+/** `scope`: list that follows the site. `tabId`: tab whose page is read again, if any. */
 export async function onSiteGranted(
+  scope: Scope,
   tabId: number | null,
   origin: string,
   granted: boolean,
@@ -82,7 +84,7 @@ export async function onSiteGranted(
   // The browser decides, not the message.
   if (!granted || !(await isAllowed(origin))) {
     if (tabId !== null) {
-      await transact(async (transaction) => {
+      await transact(tabId, async (transaction) => {
         const tab = await transaction.tab(tabId);
         await transaction.setTab(tabId, { ...tab, toast: { kind: "siteDenied", origin } });
       });
@@ -90,10 +92,10 @@ export async function onSiteGranted(
     return;
   }
   if (siteId !== undefined) {
-    await onSiteMoved(tabId, origin, siteId);
+    await onSiteMoved(scope, tabId, origin, siteId);
     return;
   }
-  const library = await transact((transaction) => transaction.library());
+  const library = await transact(scope, (transaction) => transaction.library());
   const { sites } = library;
   const site = siteOfOrigin(sites, origin);
   const command: Command = site
@@ -109,17 +111,18 @@ export async function onSiteGranted(
           selectors: {},
         },
       };
-  await follow(tabId, site?.enabled ? [] : [command]);
+  await follow(scope, tabId, site?.enabled ? [] : [command]);
 }
 
 /** The site has a new address, already allowed by the browser. */
 export async function onSiteMoved(
+  scope: Scope,
   tabId: number | null,
   origin: string,
   siteId: string,
 ): Promise<void> {
   // Refused, it must not become the address where the site is opened.
   if (await isAllowed(origin)) {
-    await follow(tabId, [{ type: "addOrigin", id: siteId, origin }]);
+    await follow(scope, tabId, [{ type: "addOrigin", id: siteId, origin }]);
   }
 }

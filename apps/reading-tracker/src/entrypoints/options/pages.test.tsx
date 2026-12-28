@@ -194,7 +194,9 @@ describe("import", () => {
     expect(commands()).toEqual([]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Importer" }));
     await waitFor(() =>
-      expect(commands()).toEqual([{ type: "importLibrary", library: file, mode: "merge" }]),
+      expect<unknown[]>(commands()).toEqual([
+        { type: "importLibrary", listId: "main", library: file, mode: "merge" },
+      ]),
     );
   });
 

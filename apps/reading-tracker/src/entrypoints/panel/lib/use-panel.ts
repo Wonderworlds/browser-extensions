@@ -49,10 +49,16 @@ export interface PanelActions {
   /** Tags given by the site to the work of the page, or to the one at `url`. */
   siteTags: (url?: string) => Promise<string[] | null>;
   setPeek: (peek: boolean) => Promise<void>;
+  /** Shows another list in this window. false: wrong password. undefined: it failed. */
+  chooseList: (listId: string, password?: string) => Promise<boolean | undefined>;
+  /** Replaces a forgotten password. */
+  resetPassword: (listId: string, password: string) => Promise<boolean | undefined>;
 }
 
 export interface Panel {
   tabId: number | null;
+  /** List displayed. */
+  listId: string;
   /** Displayed over the page, not in the browser's side panel. */
   framed: boolean;
   actions: PanelActions;
@@ -73,7 +79,7 @@ export function usePanel(): Panel {
 export const wantsNewTab = (event: { ctrlKey: boolean; metaKey: boolean; button: number }) =>
   event.ctrlKey || event.metaKey || event.button === 1;
 
-function createActions(tabId: number | null, framed: boolean): PanelActions {
+function createActions(tabId: number | null, listId: string, framed: boolean): PanelActions {
   const tab = tabId === null ? {} : { tabId };
 
   /** Runs `action`; on failure tells the user and answers `fallback`. */
@@ -106,7 +112,7 @@ function createActions(tabId: number | null, framed: boolean): PanelActions {
       attempt(async () => {
         let last: string | null = null;
         for (const command of commands) {
-          last = (await messaging.sendMessage("library.run", command)).undo;
+          last = (await messaging.sendMessage("library.run", { ...command, listId })).undo;
         }
         return last;
       }, null),
@@ -170,6 +176,24 @@ function createActions(tabId: number | null, framed: boolean): PanelActions {
         ? null
         : messaging.sendMessage("page.tags", { tabId, ...(url === undefined ? {} : { url }) }),
     setPeek: (peek) => send(() => messaging.sendMessage("reading.peek", { ...tab, peek })),
+    chooseList: (chosen, password) => {
+      toast.dismiss(); // A message may name a work of the list left.
+      return attempt<boolean | undefined>(
+        () =>
+          messaging.sendMessage("list.choose", {
+            ...tab,
+            listId: chosen,
+            ...(password === undefined ? {} : { password }),
+          }),
+        undefined,
+      );
+    },
+    resetPassword: (forgotten, password) =>
+      attempt<boolean | undefined>(
+        () =>
+          messaging.sendMessage("list.protect", { listId: forgotten, password, forgotten: true }),
+        undefined,
+      ),
   };
 }
 
@@ -180,6 +204,10 @@ function closeWindow(framed: boolean): void {
   }
 }
 
-export function usePanelActions(tabId: number | null, framed: boolean): PanelActions {
-  return useMemo(() => createActions(tabId, framed), [tabId, framed]);
+export function usePanelActions(
+  tabId: number | null,
+  listId: string,
+  framed: boolean,
+): PanelActions {
+  return useMemo(() => createActions(tabId, listId, framed), [tabId, listId, framed]);
 }

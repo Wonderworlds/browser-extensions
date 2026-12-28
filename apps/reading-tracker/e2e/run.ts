@@ -479,6 +479,169 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     },
   ],
   [
+    "lists are apart: a work moves to another one, a new window keeps the default",
+    async ({ driver, sites, sees, press, openPanel, stored, shot }) => {
+      const pressIn = (label: string, selector?: string) =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, selector)));
+      const shows = (wanted: string) =>
+        until(`page shows "${wanted}"`, async () =>
+          (await driver.page<string>("document.body.innerText")).includes(wanted),
+        );
+      const before = Object.keys((await stored()).works).length;
+      await driver.openOptions("#settings");
+      await pressIn("Nouvelle liste");
+      await until("name", () =>
+        driver.page<boolean>(
+          `(() => { const e = document.querySelector("[role=dialog] input"); if (!e) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "Soirée"); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+        ),
+      );
+      await pressIn("Créer");
+      await shows("Sites suivis dans « Ma lecture »");
+      await shot("20-lists");
+
+      await driver.openOptions("#library");
+      await pressIn("Sélectionner Iron Mist", "[role=checkbox]");
+      await pressIn("Déplacer vers");
+      await pressIn("Soirée", "[role=menuitem]");
+      await shows("reste suivi dans « Ma lecture »");
+      await shot("21-move");
+      await pressIn("Déplacer", "[role=dialog] button");
+      await shows("1 œuvre déplacée");
+      equal("moved", Object.keys((await stored()).works).length, before - 1);
+
+      await driver.goto(sites.scanUrl("iron-mist", 12));
+      await openPanel();
+      await press("panel", "Changer de liste, Ma lecture");
+      await until("menu", () => driver.clickIn("panel", byText("Soirée", "[role=menuitemradio]")));
+      await sees("panel", "Vous lisez");
+      await sees("panel", "Iron Mist");
+      await shot("22-other-list");
+
+      // A real second window, on the same page: it knows nothing of the other list.
+      await driver.openOptions("#library");
+      await shows("Iron Mist");
+      const url = JSON.stringify(sites.scanUrl("iron-mist", 12));
+      const opened = await driver.page(
+        `(async () => {
+          const b = globalThis.browser ?? chrome;
+          const w = await b.windows.create({ url: ${url} });
+          let result = "never read";
+          for (let i = 0; i < 60 && result === "never read"; i += 1) {
+            await new Promise((r) => setTimeout(r, 100));
+            const { tabs, windowLists } = await b.storage.local.get(["tabs", "windowLists"]);
+            const [tab] = await b.tabs.query({ windowId: w.id });
+            const state = tabs?.[tab?.id];
+            if (state?.siteId) result = [state.workId, String(w.id) in windowLists.windows];
+          }
+          await b.windows.remove(w.id);
+          return result;
+        })()`,
+      );
+      equal("new window", opened, [null, false]);
+
+      await pressIn("Sélectionner Iron Mist", "[role=checkbox]");
+      await pressIn("Déplacer vers");
+      await pressIn("Ma lecture", "[role=menuitem]");
+      await pressIn("Déplacer", "[role=dialog] button");
+      await shows("1 œuvre déplacée");
+      await driver.openOptions("#settings");
+      await pressIn("Supprimer « Soirée »");
+      await pressIn("Supprimer", "[role=dialog] button");
+      await shows("Liste « Soirée » supprimée");
+      equal("back", Object.keys((await stored()).works).length, before);
+      await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
+    },
+  ],
+  [
+    "a protected list needs its password, in the options and in the panel",
+    async ({ driver, sites, sees, press, fill, openPanel, stored, shot }) => {
+      const pressIn = (label: string, selector?: string) =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, selector)));
+      const shows = (wanted: string) =>
+        until(`page shows "${wanted}"`, async () =>
+          (await driver.page<string>("document.body.innerText")).includes(wanted),
+        );
+      const type = (at: number, value: string) =>
+        until(`field ${at}`, () =>
+          driver.page<boolean>(
+            `(() => { const e = document.querySelectorAll("[role=dialog] input")[${at}]; if (!e) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+          ),
+        );
+      const inPanel = (label: string, selector: string) =>
+        until(`panel: ${label}`, () => driver.clickIn("panel", byText(label, selector)));
+      const before = Object.keys((await stored()).works).length;
+      await driver.openOptions("#settings");
+      await pressIn("Nouvelle liste");
+      await type(0, "Secret");
+      await type(1, "moon");
+      await type(2, "moon");
+      await Bun.sleep(300);
+      await shot("23-create-protected");
+      await pressIn("Créer");
+      await shows("Protégée");
+
+      await driver.openOptions("#library");
+      await pressIn("Sélectionner Iron Mist", "[role=checkbox]");
+      await pressIn("Déplacer vers");
+      await pressIn("Secret", "[role=menuitem]");
+      await type(0, "sun");
+      await pressIn("Déplacer", "[role=dialog] button");
+      await shows("Mot de passe incorrect.");
+      await type(0, "moon");
+      await pressIn("Déplacer", "[role=dialog] button");
+      await shows("1 œuvre déplacée");
+
+      await driver.goto(sites.scanUrl("iron-mist", 12));
+      await openPanel();
+      await press("panel", "Changer de liste, Ma lecture");
+      await inPanel("Secret", "[role=menuitemradio]");
+      await sees("panel", "Ouvrir « Secret »");
+      await fill("panel", "input[type=password]", "sun");
+      await press("panel", "Ouvrir");
+      await sees("panel", "Mot de passe incorrect.");
+      await shot("24-unlock");
+      await press("panel", "Mot de passe oublié ?");
+      await sees("panel", "Choisissez-en un nouveau.");
+      await fill("panel", "form > div:nth-of-type(1) input", "star");
+      await fill("panel", "form > div:nth-of-type(2) input", "star");
+      await shot("25-forgotten");
+      await press("panel", "Remplacer et ouvrir");
+      await sees("panel", "Ouverte dans cette fenêtre");
+      await sees("panel", "Iron Mist");
+      await shot("26-open");
+      await press("panel", "Verrouiller");
+      await until("locked", async () =>
+        driver.frame<boolean>(
+          "panel",
+          `document.body.innerText.includes("Ma lecture") && !document.body.innerText.includes("Vous lisez")`,
+        ),
+      );
+
+      await driver.openOptions("#library");
+      await pressIn("Changer de liste, Ma lecture");
+      await pressIn("Secret", "[role=menuitemradio]");
+      await type(0, "star");
+      await Bun.sleep(300);
+      await shot("27-unlock-options");
+      await pressIn("Ouvrir", "[role=dialog] button");
+      await shows("Verrouiller");
+      await pressIn("Sélectionner Iron Mist", "[role=checkbox]");
+      await pressIn("Déplacer vers");
+      await pressIn("Ma lecture", "[role=menuitem]");
+      await pressIn("Déplacer", "[role=dialog] button");
+      await shows("1 œuvre déplacée");
+      await pressIn("Verrouiller");
+      await driver.openOptions("#settings");
+      await shows("Sites suivis dans « Ma lecture »");
+      await shot("28-settings");
+      await pressIn("Supprimer « Secret »");
+      await pressIn("Supprimer", "[role=dialog] button");
+      await shows("Liste « Secret » supprimée");
+      equal("back", Object.keys((await stored()).works).length, before);
+      await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
+    },
+  ],
+  [
     "everything is exported to a file and imported in an empty browser",
     async ({ driver, stored, shot }) => {
       const before = await stored();
