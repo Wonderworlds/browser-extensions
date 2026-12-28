@@ -35,6 +35,11 @@ export const RATING_ORDER = [
   "none",
 ] as const satisfies readonly RatingRange[];
 
+export interface RatingSpan {
+  min: number;
+  max: number;
+}
+
 export interface Filters {
   query: string;
   /** Empty: all of them, as for the sites. */
@@ -46,7 +51,10 @@ export interface Filters {
   excluded: readonly string[];
   /** One of the tags is enough, instead of all of them. */
   anyTag: boolean;
-  rating: RatingRange | null;
+  /** Both ends included. */
+  rating: RatingSpan | null;
+  /** The works without a rating: alone, or in addition to the ones of `rating`. */
+  unrated: boolean;
   favorites: boolean;
 }
 export const NO_FILTERS: Filters = {
@@ -57,6 +65,7 @@ export const NO_FILTERS: Filters = {
   excluded: [],
   anyTag: false,
   rating: null,
+  unrated: false,
   favorites: false,
 };
 
@@ -66,6 +75,7 @@ export type Facet = "groups" | "siteIds" | "tags" | "rating";
 export const hasFilters = (filters: Filters): boolean =>
   filters.query.trim() !== "" ||
   filters.rating !== null ||
+  filters.unrated ||
   filters.favorites ||
   [filters.groups, filters.siteIds, filters.tags, filters.excluded].some((all) => all.length > 0);
 
@@ -126,6 +136,52 @@ function inRange(rating: number | null, range: RatingRange): boolean {
   return rating >= limits[0] && rating <= limits[1];
 }
 
+/** The filter that a range stands for; null: no filter. */
+export function ratingFilter(range: RatingRange | null): Pick<Filters, "rating" | "unrated"> {
+  const limits = range && RATING_RANGES[range];
+  return {
+    rating: limits ? { min: limits[0], max: limits[1] } : null,
+    unrated: range === "none",
+  };
+}
+
+/** The range chosen, when the filter is one of them. */
+export const ratingRange = ({ rating, unrated }: Filters): RatingRange | null =>
+  RATING_ORDER.find((range) => {
+    const wanted = ratingFilter(range);
+    return (
+      wanted.unrated === unrated &&
+      wanted.rating?.min === rating?.min &&
+      wanted.rating?.max === rating?.max
+    );
+  }) ?? null;
+
+/** Each half star, for the chart of the ratings. */
+export const RATING_STEPS: readonly number[] = Array.from(
+  { length: MAX_RATING * 2 },
+  (_, at) => (at + 1) / 2,
+);
+
+/** A first bar chooses one rating, a second one stretches the span to it, the same one ends it. */
+export function pickRating(rating: RatingSpan | null, step: number): RatingSpan | null {
+  if (rating === null || rating.min !== rating.max) {
+    return { min: step, max: step };
+  }
+  return step === rating.min
+    ? null
+    : { min: Math.min(step, rating.min), max: Math.max(step, rating.max) };
+}
+
+/** Works of each half star, given the other filters. */
+export function countRatings(
+  library: Library,
+  filters: Filters,
+  index?: readonly SearchItem[],
+): number[] {
+  const works = filterWorks(library, filters, index, "rating");
+  return RATING_STEPS.map((step) => works.filter((work) => work.rating === step).length);
+}
+
 /** Choices of a filter that a work belongs to. */
 const VALUES: Record<Facet, (work: Work) => readonly string[]> = {
   groups: (work) => [groupOf(work)],
@@ -147,7 +203,12 @@ const PASSES: Record<Facet, (work: Work, filters: Filters) => boolean> = {
     }
     return anyTag ? hasOne(tags, values) : tags.every((tag) => values.includes(tag));
   },
-  rating: (work, { rating }) => rating === null || inRange(work.rating, rating),
+  rating: (work, { rating, unrated }) => {
+    if (work.rating === null) {
+      return unrated || rating === null;
+    }
+    return rating ? work.rating >= rating.min && work.rating <= rating.max : !unrated;
+  },
 };
 const FACETS = ["groups", "siteIds", "tags", "rating"] as const satisfies readonly Facet[];
 
@@ -333,8 +394,6 @@ export function relativeDay(at: number, now: number, language: string): string {
 }
 
 export const PAGE_SIZE = 20;
-
-export const lastPage = (count: number): number => Math.max(0, Math.ceil(count / PAGE_SIZE) - 1);
 
 /** Pages to offer, from 0: the ends and the ones around; null where some are left out. */
 export function pageItems(page: number, last: number): (number | null)[] {

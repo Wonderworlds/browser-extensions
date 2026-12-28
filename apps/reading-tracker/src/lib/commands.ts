@@ -159,6 +159,14 @@ const commands = [
   z.object({ type: z.literal("deleteTags"), values: z.array(z.string()).min(1).max(10_000) }),
 
   z.object({ type: z.literal("addSaga"), id, title: z.string().trim().min(1).max(500) }),
+  /** Puts a work in the saga of this name, created as `newId` if needed. No name: in none. */
+  z.object({
+    type: z.literal("setSaga"),
+    id,
+    title: z.string().trim().max(500),
+    volume: chapterNumber.nullable(),
+    newId: id,
+  }),
   z.object({
     type: z.literal("editSaga"),
     id,
@@ -811,6 +819,19 @@ const handlers: Handlers = {
     library.sagas.some((saga) => saga.id === sagaId)
       ? library
       : { ...library, sagas: [...library.sagas, { id: sagaId, title }] },
+  setSaga: (library, { id: workId, title, volume, newId }, now) => {
+    if (!title) {
+      return updateWork(library, workId, now, (work) => (work.saga ? { saga: null } : null));
+    }
+    const same = library.sagas.find((saga) => fold(saga.title) === fold(title));
+    const saga = { id: same?.id ?? newId, volume };
+    const next = updateWork(library, workId, now, (work) =>
+      work.saga?.id === saga.id && work.saga.volume === volume ? null : { saga },
+    );
+    return same || next === library
+      ? next
+      : { ...next, sagas: [...next.sagas, { id: newId, title }] };
+  },
   editSaga: (library, { id: sagaId, title }) => ({
     ...library,
     sagas: library.sagas.map((saga) => (saga.id === sagaId ? { ...saga, title } : saga)),

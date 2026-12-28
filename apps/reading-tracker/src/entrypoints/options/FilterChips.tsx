@@ -4,7 +4,7 @@ import { XIcon } from "lucide-react";
 import { groupLabel } from "@/components/work-text";
 import { t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
-import { ratingLabel } from "./LibraryHead";
+import { spanLabel } from "./FilterChoices";
 import { type Filters, hasFilters, toggle } from "./library-view";
 
 interface Chip {
@@ -16,7 +16,7 @@ interface Chip {
 }
 
 function chipsOf(filters: Filters, library: Library): Chip[] {
-  const { groups, siteIds, tags, excluded, rating, favorites } = filters;
+  const { groups, siteIds, tags, excluded, rating, unrated, favorites } = filters;
   const tagNames = new Map(library.tags.map((tag) => [tag.value, tag.label]));
   const tagName = (tag: string) => tagNames.get(tag) ?? tag;
   const siteNames = new Map(library.sites.map((site) => [site.id, site.name]));
@@ -27,8 +27,9 @@ function chipsOf(filters: Filters, library: Library): Chip[] {
       label: groupLabel(group),
       without: { groups: toggle(groups, group) },
     })),
-    ...(rating
-      ? [{ kind: t("rating"), label: ratingLabel(rating), without: { rating: null } }]
+    ...(rating ? [{ kind: t("rating"), label: spanLabel(rating), without: { rating: null } }] : []),
+    ...(unrated
+      ? [{ kind: t("rating"), label: t("optRatingNone"), without: { unrated: false } }]
       : []),
     ...tags.map((tag) => ({
       kind: t("optColTags"),

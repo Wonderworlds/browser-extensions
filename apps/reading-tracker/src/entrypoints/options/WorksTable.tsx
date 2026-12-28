@@ -1,6 +1,5 @@
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { Progress } from "@repo/ui/components/progress";
 import {
   Table,
   TableBody,
@@ -10,30 +9,31 @@ import {
   TableRow,
 } from "@repo/ui/components/table";
 import { cn } from "@repo/ui/lib/utils";
-import { ChevronDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
-import { type MouseEvent, memo, useEffect, useMemo, useRef } from "react";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { ratingNumber, StarRating, useRatingDraft } from "@/components/StarRating";
 import { WorkCover } from "@/components/WorkCover";
-import { groupLabel, progressPercent, reachPercent } from "@/components/work-text";
-import { openProps } from "@/entrypoints/toast/open-props";
-import { getLanguage, plural, t } from "@/lib/i18n";
+import { groupLabel } from "@/components/work-text";
+import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
-import { countRead, groupOf, maxRead, rereadOf, resumeTarget } from "@/lib/progress";
-import { openWork, runCommand } from "./actions";
+import { groupOf } from "@/lib/progress";
+import { runCommand } from "./actions";
 import { type HeadProps, LibraryHead } from "./LibraryHead";
-import { PAGE_SIZE, readShare, relativeDay, sitesOf, toggle } from "./library-view";
+import { PAGE_SIZE, sitesOf, toggle } from "./library-view";
 import { TriStateCheckbox } from "./TriStateCheckbox";
 import { WorkDetails } from "./WorkDetails";
-
-const SHOWN_TAGS = 2;
-
-interface Names {
-  sites: ReadonlyMap<string, string>;
-  sagas: ReadonlyMap<string, string>;
-  tags: ReadonlyMap<string, string>;
-  types: ReadonlyMap<string | null, string>;
-}
+import {
+  DetailLine,
+  isOwnClick,
+  LastRead,
+  type Names,
+  namesOf,
+  ProgressBar,
+  progressText,
+  Rating,
+  ResumeButton,
+  RowTags,
+} from "./work-cells";
 
 interface RowActions {
   select: (id: string) => void;
@@ -64,15 +64,7 @@ export function WorksTable({
   onSelect: (selection: ReadonlySet<string>) => void;
 }) {
   const { library, showType } = head;
-  const names = useMemo<Names>(
-    () => ({
-      sites: new Map(library.sites.map((site) => [site.id, site.name])),
-      sagas: new Map(library.sagas.map((saga) => [saga.id, saga.title])),
-      tags: new Map(library.tags.map((tag) => [tag.value, tag.label])),
-      types: new Map(library.types.map((type) => [type.id, type.name])),
-    }),
-    [library],
-  );
+  const names = useMemo(() => namesOf(library), [library]);
   const chosen = useMemo(() => new Set(selected), [selected]);
 
   // Always the last callbacks, in an object that never changes: rows are only drawn when needed.
@@ -153,12 +145,6 @@ export function WorksTable({
   );
 }
 
-/** Clicks on the controls of a row, or that end the selection of a text, do not expand it. */
-function isOwnClick({ target }: MouseEvent): boolean {
-  const control = target instanceof Element && target.closest("button, a, input, [data-control]");
-  return Boolean(control) || getSelection()?.type === "Range";
-}
-
 const WorkRow = memo(function WorkRow({
   work,
   rowIndex,
@@ -202,7 +188,7 @@ const WorkRow = memo(function WorkRow({
             onCheckedChange={() => actions.select(work.id)}
           />
         </TableCell>
-        <TableCell className="group/name relative [@media(hover:none)]:pr-12">
+        <TableCell className="group/resume relative [@media(hover:none)]:pr-12">
           <div className="flex min-w-0 items-center gap-2">
             <FavoriteButton
               work={work}
@@ -215,10 +201,10 @@ const WorkRow = memo(function WorkRow({
               <span title={work.title} className="block truncate font-semibold">
                 {work.title}
               </span>
-              <DetailLine work={work} sagas={names.sagas} />
+              <DetailLine work={work} names={names} />
             </div>
           </div>
-          <ResumeButton work={work} />
+          <ResumeButton work={work} className="top-1/2 right-2 -translate-y-1/2" />
         </TableCell>
         {showType && (
           <TableCell className="truncate" title={names.types.get(work.typeId)}>
@@ -229,7 +215,10 @@ const WorkRow = memo(function WorkRow({
         )}
         <TableCell>{groupLabel(groupOf(work))}</TableCell>
         <TableCell>
-          <WorkProgress work={work} />
+          <div className="flex w-28 flex-col gap-1.5">
+            <span className="text-[13px]">{progressText(work)}</span>
+            <ProgressBar work={work} />
+          </div>
         </TableCell>
         <TableCell>
           <Rating work={work} />
@@ -258,29 +247,6 @@ const WorkRow = memo(function WorkRow({
   );
 });
 
-/** Over the end of the name: shown under the mouse or with the keyboard, always on a touch screen. */
-function ResumeButton({ work }: { work: Work }) {
-  const target = resumeTarget(work);
-  return (
-    target && (
-      <Button
-        asChild
-        size="icon-sm"
-        className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 shadow-md transition-opacity focus-visible:opacity-100 group-hover/name:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
-      >
-        <a
-          href={target.url}
-          aria-label={t("optResume", work.title)}
-          title={t("optColResume")}
-          {...openProps((behind) => void openWork(work.id, behind))}
-        >
-          <PlayIcon />
-        </a>
-      </Button>
-    )
-  );
-}
-
 function ExpandButton({
   work,
   open,
@@ -303,95 +269,5 @@ function ExpandButton({
     >
       <Chevron />
     </Button>
-  );
-}
-
-function sagaText({ saga }: Work, sagas: Names["sagas"]): string | null {
-  const title = saga && sagas.get(saga.id);
-  if (!saga || !title) {
-    return null;
-  }
-  return saga.volume === null ? title : t("optSagaVolume", [title, String(saga.volume)]);
-}
-
-function Rating({ work }: { work: Work }) {
-  const slider = useRatingDraft(work.rating, (rating) =>
-    runCommand({ type: "editWork", id: work.id, patch: { rating } }),
-  );
-  return (
-    <div data-control="" className="flex w-fit cursor-default items-center gap-1.5">
-      <StarRating {...slider} size="sm" label={t("ratingOf", work.title)} />
-      <span aria-hidden="true" className="font-semibold tabular-nums">
-        {slider.rating !== null && ratingNumber(slider.rating)}
-      </span>
-    </div>
-  );
-}
-
-/** Authors and saga, on one line. */
-function DetailLine({ work, sagas }: { work: Work; sagas: Names["sagas"] }) {
-  const line = [work.authors?.join(", "), sagaText(work, sagas)].filter(Boolean).join(" · ");
-  return line ? (
-    <span title={line} className="block truncate text-muted-foreground text-xs">
-      {line}
-    </span>
-  ) : null;
-}
-
-function WorkProgress({ work }: { work: Work }) {
-  const read = countRead(work);
-  const share = readShare(work);
-  const again = rereadOf(work);
-  const counted =
-    work.total === null
-      ? plural(read, t("optProgressOne", String(read)), t("optProgressMany", String(read)))
-      : t("optProgress", [String(read), String(work.total)]);
-  const text = again
-    ? t("optProgressAgain", [String(again.chapter), String(maxRead(work))])
-    : counted;
-  const percent = again ? progressPercent(work) : share && share * 100;
-  return (
-    <div className="flex w-28 flex-col gap-1.5">
-      <span className="text-[13px]">{text}</span>
-      {percent !== null && (
-        <Progress
-          aria-hidden="true"
-          value={percent}
-          reach={again ? (reachPercent(work) ?? percent) : percent}
-          tone={percent === 100 ? "success" : "default"}
-        />
-      )}
-    </div>
-  );
-}
-
-function LastRead({ at }: { at: number | null }) {
-  if (at === null) {
-    return t("optNever");
-  }
-  const language = getLanguage();
-  const date = new Date(at);
-  return (
-    <time dateTime={date.toISOString()} title={date.toLocaleString(language)}>
-      {relativeDay(at, Date.now(), language)}
-    </time>
-  );
-}
-
-function RowTags({ work, labels }: { work: Work; labels: Names["tags"] }) {
-  const names = work.tags.map((tag) => labels.get(tag) ?? tag);
-  const more = names.slice(SHOWN_TAGS);
-  return (
-    <span title={names.join(", ")} className="line-clamp-2 break-words text-xs">
-      {names.slice(0, SHOWN_TAGS).join(", ")}
-      {more.length > 0 && (
-        <span className="text-muted-foreground">
-          <span aria-hidden="true"> +{more.length}</span>
-          <span className="sr-only">
-            {t("optMoreTags", [String(more.length), more.join(", ")])}
-          </span>
-        </span>
-      )}
-    </span>
   );
 }

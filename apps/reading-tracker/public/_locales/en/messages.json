@@ -3276,5 +3276,101 @@
         "content": "$1"
       }
     }
+  },
+  "optRatingBetween": {
+    "message": "$P1$ to $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optRatingChart": {
+    "message": "Ratings"
+  },
+  "optRatingAll": {
+    "message": "All ratings"
+  },
+  "optRatingBarOne": {
+    "message": "Rating $P1$: $P2$ work",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optRatingBarMany": {
+    "message": "Rating $P1$: $P2$ works",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optLayout": {
+    "message": "Layout"
+  },
+  "optLayoutTable": {
+    "message": "Show as a table"
+  },
+  "optLayoutCards": {
+    "message": "Show as cards"
+  },
+  "optCardSize": {
+    "message": "Size of the cards"
+  },
+  "optCardColumns": {
+    "message": "$P1$ per row",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSort": {
+    "message": "Sort by"
+  },
+  "optBySaga": {
+    "message": "Group by saga"
+  },
+  "optFilterPane": {
+    "message": "Sort and filters"
+  },
+  "optFiltersTitle": {
+    "message": "Filters"
+  },
+  "optUnfoldAll": {
+    "message": "Unfold all"
+  },
+  "optFoldAll": {
+    "message": "Fold all"
+  },
+  "optFilterClear": {
+    "message": "Clear the filter $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWithoutTag": {
+    "message": "not $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoSaga": {
+    "message": "Not in a saga"
   }
 }

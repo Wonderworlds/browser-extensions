@@ -55,6 +55,7 @@ export function WorkDetails({ work, library }: { work: Work; library: Library })
             <StateField work={work} />
             <ProgressFields work={work} />
           </div>
+          <SagaFields work={work} library={library} />
           <TagsField work={work} library={library} />
           <TextField
             label={t("sheetNote")}
@@ -93,7 +94,13 @@ function TextField({
   check,
   save,
   ...props
-}: Draft & { label: string; multiline?: boolean; maxLength?: number; placeholder?: string }) {
+}: Draft & {
+  label: string;
+  multiline?: boolean;
+  maxLength?: number;
+  placeholder?: string;
+  list?: string;
+}) {
   const id = useId();
   const { field, error } = useDraft({ saved, check, save });
   const common = {
@@ -196,6 +203,46 @@ function ProgressFields({ work }: { work: Work }) {
         />
       </div>
       <FieldError id={`${id}-error`}>{error}</FieldError>
+    </div>
+  );
+}
+
+/** Name of the saga, among the known ones or a new one, and volume of the work in it. */
+function SagaFields({ work, library }: { work: Work; library: Library }) {
+  const id = useId();
+  const title = library.sagas.find((saga) => saga.id === work.saga?.id)?.title ?? "";
+  const volume = work.saga?.volume ?? null;
+  const save = (next: { title: string; volume: number | null }) =>
+    change({ type: "setSaga", id: work.id, newId: crypto.randomUUID(), ...next });
+  return (
+    <div className="flex gap-3.5">
+      <div className="min-w-0 flex-1">
+        <TextField
+          label={t("formSaga")}
+          saved={title}
+          maxLength={500}
+          placeholder={t("formSagaNone")}
+          list={`${id}-sagas`}
+          save={(text) => save({ title: text, volume })}
+        />
+        <datalist id={`${id}-sagas`}>
+          {library.sagas.map((saga) => (
+            <option key={saga.id} value={saga.title} />
+          ))}
+        </datalist>
+      </div>
+      {title && (
+        <div className="w-20">
+          <TextField
+            label={t("formVolume")}
+            saved={volume === null ? "" : String(volume)}
+            check={(text) =>
+              text.trim() && parseNumber(text) === null ? t("formNumberInvalid") : null
+            }
+            save={(text) => save({ title, volume: parseNumber(text) })}
+          />
+        </div>
+      )}
     </div>
   );
 }

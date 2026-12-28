@@ -27,6 +27,32 @@ export const settings = defineValidatedItem("local:settings", {
   version: 1,
 });
 
+export const LAYOUTS = ["table", "cards"] as const;
+export const MIN_COLUMNS = 2;
+export const MAX_COLUMNS = 6;
+/** Sections of the filters next to the cards. */
+export const FILTER_SECTIONS = ["rating", "state", "tags", "sites"] as const;
+export type FilterSection = (typeof FILTER_SECTIONS)[number];
+
+/** How the library page is displayed. */
+export const libraryViewSchema = z.object({
+  layout: z.enum(LAYOUTS),
+  /** Cards in a row, when the window is wide enough. */
+  columns: z.number().int().min(MIN_COLUMNS).max(MAX_COLUMNS),
+  /** One section of cards per saga. */
+  bySaga: z.boolean(),
+  /** The other ones are folded. */
+  openFilters: z.array(z.enum(FILTER_SECTIONS)),
+});
+export type LibraryView = z.infer<typeof libraryViewSchema>;
+
+/** Written directly by the library page. */
+export const libraryView = defineValidatedItem("local:libraryView", {
+  schema: libraryViewSchema,
+  fallback: { layout: "table", columns: 3, bySaga: false, openFilters: [] },
+  version: 1,
+});
+
 export const defineLibraryItem = (key: `local:library${string}`) =>
   defineValidatedItem(key, { schema: librarySchema, fallback: EMPTY_LIBRARY, version: 1 });
 

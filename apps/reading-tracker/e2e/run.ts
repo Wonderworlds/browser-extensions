@@ -28,6 +28,7 @@ interface StoredWork {
   favorite: boolean;
   typeId: string | null;
   sources: { siteId: string; key: string }[];
+  saga: { id: string; volume: number | null } | null;
   position: { chapter: number; page: number } | null;
 }
 interface StoredLibrary {
@@ -35,6 +36,7 @@ interface StoredLibrary {
   tags: { value: string; label: string }[];
   sites: { origins: string[] }[];
   ignored: unknown[];
+  sagas: { title: string }[];
 }
 
 /** The host of the frames is what the mouse would touch where the toast is. */
@@ -71,7 +73,7 @@ function tools(driver: Driver, sites: ReturnType<typeof startFixtures>) {
       "(globalThis.browser ?? chrome).storage.local.get('library')",
     );
     await driver.goto(back);
-    return all.library ?? { works: {}, tags: [], sites: [], ignored: [] };
+    return all.library ?? { works: {}, tags: [], sites: [], ignored: [], sagas: [] };
   };
   const work = async (title: string) => {
     const found = Object.values((await stored()).works).find((item) => item.title === title);
@@ -745,6 +747,70 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await pressIn("Supprimer", "[role=dialog] button");
       await shows("Liste « Soirée » supprimée");
       equal("back", Object.keys((await stored()).works).length, before);
+      await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
+    },
+  ],
+  [
+    "the library shows as cards, in one section per saga",
+    async ({ driver, sites, stored, shot }) => {
+      const pressIn = (label: string, selector = "button") =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, selector)));
+      const page = <T>(expression: string) => driver.page<T>(expression);
+      const cards = () => page<number>('document.querySelectorAll("article").length');
+      const all = Object.keys((await stored()).works).length;
+      await driver.openOptions("#library");
+      await pressIn("Afficher en fiches");
+      await until("cards", async () => (await cards()) === Math.min(all, 20));
+
+      // The same saga for the first two works, in their details.
+      const names = await page<string[]>(
+        '[...document.querySelectorAll("article button[aria-expanded]")].slice(0, 2).map((e) => e.title)',
+      );
+      const openCard = (name: string) =>
+        until(`open ${name}`, () =>
+          driver.clickIn(
+            "page",
+            `[...document.querySelectorAll("article button[aria-expanded]")].find((e) => e.title === ${JSON.stringify(name)})`,
+          ),
+        );
+      for (const name of names) {
+        await openCard(name);
+        await until("saga typed", () =>
+          page<boolean>(
+            `(() => { const e = document.querySelector("section[aria-label] input[list]"); if (!e || !e.closest("section").getAttribute("aria-label").includes(${JSON.stringify(name)})) return false; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "Marées"); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+          ),
+        );
+        await Bun.sleep(100);
+        await page("(document.activeElement.blur(), true)");
+        await until("saga saved", async () =>
+          Object.values((await stored()).works).some((work) => work.title === name && work.saga),
+        );
+      }
+      await shot("40-card-details");
+      equal("one saga", (await stored()).sagas.filter((saga) => saga.title === "Marées").length, 1);
+      await openCard(names[1] ?? "");
+      await pressIn("Regrouper par saga", "label");
+      await until("section", async () =>
+        (
+          await page<string>(
+            "document.querySelector('article').closest('section[aria-labelledby]').innerText",
+          )
+        ).startsWith("Marées"),
+      );
+      equal(
+        "in the section",
+        await page("document.querySelectorAll('section[aria-labelledby] article').length"),
+        2,
+      );
+      await shot("41-sagas");
+
+      // Kept for the next time; nothing overflows the window.
+      await driver.openOptions("#library");
+      await until("cards again", async () => (await cards()) > 0);
+      equal("overflow", await page("document.documentElement.scrollHeight <= innerHeight"), true);
+      await pressIn("Regrouper par saga", "label");
+      await pressIn("Afficher en table");
+      await until("table", () => page<boolean>('Boolean(document.querySelector("table"))'));
       await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
     },
   ],

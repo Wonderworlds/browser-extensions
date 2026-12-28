@@ -4,6 +4,7 @@ import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import { proposeUrl } from "./feedback";
 import {
   countChoices,
+  countRatings,
   countTagChoices,
   countTags,
   cycleTag,
@@ -11,12 +12,13 @@ import {
   filterWorks,
   hasFilters,
   keepOrder,
-  lastPage,
   libraryOfTab,
   NO_FILTERS,
-  PAGE_SIZE,
   pageItems,
   parseAuthors,
+  pickRating,
+  ratingFilter,
+  ratingRange,
   relativeDay,
   renameFilterTag,
   sitesOf,
@@ -109,18 +111,38 @@ test("one of the tags is enough when asked", () => {
 test("filters by rating, both ends included", () => {
   const rate = (rating: number | null, id: string) => makeWork({ id, rating });
   const rated = { a: rate(4, "a"), b: rate(4.5, "b"), c: rate(2.5, "c"), d: rate(null, "d") };
-  const shown = (rating: Filters["rating"]) =>
-    idsOf(filterWorks({ ...library, works: rated }, { ...NO_FILTERS, rating }));
-  expect(shown("high")).toEqual(["a", "b"]);
-  expect(shown("top")).toEqual(["b"]);
-  expect(shown("low")).toEqual(["c"]);
-  expect(shown("none")).toEqual(["d"]);
-  expect(shown(null)).toHaveLength(4);
+  const shown = (filter: Pick<Filters, "rating" | "unrated">) =>
+    idsOf(filterWorks({ ...library, works: rated }, { ...NO_FILTERS, ...filter }));
+  expect(shown(ratingFilter("high"))).toEqual(["a", "b"]);
+  expect(shown(ratingFilter("top"))).toEqual(["b"]);
+  expect(shown(ratingFilter("low"))).toEqual(["c"]);
+  expect(shown(ratingFilter("none"))).toEqual(["d"]);
+  expect(shown(ratingFilter(null))).toHaveLength(4);
+  expect(shown({ rating: { min: 2.5, max: 4 }, unrated: true })).toEqual(["a", "c", "d"]);
+  expect(countRatings({ ...library, works: rated }, NO_FILTERS)).toEqual([
+    0, 0, 0, 0, 1, 0, 0, 1, 1, 0,
+  ]);
+});
+
+test("a range of the table is recognized, another span is not", () => {
+  const range = (filter: Partial<Filters>) => ratingRange({ ...NO_FILTERS, ...filter });
+  expect(range(ratingFilter("high"))).toBe("high");
+  expect(range(ratingFilter("none"))).toBe("none");
+  expect(range({ rating: { min: 1, max: 2 } })).toBeNull();
+  expect(range({})).toBeNull();
+});
+
+test("bars of the ratings: one, then a span, then a new start", () => {
+  const four = pickRating(null, 4);
+  expect(four).toEqual({ min: 4, max: 4 });
+  expect(pickRating(four, 2.5)).toEqual({ min: 2.5, max: 4 });
+  expect(pickRating(four, 4)).toBeNull();
+  expect(pickRating({ min: 2.5, max: 4 }, 1)).toEqual({ min: 1, max: 1 });
 });
 
 test("hasFilters ignores how the tags are combined", () => {
   expect(hasFilters({ ...NO_FILTERS, query: " ", anyTag: true })).toBe(false);
-  expect(hasFilters({ ...NO_FILTERS, rating: "none" })).toBe(true);
+  expect(hasFilters({ ...NO_FILTERS, unrated: true })).toBe(true);
 });
 
 describe("countChoices", () => {
@@ -277,8 +299,7 @@ test("proposeUrl only carries the version and the browser", () => {
   );
 });
 
-test("pages of 25, with the ends and the neighbours", () => {
-  expect([0, 1, PAGE_SIZE, PAGE_SIZE + 1].map(lastPage)).toEqual([0, 0, 0, 1]);
+test("page numbers, with the ends and the neighbours", () => {
   expect(pageItems(0, 0)).toEqual([0]);
   expect(pageItems(2, 4)).toEqual([0, 1, 2, 3, 4]);
   expect(pageItems(5, 9)).toEqual([0, null, 4, 5, 6, null, 9]);

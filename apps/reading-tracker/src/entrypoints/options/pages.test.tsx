@@ -5,7 +5,7 @@ import { createBackup } from "@/lib/backup";
 import type { Command } from "@/lib/commands";
 import { EMPTY_LIBRARY, type Library } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
-import { settings } from "@/lib/storage";
+import { libraryView, settings } from "@/lib/storage";
 import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import { DataSection } from "./DataSection";
 import { LibraryPage } from "./LibraryPage";
@@ -520,5 +520,100 @@ describe("import", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Remplacer" }));
     expect(screen.getByRole("alert").textContent).toContain("Les 3 œuvres");
     expect(button("Remplacer ma bibliothèque")).toBeTruthy();
+  });
+});
+
+describe("cards", () => {
+  const tides = { id: "tides", title: "Tides" };
+  const withSaga: Library = {
+    ...library,
+    sagas: [tides],
+    works: {
+      ...library.works,
+      a: makeWork({ id: "a", title: "Alpha", saga: { id: "tides", volume: 2 }, lastReadAt: 30 }),
+      c: makeWork({ id: "c", title: "Gamma", saga: { id: "tides", volume: 1 }, lastReadAt: 10 }),
+    },
+  };
+  const cards = () =>
+    screen.getAllByRole("article").map((card) => card.querySelector("button[title]")?.textContent);
+  const showCards = async (value = withSaga) => {
+    render(<LibraryPage library={value} tab="all" managingTags={false} />);
+    fireEvent.click(button("Afficher en fiches"));
+    await waitFor(async () => expect((await libraryView.getValue()).layout).toBe("cards"));
+  };
+  afterEach(() => libraryView.removeValue());
+
+  test("replaces the table, and comes back to it", async () => {
+    await showCards();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(cards()).toEqual(["Alpha", "Beta", "Gamma"]);
+    fireEvent.click(button("Afficher en table"));
+    expect(titles()).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+
+  test("one section per saga, by volume, then the others; a section folds", async () => {
+    await showCards();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Regrouper par saga" }));
+    expect(cards()).toEqual(["Gamma", "Alpha", "Beta"]);
+    const saga = within(screen.getByRole("region", { name: /^Tides/ }));
+    expect(saga.getAllByRole("article")).toHaveLength(2);
+    fireEvent.click(button(/^Tides 2 œuvres/));
+    expect(cards()).toEqual(["Beta"]);
+    fireEvent.click(button(/^Hors saga/));
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    await waitFor(async () => expect((await libraryView.getValue()).bySaga).toBe(true));
+  });
+
+  test("the filters are folded, open one by one, and tell their choice once folded", async () => {
+    await showCards();
+    expect(screen.queryByRole("button", { name: "Beta" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Roman 1" })).toBeNull();
+    fireEvent.click(button("Tags"));
+    fireEvent.click(button("Roman 1"));
+    expect(cards()).toEqual(["Beta"]);
+    fireEvent.click(button("Tags Roman"));
+    expect(screen.queryByRole("button", { name: /inclus/ })).toBeNull();
+    fireEvent.click(button("Effacer le filtre Tags"));
+    expect(cards()).toHaveLength(3);
+    fireEvent.click(button("Tout déplier"));
+    expect(screen.getByRole("group", { name: "Répartition des notes" })).toBeTruthy();
+    fireEvent.click(button("Tout replier"));
+    expect(screen.queryByRole("group", { name: "Répartition des notes" })).toBeNull();
+  });
+
+  test("the slider changes the cards in a row: bigger to the right", async () => {
+    await showCards();
+    const slider = screen.getByRole("slider", { name: "Taille des fiches" });
+    expect(slider.getAttribute("aria-valuetext")).toBe("3 par ligne");
+    fireEvent.change(slider, { target: { value: "6" } });
+    expect(slider.getAttribute("aria-valuetext")).toBe("2 par ligne");
+    await waitFor(async () => expect((await libraryView.getValue()).columns).toBe(2));
+  });
+
+  test("opens the details of a card, and changes the saga of the work", async () => {
+    await showCards();
+    fireEvent.click(button("Beta"));
+    const field = screen.getByLabelText("Saga");
+    fireEvent.change(field, { target: { value: "Tides" } });
+    fireEvent.blur(field);
+    await waitFor(() =>
+      expect(commands()).toMatchObject([
+        { type: "setSaga", id: "b", title: "Tides", volume: null },
+      ]),
+    );
+    expect(screen.queryByLabelText("Tome")).toBeNull();
+    fireEvent.click(button("Alpha"));
+    const volume = screen.getByLabelText<HTMLInputElement>("Tome");
+    expect(volume.value).toBe("2");
+    fireEvent.change(volume, { target: { value: "1,5" } });
+    fireEvent.blur(volume);
+    await waitFor(() =>
+      expect(commands()[1]).toMatchObject({
+        type: "setSaga",
+        id: "a",
+        title: "Tides",
+        volume: 1.5,
+      }),
+    );
   });
 });

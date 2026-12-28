@@ -1,21 +1,27 @@
 import { Button } from "@repo/ui/components/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { lastPage, PAGE_SIZE, pageItems } from "./library-view";
+import { pageItems } from "./library-view";
 
 /** `page` starts from 0. */
 export function Pager({
   page,
+  last,
+  start,
+  count,
   total,
   onPage,
 }: {
   page: number;
+  /** The last page. */
+  last: number;
+  /** Works before this page, on it, and on all of them. */
+  start: number;
+  count: number;
   total: number;
   onPage: (page: number) => void;
 }) {
-  const last = lastPage(total);
-  const start = page * PAGE_SIZE;
-  const range = [start + 1, Math.min(total, start + PAGE_SIZE), total].map(String);
+  const range = [start + 1, start + count, total].map(String);
   return (
     <footer className="flex min-h-13 items-center gap-3 border-t text-muted-foreground text-sm">
       <p role="status">{total > 0 ? t("optRange", range) : t("optWorksNone")}</p>

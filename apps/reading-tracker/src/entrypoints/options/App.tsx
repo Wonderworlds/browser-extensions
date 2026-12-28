@@ -1,8 +1,10 @@
+import { useStorageItem } from "@repo/extension-kit/react";
 import { cn } from "@repo/ui/lib/utils";
 import { SettingsIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { useLibrary, useListId } from "@/lib/hooks";
 import { t } from "@/lib/i18n";
+import { libraryView } from "@/lib/storage";
 import { useTheme } from "@/lib/use-theme";
 import { LibraryPage } from "./LibraryPage";
 import { ListChoice } from "./ListChoice";
@@ -24,13 +26,14 @@ export function App() {
   const { section, tab: wanted } = parseRoute(hash);
   const listId = useListId();
   const [library, loaded] = useLibrary(listId);
+  const [, , viewLoaded] = useStorageItem(libraryView); // Or the table would show before the cards.
   useEffect(() => {
     document.title = t("extName");
   }, []);
 
   const tab = openTab(library, wanted);
   const inSettings = section === "settings";
-  const ready = loaded && listId !== null;
+  const ready = loaded && viewLoaded && listId !== null;
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b px-6 md:px-10">

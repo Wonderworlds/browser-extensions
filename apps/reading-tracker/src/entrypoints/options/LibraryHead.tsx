@@ -1,83 +1,38 @@
 import { Button } from "@repo/ui/components/button";
-import { Checkbox } from "@repo/ui/components/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 import { TableHead } from "@repo/ui/components/table";
 import { cn } from "@repo/ui/lib/utils";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ListFilterIcon } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ChevronDownIcon,
-  ListFilterIcon,
-  StarIcon,
-} from "lucide-react";
-import { type ReactNode, useId, useMemo, useRef, useState } from "react";
-import { ratingNumber } from "@/components/StarRating";
-import type { SearchItem } from "@/components/work-search";
-import { groupLabel } from "@/components/work-text";
-import { type MessageKey, t } from "@/lib/i18n";
-import type { Library } from "@/lib/model";
-import {
-  countChoices,
-  countTagChoices,
-  cycleTag,
-  type Facet,
-  type Filters,
-  GROUP_ORDER,
-  RATING_ORDER,
-  RATING_RANGES,
-  type RatingRange,
-  type Sort,
-  type SortKey,
-  sortTags,
-  tagChoice,
-  toggle,
-} from "./library-view";
-import { TagButton, TagList } from "./TagList";
+  DIRECTIONS,
+  FavoriteChoice,
+  type FilterProps,
+  type Leave,
+  MenuButton,
+  RatingChoices,
+  SiteChoices,
+  SORT_LABELS,
+  StateChoices,
+  TagChoices,
+} from "./FilterChoices";
+import type { Sort, SortKey } from "./library-view";
 
 /** Headers of the library table: each one opens the sort and the filter of its column. */
 
-export interface HeadProps {
-  library: Library;
-  index: readonly SearchItem[];
-  filters: Filters;
-  onFilter: (filters: Filters) => void;
-  sort: Sort;
-  onSort: (sort: Sort) => void;
-  onManageTags: () => void;
+export interface HeadProps extends FilterProps {
   /** The works of all the types are displayed: each one tells its own. */
   showType: boolean;
 }
 
-const DIRECTIONS = ["ascending", "descending"] as const;
-const SORT_LABELS: Record<SortKey, Record<Sort["direction"], MessageKey>> = {
-  title: { ascending: "optSortTitleUp", descending: "optSortTitleDown" },
-  state: { ascending: "optSortStateUp", descending: "optSortStateDown" },
-  progress: { ascending: "optSortProgressUp", descending: "optSortProgressDown" },
-  rating: { ascending: "optSortRatingUp", descending: "optSortRatingDown" },
-  lastRead: { ascending: "optSortLastUp", descending: "optSortLastDown" },
-};
-
-export function ratingLabel(range: RatingRange): string {
-  const limits = RATING_RANGES[range];
-  if (limits === null) {
-    return t("optRatingNone");
-  }
-  return range === "low"
-    ? t("optRatingTo", ratingNumber(limits[1]))
-    : t("optRatingFrom", ratingNumber(limits[0]));
-}
-
 /** The cells between the checkbox and the buttons of the rows. */
 export function LibraryHead(props: HeadProps) {
-  const { filters, library } = props;
+  const { filters } = props;
   return (
     <>
       <ColumnHead {...props} label={t("optColWork")} by="title" filtered={filters.favorites}>
-        <Choice
-          label={t("optFavoritesOnly")}
-          checked={filters.favorites}
-          onChange={(favorites) => props.onFilter({ ...filters, favorites })}
-        />
+        <FavoriteChoice {...props} />
       </ColumnHead>
       {props.showType && <TableHead className="w-22">{t("type")}</TableHead>}
       <ColumnHead
@@ -87,14 +42,7 @@ export function LibraryHead(props: HeadProps) {
         className="w-26"
         filtered={filters.groups.length > 0}
       >
-        <Choices
-          {...props}
-          facet="groups"
-          options={GROUP_ORDER.map((value) => ({ value, label: groupLabel(value) }))}
-          onToggle={(group) =>
-            props.onFilter({ ...filters, groups: toggle(filters.groups, group) })
-          }
-        />
+        <StateChoices {...props} />
       </ColumnHead>
       <ColumnHead {...props} label={t("optColProgress")} by="progress" className="w-32" />
       <ColumnHead
@@ -102,7 +50,7 @@ export function LibraryHead(props: HeadProps) {
         label={t("rating")}
         by="rating"
         className="w-36"
-        filtered={filters.rating !== null}
+        filtered={filters.rating !== null || filters.unrated}
       >
         <RatingChoices {...props} />
       </ColumnHead>
@@ -120,22 +68,12 @@ export function LibraryHead(props: HeadProps) {
         className="w-30"
         filtered={filters.siteIds.length > 0}
       >
-        <Choices
-          {...props}
-          facet="siteIds"
-          options={library.sites.map((site) => ({ value: site.id, label: site.name }))}
-          onToggle={(site) =>
-            props.onFilter({ ...filters, siteIds: toggle(filters.siteIds, site) })
-          }
-        />
+        <SiteChoices {...props} />
       </ColumnHead>
       <ColumnHead {...props} label={t("optColLast")} by="lastRead" className="w-40" />
     </>
   );
 }
-
-/** Closes the menu, then does something else: an open menu would take the focus back. */
-type Leave = (then: () => void) => void;
 
 function ColumnHead({
   label,
@@ -223,184 +161,5 @@ function ColumnHead({
         </PopoverContent>
       </Popover>
     </TableHead>
-  );
-}
-
-function MenuButton({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-pressed={on}
-      className="w-full justify-start px-2 font-normal aria-pressed:bg-accent aria-pressed:font-medium"
-      onClick={onClick}
-    >
-      {children}
-    </Button>
-  );
-}
-
-const Count = ({ children }: { children: number }) => (
-  <span className="ml-auto text-muted-foreground text-xs tabular-nums">{children}</span>
-);
-
-function Choice({
-  label,
-  count,
-  checked,
-  onChange,
-}: {
-  label: string;
-  count?: number;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <label
-      htmlFor={id}
-      className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-sm px-2 text-sm hover:bg-accent"
-    >
-      <Checkbox id={id} checked={checked} onCheckedChange={(on) => onChange(on === true)} />
-      <span className="min-w-0 break-words">{label}</span>
-      {count !== undefined && <Count>{count}</Count>}
-    </label>
-  );
-}
-
-type FacetProps = Pick<HeadProps, "library" | "index" | "filters">;
-
-const useCounts = ({ library, index, filters }: FacetProps, facet: Exclude<Facet, "tags">) =>
-  useMemo(() => countChoices(library, filters, facet, index), [library, filters, facet, index]);
-
-function Choices<T extends string>({
-  facet,
-  options,
-  onToggle,
-  ...props
-}: FacetProps & {
-  facet: Exclude<Facet, "rating" | "tags">;
-  options: readonly { value: T; label: string }[];
-  onToggle: (value: T) => void;
-}) {
-  const counts = useCounts(props, facet);
-  const chosen: readonly string[] = props.filters[facet];
-  return (
-    <div className="max-h-72 overflow-y-auto [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]">
-      {options.map(({ value, label }) => (
-        <Choice
-          key={value}
-          label={label}
-          count={counts.get(value) ?? 0}
-          checked={chosen.includes(value)}
-          onChange={() => onToggle(value)}
-        />
-      ))}
-    </div>
-  );
-}
-
-function RatingChoices(props: HeadProps) {
-  const { filters, onFilter } = props;
-  const counts = useCounts(props, "rating");
-  return RATING_ORDER.map((range) => {
-    const on = filters.rating === range;
-    return (
-      <MenuButton
-        key={range}
-        on={on}
-        onClick={() => onFilter({ ...filters, rating: on ? null : range })}
-      >
-        <StarIcon
-          aria-hidden="true"
-          className={cn(
-            "text-transparent",
-            range === "none" ? "fill-muted-foreground/30" : "fill-rating",
-          )}
-        />
-        {ratingLabel(range)}
-        <Count>{counts.get(range) ?? 0}</Count>
-      </MenuButton>
-    );
-  });
-}
-
-function TagChoices({
-  library,
-  index,
-  filters,
-  onFilter,
-  onManageTags,
-  leave,
-}: HeadProps & { leave: Leave }) {
-  const tags = useMemo(() => sortTags(library.tags), [library.tags]);
-  const counts = useMemo(() => countTagChoices(library, filters, index), [library, filters, index]);
-  const modes = [
-    { any: false, label: t("optTagsAll") },
-    { any: true, label: t("optTagsAny") },
-  ];
-  return (
-    <>
-      <TagList
-        tags={tags}
-        className="max-h-72"
-        tools={() => (
-          <>
-            {/* biome-ignore lint/a11y/useSemanticElements: buttons, not the fields of a form */}
-            <div
-              role="group"
-              aria-label={t("optCombineTags")}
-              className="mb-1.5 flex gap-0.5 rounded-md bg-muted p-0.5"
-            >
-              {modes.map(({ any, label }) => (
-                <Button
-                  key={label}
-                  variant="ghost"
-                  size="xs"
-                  className="flex-1 aria-pressed:bg-background aria-pressed:shadow-xs"
-                  aria-pressed={filters.anyTag === any}
-                  onClick={() => onFilter({ ...filters, anyTag: any })}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            <p className="px-2 pb-1 text-muted-foreground text-xs">{t("optTagCycle")}</p>
-          </>
-        )}
-      >
-        {({ value, label }) => {
-          const choice = tagChoice(filters, value);
-          return (
-            <TagButton
-              label={label}
-              count={counts.get(value) ?? 0}
-              mark={choice && (choice === "included" ? "check" : "minus")}
-              said={
-                choice ? t(choice === "included" ? "optTagIncluded" : "optTagExcluded") : undefined
-              }
-              onClick={() => onFilter(cycleTag(filters, value))}
-            />
-          );
-        }}
-      </TagList>
-      <hr className="my-1.5" />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="w-full justify-start px-2 font-normal"
-        onClick={() => leave(onManageTags)}
-      >
-        {t("optManageTags")}
-      </Button>
-    </>
   );
 }

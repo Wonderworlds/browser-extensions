@@ -3276,5 +3276,101 @@
         "content": "$1"
       }
     }
+  },
+  "optRatingBetween": {
+    "message": "$P1$ à $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optRatingChart": {
+    "message": "Répartition des notes"
+  },
+  "optRatingAll": {
+    "message": "Toutes les notes"
+  },
+  "optRatingBarOne": {
+    "message": "Note $P1$ : $P2$ œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optRatingBarMany": {
+    "message": "Note $P1$ : $P2$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optLayout": {
+    "message": "Affichage"
+  },
+  "optLayoutTable": {
+    "message": "Afficher en table"
+  },
+  "optLayoutCards": {
+    "message": "Afficher en fiches"
+  },
+  "optCardSize": {
+    "message": "Taille des fiches"
+  },
+  "optCardColumns": {
+    "message": "$P1$ par ligne",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSort": {
+    "message": "Trier par"
+  },
+  "optBySaga": {
+    "message": "Regrouper par saga"
+  },
+  "optFilterPane": {
+    "message": "Tri et filtres"
+  },
+  "optFiltersTitle": {
+    "message": "Filtres"
+  },
+  "optUnfoldAll": {
+    "message": "Tout déplier"
+  },
+  "optFoldAll": {
+    "message": "Tout replier"
+  },
+  "optFilterClear": {
+    "message": "Effacer le filtre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWithoutTag": {
+    "message": "sans $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoSaga": {
+    "message": "Hors saga"
   }
 }

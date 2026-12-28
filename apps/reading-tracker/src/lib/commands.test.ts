@@ -391,3 +391,31 @@ describe("types", () => {
     expect(merge(merged, file)).toEqual(merged);
   });
 });
+
+describe("saga of a work", () => {
+  const set = (title: string, volume: number | null = null): Command => ({
+    type: "setSaga",
+    id: "work",
+    newId: "new",
+    title,
+    volume,
+  });
+
+  test("is created once, then found by its name", () => {
+    const before = withWorks(makeWork());
+    const after = run(before, set("Les Marées", 2));
+    expect(after.sagas).toEqual([{ id: "new", title: "Les Marées" }]);
+    expect(work(after).saga).toEqual({ id: "new", volume: 2 });
+    expect(applyUndo(after, undoOf(before, after))).toEqual(before);
+    const again = run(after, { ...set("les marees", 3), newId: "other" } as Command);
+    expect(again.sagas).toEqual(after.sagas);
+    expect(work(again).saga).toEqual({ id: "new", volume: 3 });
+    expect(run(after, set("Les Marées", 2))).toBe(after);
+  });
+
+  test("an empty name takes the work out; an unknown work changes nothing", () => {
+    const library = run(withWorks(makeWork()), set("Tides"));
+    expect(work(run(library, set(""))).saga).toBeNull();
+    expect(run(EMPTY_LIBRARY, set("Tides"))).toBe(EMPTY_LIBRARY);
+  });
+});

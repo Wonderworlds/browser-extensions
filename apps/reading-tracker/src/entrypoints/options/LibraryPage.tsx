@@ -1,11 +1,14 @@
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
+import { cn } from "@repo/ui/lib/utils";
 import { SearchIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { buildSearchIndex } from "@/components/work-search";
 import { plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
+import { CardFilters } from "./CardFilters";
 import { FilterChips } from "./FilterChips";
+import { LayoutControls } from "./LayoutControls";
 import {
   countTags,
   DEFAULT_SORT,
@@ -13,7 +16,6 @@ import {
   filterWorks,
   hasFilters,
   keepOrder,
-  lastPage,
   libraryOfTab,
   NO_FILTERS,
   renameFilterTag,
@@ -26,7 +28,10 @@ import { ManageTags } from "./ManageTags";
 import { Pager } from "./Pager";
 import { ALL_TYPES, hrefOf } from "./route";
 import { SelectionBar } from "./SelectionBar";
+import { pagesOf, sagaSections, worksOfPage } from "./saga-sections";
 import { OtherTabs } from "./TypeTabs";
+import { useColumnsThatFit, useLibraryView } from "./use-library-view";
+import { WorkCards } from "./WorkCards";
 import { WorksTable } from "./WorksTable";
 import { WorkTags } from "./WorkTags";
 
@@ -47,6 +52,9 @@ export function LibraryPage({
   tab: string;
   managingTags: boolean;
 }) {
+  const [view, changeView] = useLibraryView();
+  const cards = view.layout === "cards";
+  const { ref: cardsRef, most } = useColumnsThatFit();
   const [wanted, setWanted] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [wantedPage, setPage] = useState(0);
@@ -73,7 +81,18 @@ export function LibraryPage({
     () => (held ? keepOrder(library, held) : matching),
     [held, library, matching],
   );
-  const page = Math.min(wantedPage, lastPage(works.length));
+  const grouped = cards && view.bySaga;
+  const pages = useMemo(
+    () =>
+      pagesOf(
+        grouped ? sagaSections(works, library) : [{ saga: null, works, total: works.length }],
+      ),
+    [grouped, works, library],
+  );
+  // The page follows the open work: changing its saga or its volume moves it.
+  const openPage = pages.findIndex((page) => worksOfPage(page).some((work) => work.id === openId));
+  const page = openPage < 0 ? Math.min(wantedPage, pages.length - 1) : openPage;
+  const here = pages[page] ?? [];
   const tags = useMemo(() => countTags(list), [list]);
 
   // Only what matches can be changed: a hidden work never is by surprise.
@@ -101,7 +120,30 @@ export function LibraryPage({
   const clear = () => changeFilters(NO_FILTERS);
   const open = (id: string | null) => {
     hold(works);
+    setPage(page);
     setOpenId(id);
+  };
+
+  const showView = (change: Parameters<typeof changeView>[0]) => {
+    changeView(change);
+    if (change.layout !== undefined || change.bySaga !== undefined) {
+      setPage(0); // The pages do not hold the same works any more.
+    }
+  };
+  const head = {
+    library,
+    index,
+    filters,
+    onFilter: changeFilters,
+    sort,
+    onSort: (next: Sort) => {
+      setSort(next);
+      restart();
+    },
+    onManageTags: () => {
+      setTagged(null);
+      showSection("tags");
+    },
   };
 
   if (Object.keys(list.works).length === 0) {
@@ -109,69 +151,97 @@ export function LibraryPage({
   }
   return (
     // As high as the window, under the navigation: the headers and the pages stay in sight.
-    <main className="flex h-[calc(100svh-53px)] min-h-120 flex-col px-6 md:px-10">
-      <div className="flex flex-col gap-2.5 pt-4 pb-3">
-        <div className="flex flex-wrap items-center gap-3.5">
-          <h1 aria-live="polite" className="font-semibold text-xl">
-            {countTitle(works.length, all, hasFilters(filters))}
-          </h1>
-          <SearchField
-            query={filters.query}
-            onChange={(query) => changeFilters({ ...filters, query })}
-          />
-          <p className="text-muted-foreground text-sm">{t("optHeadHint")}</p>
+    <main className="flex h-[calc(100svh-53px)] min-h-120 max-md:flex-col">
+      {cards && <CardFilters {...head} view={view} onView={showView} />}
+      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col px-6", !cards && "md:px-10")}>
+        <div className="flex flex-col gap-2.5 pt-4 pb-3">
+          <div className="flex flex-wrap items-center gap-3.5">
+            <h1 aria-live="polite" className="font-semibold text-xl">
+              {countTitle(works.length, all, hasFilters(filters))}
+            </h1>
+            <SearchField
+              query={filters.query}
+              onChange={(query) => changeFilters({ ...filters, query })}
+            />
+            {!cards && <p className="text-muted-foreground text-sm">{t("optHeadHint")}</p>}
+            {cards && hasFilters(filters) && (
+              <Button variant="ghost" size="sm" onClick={clear}>
+                {t("optClear")}
+              </Button>
+            )}
+            <LayoutControls
+              view={view}
+              columns={Math.min(view.columns, most)}
+              most={most}
+              onView={showView}
+            />
+          </div>
+          {!cards && (
+            <FilterChips
+              filters={filters}
+              library={library}
+              onChange={changeFilters}
+              onClear={clear}
+            />
+          )}
+          {selected.length > 0 && (
+            <SelectionBar
+              library={list}
+              ids={selected}
+              total={works.length}
+              onSelectAll={() => setSelection(new Set(works.map((work) => work.id)))}
+              onEditTags={() => {
+                if (managingTags) {
+                  showSection("library");
+                }
+                setTagged(selected);
+              }}
+              onClear={() => setSelection(new Set())}
+            />
+          )}
         </div>
-        <FilterChips filters={filters} library={library} onChange={changeFilters} onClear={clear} />
-        {selected.length > 0 && (
-          <SelectionBar
-            library={list}
-            ids={selected}
-            total={works.length}
-            onSelectAll={() => setSelection(new Set(works.map((work) => work.id)))}
-            onEditTags={() => {
-              if (managingTags) {
-                showSection("library");
-              }
-              setTagged(selected);
-            }}
-            onClear={() => setSelection(new Set())}
+        {cards ? (
+          <WorkCards
+            ref={cardsRef}
+            library={library}
+            page={here}
+            pageNumber={page}
+            grouped={grouped}
+            showType={tab === ALL_TYPES}
+            columns={Math.min(view.columns, most)}
+            openId={openId}
+            onOpen={open}
+            selected={selected}
+            onSelect={setSelection}
+          />
+        ) : (
+          <WorksTable
+            {...head}
+            works={works}
+            page={page}
+            openId={openId}
+            onOpen={open}
+            showType={tab === ALL_TYPES}
+            selected={selected}
+            onSelect={setSelection}
           />
         )}
-      </div>
-      <WorksTable
-        works={works}
-        page={page}
-        openId={openId}
-        onOpen={open}
-        library={library}
-        index={index}
-        filters={filters}
-        onFilter={changeFilters}
-        sort={sort}
-        onSort={(next) => {
-          setSort(next);
-          restart();
-        }}
-        onManageTags={() => {
-          setTagged(null);
-          showSection("tags");
-        }}
-        showType={tab === ALL_TYPES}
-        selected={selected}
-        onSelect={setSelection}
-      />
-      {works.length === 0 && (
-        <NothingHere list={list} tab={tab} filters={applied} empty={all === 0} onClear={clear} />
-      )}
-      <div className="mt-auto">
-        <Pager
-          page={page}
-          total={works.length}
-          onPage={(next) => {
-            setPage(next);
-            setOpenId(null);
-          }}
-        />
+        {works.length === 0 && (
+          <NothingHere list={list} tab={tab} filters={applied} empty={all === 0} onClear={clear} />
+        )}
+        <div className="mt-auto">
+          <Pager
+            page={page}
+            last={pages.length - 1}
+            start={pages.slice(0, page).reduce((sum, one) => sum + worksOfPage(one).length, 0)}
+            count={worksOfPage(here).length}
+            total={works.length}
+            onPage={(next) => {
+              setPage(next);
+              setOpenId(null);
+            }}
+          />
+        </div>
       </div>
       {tagged ? (
         <WorkTags
