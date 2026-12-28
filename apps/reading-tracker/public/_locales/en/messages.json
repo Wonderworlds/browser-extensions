@@ -835,7 +835,7 @@
     "message": "Search the library"
   },
   "optSearchHint": {
-    "message": "Title or saga"
+    "message": "Title, saga or author"
   },
   "optByState": {
     "message": "Filter by state"
@@ -1943,6 +1943,20 @@
   },
   "formTitle": {
     "message": "Title"
+  },
+  "formAuthors": {
+    "message": "Authors"
+  },
+  "formAuthorAdd": {
+    "message": "Add a name, then Enter"
+  },
+  "formAuthorRemove": {
+    "message": "Remove $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
   "formChapter": {
     "message": "Chapter read"

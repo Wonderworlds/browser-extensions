@@ -71,10 +71,19 @@ export const positionSchema = z.object({
 });
 export type Position = z.infer<typeof positionSchema>;
 
+export const MAX_AUTHORS = 20;
+/** Names, in the order of the site. */
+export const authorsSchema = z.array(text(100)).max(MAX_AUTHORS);
+
 export const workSchema = z.object({
   id,
   title: text(500),
   altTitles: z.array(text(500)).max(100),
+  /**
+   * null: not known yet, the first site that names them fills them. Then only the user changes
+   * them: an empty list stays empty.
+   */
+  authors: authorsSchema.nullable().default(null),
   cover: webUrl.nullable(),
   state: workStateSchema,
   /** Last known chapter, in the work's numbers. */
@@ -183,6 +192,7 @@ export const analysisSchema = z.object({
   externalIds: externalIdsSchema,
   /** Genres and tags written by the site, as they are. */
   tags: z.array(z.string().max(100)).max(100).default([]),
+  authors: authorsSchema.default([]),
   chapters: z.array(knownChapterSchema).max(5_000),
   /** Number of pages of the chapter found in the document, 0 when none (novels). */
   pages: z.number().int().nonnegative(),

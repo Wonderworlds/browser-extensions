@@ -2,7 +2,7 @@ import { undoOf } from "../commands";
 import type { Library, PageAnalysis, Site } from "../model";
 import { settings } from "../storage";
 import { EMPTY_TAB, type TabState, type Toast } from "../tab-state";
-import { learnTotal } from "./learning";
+import { learnWork } from "./learning";
 import { decidePage, type PageDecision, type PageOptions } from "./pages";
 import { isQuestion, type PageContext } from "./questions";
 import { followedSite, openTabsOf } from "./sites";
@@ -108,7 +108,7 @@ export async function seePage(
     watchChapter(tabId, tab, context.site);
     return { scrollTo, follow };
   });
-  void learnTotal(tabId);
+  void learnWork(tabId);
   return answer;
 }
 

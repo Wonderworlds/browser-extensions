@@ -83,3 +83,16 @@ test("creates a new saga once", () => {
     { type: "editWork", patch: { saga: { id: "old", volume: 2 } } },
   ]);
 });
+
+test("authors: untouched, typed or emptied", () => {
+  const work = makeWork();
+  const patchOf = (authors: string[] | null) => {
+    const [command] = commandsToEdit({ ...formOfWork(work), authors }, work, library);
+    return command?.type === "editWork" ? command.patch.authors : null;
+  };
+  expect(formOfWork(work).authors).toBeNull();
+  expect(patchOf(null)).toBeUndefined();
+  expect(patchOf(["Mara Voss"])).toEqual(["Mara Voss"]);
+  expect(patchOf([])).toEqual([]);
+  expect(formOfPage(makeAnalysis({ authors: ["Mara Voss"] })).authors).toEqual(["Mara Voss"]);
+});

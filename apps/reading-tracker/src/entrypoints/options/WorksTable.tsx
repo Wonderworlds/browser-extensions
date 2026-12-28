@@ -226,7 +226,7 @@ const WorkRow = memo(function WorkRow({
                 {work.title}
               </span>
             )}
-            <SagaLine work={work} sagas={names.sagas} />
+            <DetailLine work={work} sagas={names.sagas} />
           </div>
         </div>
       </TableCell>
@@ -260,17 +260,22 @@ const WorkRow = memo(function WorkRow({
   );
 });
 
-function SagaLine({ work, sagas }: { work: Work; sagas: Names["sagas"] }) {
-  const title = work.saga && sagas.get(work.saga.id);
-  if (!work.saga || !title) {
+function sagaText({ saga }: Work, sagas: Names["sagas"]): string | null {
+  const title = saga && sagas.get(saga.id);
+  if (!saga || !title) {
     return null;
   }
-  const { volume } = work.saga;
-  return (
-    <span className="block truncate text-muted-foreground text-xs">
-      {volume === null ? title : t("optSagaVolume", [title, String(volume)])}
+  return saga.volume === null ? title : t("optSagaVolume", [title, String(saga.volume)]);
+}
+
+/** Authors and saga, on one line. */
+function DetailLine({ work, sagas }: { work: Work; sagas: Names["sagas"] }) {
+  const line = [work.authors?.join(", "), sagaText(work, sagas)].filter(Boolean).join(" · ");
+  return line ? (
+    <span title={line} className="block truncate text-muted-foreground text-xs">
+      {line}
     </span>
-  );
+  ) : null;
 }
 
 function WorkProgress({ work }: { work: Work }) {

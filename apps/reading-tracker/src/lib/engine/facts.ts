@@ -86,6 +86,7 @@ export const learn = (
   chapters: chaptersOf(analysis, source.chapters),
   externalIds: analysis.externalIds,
   altTitles: cleanTitles(analysis.altTitles),
+  authors: analysis.authors,
   cover: analysis.cover,
 });
 
@@ -134,6 +135,7 @@ export function followCommands(
         altTitles: cleanTitles([analysis.title, ...analysis.altTitles])
           .filter((other) => fold(other) !== fold(title))
           .slice(0, 100),
+        authors: analysis.authors.length > 0 ? analysis.authors : null,
         readThrough: given.previousRead && chapter ? Math.ceil(chapter) - 1 : 0,
         externalIds: analysis.externalIds,
         tags: given.tags ?? [],

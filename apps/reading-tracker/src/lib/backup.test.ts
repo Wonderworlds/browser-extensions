@@ -35,6 +35,13 @@ describe("parseBackup", () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual({ ok: true, backup });
   });
 
+  test("reads a file written before the authors existed", () => {
+    const { authors: _, ...old } = makeWork({ id: "a", title: "A" });
+    const file = { ...backup, library: { ...library, works: { a: old } } };
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed.ok && parsed.backup.library.works["a"]).toEqual({ ...old, authors: null });
+  });
+
   test("explains why a file is refused", () => {
     const errorOf = (value: unknown) => {
       const parsed = parseBackup(typeof value === "string" ? value : JSON.stringify(value));

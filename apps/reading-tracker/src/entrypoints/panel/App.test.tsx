@@ -347,3 +347,26 @@ describe("open site, in the browser's side panel", () => {
     }
   });
 });
+
+test("corrects the authors, one label per name, then removes them all", async () => {
+  await show({}, { ...library, works: { iron: { ...iron, authors: ["Mara Voss"] } } });
+  const authors = async () => (await libraryItem.getValue()).works["iron"]?.authors;
+  const edit = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier la fiche" }));
+    return screen.getByLabelText("Auteurs");
+  };
+  await openSheet("Brume de fer");
+  const field = await edit();
+  fireEvent.change(field, { target: { value: "mara voss" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  fireEvent.change(field, { target: { value: " Tomo  Ishida " } });
+  fireEvent.blur(field); // Clicking on the button leaves the field first.
+  fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+  await waitFor(async () => expect(await authors()).toEqual(["Mara Voss", "Tomo Ishida"]));
+
+  await edit();
+  fireEvent.click(screen.getByRole("button", { name: "Retirer Mara Voss" }));
+  fireEvent.click(screen.getByRole("button", { name: "Retirer Tomo Ishida" }));
+  fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+  await waitFor(async () => expect(await authors()).toEqual([]));
+});

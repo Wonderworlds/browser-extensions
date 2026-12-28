@@ -19,7 +19,12 @@ export function buildSearchIndex(library: Library): SearchItem[] {
     .toSorted(byLastRead)
     .map((work) => ({
       work,
-      text: [work.title, ...work.altTitles, (work.saga && sagas.get(work.saga.id)) ?? ""]
+      text: [
+        work.title,
+        ...work.altTitles,
+        ...(work.authors ?? []),
+        (work.saga && sagas.get(work.saga.id)) ?? "",
+      ]
         .map(searchKey)
         .join("\n"),
     }));

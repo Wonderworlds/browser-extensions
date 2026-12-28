@@ -4,7 +4,7 @@ import { messaging } from "../protocol";
 import { settings, tabStates } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { onSiteGranted, onSiteMoved, openPermissionWindow } from "./follow-site";
-import { learnTotal, siteTags } from "./learning";
+import { learnWork, siteTags } from "./learning";
 import { activeTab, goBack, openIn, openOptions } from "./nav";
 import { originOf } from "./origins";
 import { closePanel, dockPanel, showPanel } from "./panel";
@@ -155,7 +155,7 @@ export function registerHandlers(): void {
     "work.follow",
     aboutTab(async (tabId, data) => {
       const followed = await followWork(tabId, data);
-      void learnTotal(tabId);
+      void learnWork(tabId);
       return followed;
     }),
   );
@@ -163,7 +163,7 @@ export function registerHandlers(): void {
     "work.link",
     aboutTab(async (tabId, { workId, sameAs }) => {
       await linkWork(tabId, workId, sameAs);
-      void learnTotal(tabId);
+      void learnWork(tabId);
       return null;
     }),
   );

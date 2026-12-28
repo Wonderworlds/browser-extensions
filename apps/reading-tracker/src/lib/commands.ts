@@ -1,5 +1,6 @@
 import { z } from "@/lib/zod";
 import {
+  authorsSchema,
   chapterNumber,
   externalIdsSchema,
   type Ignored,
@@ -43,6 +44,7 @@ export const newWorkSchema = workSchema
   .omit({ createdAt: true, updatedAt: true, history: true, lastReadAt: true, reread: true })
   .partial({
     altTitles: true,
+    authors: true,
     cover: true,
     total: true,
     readThrough: true,
@@ -62,7 +64,9 @@ const commands = [
     id,
     patch: workSchema
       .pick({ title: true, altTitles: true, cover: true, total: true, saga: true, note: true })
-      .partial(),
+      .partial()
+      // Not from the schema of a work: its default would erase the authors at each edit.
+      .extend({ authors: authorsSchema.optional() }),
   }),
   z.object({ type: z.literal("setState"), ids, state: workStateSchema }),
   z.object({ type: z.literal("removeWorks"), ids }),
@@ -81,6 +85,7 @@ const commands = [
     chapters: sourceSchema.shape.chapters,
     externalIds: externalIdsSchema,
     altTitles: workSchema.shape.altTitles,
+    authors: authorsSchema,
     cover: webUrl.nullable(),
   }),
 
@@ -198,13 +203,14 @@ const mergeTitles = (work: Work, titles: readonly string[]): string[] =>
 
 function addWorks(library: Library, { works }: CommandOf<"addWorks">, now: number): Library {
   let next = library;
-  for (const { tags = [], sources = [], ...given } of works) {
+  for (const { tags = [], sources = [], authors = null, ...given } of works) {
     const readThrough = given.readThrough ?? 0;
     const work: Work = {
       id: given.id,
       title: given.title,
       state: given.state,
       altTitles: given.altTitles ?? [],
+      authors,
       cover: given.cover ?? null,
       total: given.total ?? null,
       readThrough,
@@ -376,6 +382,9 @@ export function trimChapters(chapters: Source["chapters"], siteChapter: number) 
   return chapters.slice(start, start + MAX_CHAPTERS);
 }
 
+/** null when the page names nobody: another one may. */
+const someOf = (names: string[]): string[] | null => (names.length > 0 ? names : null);
+
 function learnSource(library: Library, command: CommandOf<"learnSource">, now: number): Library {
   return updateWork(library, command.id, now, (work) => {
     const index = work.sources.findIndex(
@@ -404,6 +413,7 @@ function learnSource(library: Library, command: CommandOf<"learnSource">, now: n
       sources: work.sources.with(index, learned),
       total,
       altTitles: mergeTitles(work, command.altTitles),
+      authors: work.authors ?? someOf(command.authors),
       externalIds: { ...command.externalIds, ...work.externalIds },
       cover: work.cover ?? command.cover,
     };
@@ -435,6 +445,7 @@ function mergeWork(a: Work, b: Work): Work {
     ...recent,
     ...reading,
     altTitles: mergeTitles(recent, [old.title, ...old.altTitles]),
+    authors: recent.authors ?? old.authors,
     cover: recent.cover ?? old.cover,
     total: recent.total === null ? old.total : Math.max(recent.total, old.total ?? 0),
     position,

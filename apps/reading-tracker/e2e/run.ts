@@ -22,6 +22,7 @@ interface StoredWork {
   extra: number[];
   total: number | null;
   tags: string[];
+  authors: string[] | null;
   note: string;
   sources: { siteId: string; key: string }[];
   position: { chapter: number; page: number } | null;
@@ -123,7 +124,9 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await shot("02-new-work");
       await press("toast", "Suivre");
       await sees("toast", "Ajoutée à votre liste");
-      equal("tags", (await work("Iron Mist")).tags, ["steampunk"]);
+      const { tags, authors } = await work("Iron Mist");
+      equal("tags", tags, ["steampunk"]);
+      equal("authors", authors, ["Mara Voss", "Tomo Ishida"]);
     },
   ],
   [
@@ -303,6 +306,16 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     },
   ],
   [
+    "the authors missing after an import are read when a chapter is opened",
+    async ({ driver, sites, work }) => {
+      const authors = async () => (await work("The Lantern Keeper’s Son")).authors;
+      equal("imported", await authors(), null);
+      await driver.goto(sites.scanUrl("the-lantern-keepers-son", 13));
+      await Bun.sleep(2_500); // Reading the library leaves the page.
+      equal("read", await authors(), ["Élise Marchand"]);
+    },
+  ],
+  [
     "a removed chapter offers the other site",
     async ({ driver, sites, sees }) => {
       sites.remove(sites.scanUrl("iron-mist", 11));
@@ -329,6 +342,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await driver.openOptions("#library");
       const body = () => driver.page<string>("document.body.innerText");
       await until("table", async () => (await body()).includes("The Lantern Keeper’s Son"));
+      equal("authors in the table", (await body()).includes("Élise Marchand"), true);
       await shot("07-library");
       await driver.openOptions("#settings");
       await until("settings", async () => (await body()).includes("Exporter"));
@@ -343,6 +357,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await openPanel();
       await press("panel", "Voir la fiche de The Lantern Keeper’s Son");
       await sees("panel", "Note personnelle");
+      await sees("panel", "Élise Marchand");
       await fill("panel", "textarea", "Relire le chapitre 3");
       await press("panel", "Choisir des tags");
       for (const tag of ["Été à lire", "Seinen", "Voyage"]) {
