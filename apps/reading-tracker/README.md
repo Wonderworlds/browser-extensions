@@ -39,7 +39,7 @@ The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chro
 | `entrypoints/page.content/` | Injected at runtime into the followed sites only. Reads the page, follows the scrolling, displays the frames.          |
 | `entrypoints/toast/`        | Questions and messages about the page (follow this site? this work?), in a frame.                                      |
 | `entrypoints/panel/`        | The library, in a frame. Docked: the browser's side panel in Chrome, a narrowed page in Firefox.                       |
-| `entrypoints/options/`      | Library as a table or as cards (filters, tags, sagas) and settings (sites, ignored works, export and import).          |
+| `entrypoints/options/`      | Library as a table or as cards (filters, tags, sections per saga or author) and settings (sites, ignored works, export and import).          |
 | `entrypoints/grant/`        | Small window that asks for the permission of a site, in Firefox: a frame in a page cannot.                             |
 
 ### When a chapter counts as read

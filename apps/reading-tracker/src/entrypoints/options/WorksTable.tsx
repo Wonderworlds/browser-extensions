@@ -17,9 +17,11 @@ import { groupLabel } from "@/components/work-text";
 import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
 import { groupOf } from "@/lib/progress";
+import type { GroupBy } from "@/lib/storage";
 import { runCommand } from "./actions";
 import { type HeadProps, LibraryHead } from "./LibraryHead";
 import { PAGE_SIZE, sitesOf, toggle } from "./library-view";
+import { SectionResume, SectionToggle, sectionTitle } from "./SectionHead";
 import { TriStateCheckbox } from "./TriStateCheckbox";
 import { WorkDetails } from "./WorkDetails";
 import {
@@ -34,31 +36,41 @@ import {
   ResumeButton,
   RowTags,
 } from "./work-cells";
+import { type Page, type Place, type Section, worksOfPage } from "./work-sections";
 
 interface RowActions {
   select: (id: string) => void;
-  expand: (id: string) => void;
+  expand: (id: string, section: string) => void;
 }
 
 /** Checkbox, seven columns and the buttons; one more with the types. */
 const COLUMNS = 9;
 
-/** One page of the library. The headers stay when nothing matches: the filters are there. */
+/** One page of the library, with a band above each saga or author when they are grouped. The headers stay when nothing matches: the filters are there. */
 export function WorksTable({
-  works,
+  total,
   page,
-  openId,
+  pageNumber,
+  groupBy,
+  folded,
+  onFold,
+  openAt,
   onOpen,
   selected,
   onSelect,
   ...head
 }: HeadProps & {
-  /** All the works that match, in order. */
-  works: readonly Work[];
-  page: number;
+  /** Number of works that match, on all the pages. */
+  total: number;
+  page: Page;
+  pageNumber: number;
+  groupBy: GroupBy;
+  /** Sections whose works are hidden. */
+  folded: readonly string[];
+  onFold: (key: string) => void;
   /** The expanded work. */
-  openId: string | null;
-  onOpen: (id: string | null) => void;
+  openAt: Place | null;
+  onOpen: (place: Place | null) => void;
   /** Selected works, among the ones that match. */
   selected: readonly string[];
   onSelect: (selection: ReadonlySet<string>) => void;
@@ -68,12 +80,15 @@ export function WorksTable({
   const chosen = useMemo(() => new Set(selected), [selected]);
 
   // Always the last callbacks, in an object that never changes: rows are only drawn when needed.
-  const latest = useRef({ selected, onSelect, openId, onOpen });
-  latest.current = { selected, onSelect, openId, onOpen };
+  const latest = useRef({ selected, onSelect, openAt, onOpen });
+  latest.current = { selected, onSelect, openAt, onOpen };
   const actions = useMemo<RowActions>(
     () => ({
       select: (id) => latest.current.onSelect(new Set(toggle(latest.current.selected, id))),
-      expand: (id) => latest.current.onOpen(latest.current.openId === id ? null : id),
+      expand: (id, key) => {
+        const { openAt: at, onOpen: show } = latest.current;
+        show(at?.id === id && at.key === key ? null : { id, key });
+      },
     }),
     [],
   );
@@ -82,23 +97,12 @@ export function WorksTable({
   // biome-ignore lint/correctness/useExhaustiveDependencies: another page is read from its top
   useEffect(() => {
     scroller.current?.firstElementChild?.scrollTo?.({ top: 0 });
-  }, [page]);
+  }, [pageNumber]);
 
-  const start = page * PAGE_SIZE;
-  const shown = works.slice(start, start + PAGE_SIZE);
-  const here = shown.filter((work) => chosen.has(work.id)).length;
-  const all = here > 0 && here === shown.length;
-  const selectPage = () => {
-    const next = new Set(selected);
-    for (const { id } of shown) {
-      if (all) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-    }
-    onSelect(next);
-  };
+  const grouped = groupBy !== "none";
+  const start = pageNumber * PAGE_SIZE + 2;
+  const shown = worksOfPage(page);
+  const selection = { chosen, onSelect };
   return (
     <div
       ref={scroller}
@@ -106,19 +110,13 @@ export function WorksTable({
     >
       <Table
         aria-label={t("optLibrary")}
-        aria-rowcount={works.length + 1}
+        aria-rowcount={grouped ? undefined : total + 1}
         className={cn("table-fixed", head.showType ? "min-w-[70rem]" : "min-w-[65rem]")}
       >
         <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <TableRow className="hover:bg-transparent">
             <TableHead className="w-10">
-              <TriStateCheckbox
-                className="block"
-                aria-label={t("optSelectPage")}
-                checked={all || (here > 0 && "indeterminate")}
-                disabled={shown.length === 0}
-                onCheckedChange={selectPage}
-              />
+              <SelectAll label={t("optSelectPage")} works={shown} {...selection} />
             </TableHead>
             <LibraryHead {...head} />
             <TableHead className="w-12">
@@ -126,28 +124,113 @@ export function WorksTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {shown.map((work, index) => (
-            <WorkRow
-              key={work.id}
-              work={work}
-              rowIndex={start + index + 2}
-              names={names}
-              showType={showType}
-              selected={chosen.has(work.id)}
-              library={work.id === openId ? library : null}
-              actions={actions}
-            />
-          ))}
-        </TableBody>
+        {page.map((section) => {
+          const { key } = section;
+          const open = !grouped || !folded.includes(key);
+          return (
+            <TableBody key={key}>
+              {grouped && (
+                <SectionBand
+                  section={section}
+                  by={groupBy}
+                  open={open}
+                  onToggle={() => onFold(key)}
+                  columns={COLUMNS + Number(showType)}
+                  {...selection}
+                />
+              )}
+              {open &&
+                section.works.map((work, index) => (
+                  <WorkRow
+                    key={work.id}
+                    work={work}
+                    rowIndex={grouped ? undefined : start + index}
+                    section={key}
+                    inSaga={groupBy === "saga" && key !== ""}
+                    names={names}
+                    showType={showType}
+                    selected={chosen.has(work.id)}
+                    library={work.id === openAt?.id && key === openAt.key ? library : null}
+                    actions={actions}
+                  />
+                ))}
+            </TableBody>
+          );
+        })}
       </Table>
     </div>
+  );
+}
+
+interface Selection {
+  chosen: ReadonlySet<string>;
+  onSelect: (selection: ReadonlySet<string>) => void;
+}
+
+/** Selects all of these works, or none of them. */
+function SelectAll({
+  label,
+  works,
+  chosen,
+  onSelect,
+}: Selection & { label: string; works: readonly Work[] }) {
+  const count = works.filter((work) => chosen.has(work.id)).length;
+  const all = count > 0 && count === works.length;
+  return (
+    <TriStateCheckbox
+      className="block"
+      aria-label={label}
+      checked={all || (count > 0 && "indeterminate")}
+      disabled={works.length === 0}
+      onCheckedChange={() => {
+        const ids = new Set(works.map((work) => work.id));
+        const others = [...chosen].filter((id) => !ids.has(id));
+        onSelect(new Set(all ? others : [...others, ...ids]));
+      }}
+    />
+  );
+}
+
+/** Stays under the headers while the works are scrolled; one pixel less, or rows show between. */
+function SectionBand({
+  columns,
+  chosen,
+  onSelect,
+  ...head
+}: Selection & {
+  section: Section;
+  by: GroupBy;
+  open: boolean;
+  onToggle: () => void;
+  /** Of the whole table. */
+  columns: number;
+}) {
+  const { section, by } = head;
+  return (
+    <TableRow className="sticky top-[39px] z-5 bg-muted hover:bg-muted">
+      <TableCell className="py-1">
+        <SelectAll
+          label={t("optSelectSection", sectionTitle(section, by))}
+          works={section.works}
+          chosen={chosen}
+          onSelect={onSelect}
+        />
+      </TableCell>
+      <th scope="rowgroup" colSpan={columns - 1} className="px-1 py-1 text-left font-normal">
+        <div className="flex items-center justify-between gap-3">
+          <SectionToggle {...head} />
+          <SectionResume section={section} variant="ghost" />
+        </div>
+      </th>
+    </TableRow>
   );
 }
 
 const WorkRow = memo(function WorkRow({
   work,
   rowIndex,
+  section,
+  inSaga,
   names,
   showType,
   selected,
@@ -155,7 +238,11 @@ const WorkRow = memo(function WorkRow({
   actions,
 }: {
   work: Work;
-  rowIndex: number;
+  /** Not given when the works are grouped: the bands are rows too. */
+  rowIndex: number | undefined;
+  /** Key of the section that shows the row. */
+  section: string;
+  inSaga: boolean;
   names: Names;
   showType: boolean;
   selected: boolean;
@@ -176,7 +263,7 @@ const WorkRow = memo(function WorkRow({
         )}
         onClick={(event) => {
           if (!isOwnClick(event)) {
-            actions.expand(work.id);
+            actions.expand(work.id, section);
           }
         }}
       >
@@ -201,7 +288,7 @@ const WorkRow = memo(function WorkRow({
               <span title={work.title} className="block truncate font-semibold">
                 {work.title}
               </span>
-              <DetailLine work={work} names={names} />
+              <DetailLine work={work} names={names} inSaga={inSaga} />
             </div>
           </div>
           <ResumeButton work={work} className="top-1/2 right-2 -translate-y-1/2" />
@@ -233,7 +320,7 @@ const WorkRow = memo(function WorkRow({
           <LastRead at={work.lastReadAt} />
         </TableCell>
         <TableCell>
-          <ExpandButton work={work} open={open} onExpand={() => actions.expand(work.id)} />
+          <ExpandButton work={work} open={open} onExpand={() => actions.expand(work.id, section)} />
         </TableCell>
       </TableRow>
       {library && (

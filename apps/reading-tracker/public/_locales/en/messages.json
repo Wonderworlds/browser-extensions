@@ -3179,9 +3179,6 @@
   "optSort": {
     "message": "Sort by"
   },
-  "optBySaga": {
-    "message": "Group by saga"
-  },
   "optFilterPane": {
     "message": "Sort and filters"
   },
@@ -3430,5 +3427,33 @@
   },
   "toastSiteTypeHint": {
     "message": "optional"
+  },
+  "optGrouping": {
+    "message": "Group by: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optGroupNone": {
+    "message": "None"
+  },
+  "optGroupSaga": {
+    "message": "Saga"
+  },
+  "optGroupAuthor": {
+    "message": "Author"
+  },
+  "optOtherAuthors": {
+    "message": "Other authors"
+  },
+  "optSelectSection": {
+    "message": "Select the section $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

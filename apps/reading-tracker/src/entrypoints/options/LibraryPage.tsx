@@ -9,6 +9,7 @@ import type { Library, Work } from "@/lib/model";
 import { knownType } from "@/lib/work-types";
 import { CardFilters } from "./CardFilters";
 import { FilterChips } from "./FilterChips";
+import { GroupMenu } from "./GroupMenu";
 import { LayoutControls } from "./LayoutControls";
 import {
   countTags,
@@ -30,12 +31,13 @@ import { ManageTags } from "./ManageTags";
 import { Pager } from "./Pager";
 import { ALL_TYPES, hrefOf, UNTYPED } from "./route";
 import { SelectionBar } from "./SelectionBar";
-import { pagesOf, sagaSections, worksOfPage } from "./saga-sections";
 import { OtherTabs } from "./TypeTabs";
 import { useColumnsThatFit, useLibraryView } from "./use-library-view";
+import { useSections, type WantedOpen } from "./use-sections";
 import { WorkCards } from "./WorkCards";
 import { WorksTable } from "./WorksTable";
 import { WorkTags } from "./WorkTags";
+import { type Place, rangeOf } from "./work-sections";
 
 function countTitle(shown: number, all: number, filtered: boolean): string {
   if (filtered) {
@@ -64,7 +66,7 @@ export function LibraryPage({
   const [wanted, setWanted] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [wantedPage, setPage] = useState(0);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [wantedOpen, setOpen] = useState<WantedOpen>(null);
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
   /** Works whose tags are edited in the side pane. */
   const [tagged, setTagged] = useState<readonly string[] | null>(null);
@@ -86,23 +88,19 @@ export function LibraryPage({
     () => sortWorks(filterWorks(library, applied, index), sort),
     [library, applied, index, sort],
   );
-  const { held, hold, release } = useHeldOrder(openId !== null);
+  const { held, hold, release } = useHeldOrder(wantedOpen !== null);
   const works = useMemo(
     () => (held ? keepOrder(library, held) : matching),
     [held, library, matching],
   );
-  const grouped = cards && view.bySaga;
-  const pages = useMemo(
-    () =>
-      pagesOf(
-        grouped ? sagaSections(works, library) : [{ saga: null, works, total: works.length }],
-      ),
-    [grouped, works, library],
+  const { groupBy } = view;
+  const { pages, page, place, folded, onFold, allFolded, onFoldAll, unfoldAll } = useSections(
+    works,
+    library,
+    groupBy,
+    wantedPage,
+    [wantedOpen, setOpen],
   );
-  // The page follows the open work: changing its saga or its volume moves it.
-  const openPage = pages.findIndex((page) => worksOfPage(page).some((work) => work.id === openId));
-  const page = openPage < 0 ? Math.min(wantedPage, pages.length - 1) : openPage;
-  const here = pages[page] ?? [];
   const tags = useMemo(() => countTags(list), [list]);
 
   // Only what matches can be changed: a hidden work never is by surprise.
@@ -114,7 +112,7 @@ export function LibraryPage({
 
   const restart = () => {
     setPage(0);
-    setOpenId(null);
+    setOpen(null);
     release();
   };
   const [shownTab, setShownTab] = useState(tab);
@@ -122,7 +120,7 @@ export function LibraryPage({
     setShownTab(tab);
     setSelection(new Set());
     restart();
-    setOpenId(nextId);
+    setOpen(nextId === null ? null : { id: nextId, key: null });
     setNextId(null);
   }
   const changeFilters = (next: Filters) => {
@@ -130,10 +128,10 @@ export function LibraryPage({
     restart();
   };
   const clear = () => changeFilters(NO_FILTERS);
-  const open = (id: string | null) => {
+  const open = (place: Place | null) => {
     hold(works);
     setPage(page);
-    setOpenId(id);
+    setOpen(place);
     setArrived(null);
   };
   /** Another version of the expanded work, which the tab or the filters may hide. */
@@ -149,12 +147,12 @@ export function LibraryPage({
       return;
     }
     release();
-    setOpenId(version.id);
+    setOpen({ id: version.id, key: null });
   };
 
   const showView = (change: Parameters<typeof changeView>[0]) => {
     changeView(change);
-    if (change.layout !== undefined || change.bySaga !== undefined) {
+    if (change.layout !== undefined || change.groupBy !== undefined) {
       setPage(0); // The pages do not hold the same works any more.
     }
   };
@@ -172,6 +170,19 @@ export function LibraryPage({
       setTagged(null);
       showSection("tags");
     },
+  };
+
+  const content = {
+    page: pages[page] ?? [],
+    pageNumber: page,
+    groupBy,
+    folded,
+    onFold,
+    showType: tab === ALL_TYPES,
+    openAt: place,
+    onOpen: open,
+    selected,
+    onSelect: setSelection,
   };
 
   if (Object.keys(list.works).length === 0) {
@@ -202,7 +213,18 @@ export function LibraryPage({
               columns={Math.min(view.columns, most)}
               most={most}
               onView={showView}
-            />
+            >
+              <GroupMenu
+                library={library}
+                value={groupBy}
+                onChange={(value) => {
+                  unfoldAll();
+                  showView({ groupBy: value });
+                }}
+                allFolded={allFolded}
+                onFoldAll={onFoldAll}
+              />
+            </LayoutControls>
           </div>
           {!cards && (
             <FilterChips
@@ -231,29 +253,13 @@ export function LibraryPage({
         <VersionsContext value={{ library: list, open: openVersion, arrived }}>
           {cards ? (
             <WorkCards
+              {...content}
               ref={cardsRef}
               library={library}
-              page={here}
-              pageNumber={page}
-              grouped={grouped}
-              showType={tab === ALL_TYPES}
               columns={Math.min(view.columns, most)}
-              openId={openId}
-              onOpen={open}
-              selected={selected}
-              onSelect={setSelection}
             />
           ) : (
-            <WorksTable
-              {...head}
-              works={works}
-              page={page}
-              openId={openId}
-              onOpen={open}
-              showType={tab === ALL_TYPES}
-              selected={selected}
-              onSelect={setSelection}
-            />
+            <WorksTable {...head} {...content} total={works.length} />
           )}
         </VersionsContext>
         {works.length === 0 && (
@@ -263,12 +269,11 @@ export function LibraryPage({
           <Pager
             page={page}
             last={pages.length - 1}
-            start={pages.slice(0, page).reduce((sum, one) => sum + worksOfPage(one).length, 0)}
-            count={worksOfPage(here).length}
+            {...rangeOf(pages, page)}
             total={works.length}
             onPage={(next) => {
               setPage(next);
-              setOpenId(null);
+              setOpen(null);
             }}
           />
         </div>

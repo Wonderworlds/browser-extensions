@@ -859,7 +859,15 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await shot("40-card-details");
       equal("one saga", (await stored()).sagas.filter((saga) => saga.title === "Marées").length, 1);
       await openCard(names[1] ?? "");
-      await pressIn("Regrouper par saga", "label");
+      const groupBy = async (choice: string) => {
+        await pressIn("Regrouper");
+        await pressIn(choice, "[role=menuitemradio]");
+        await until(
+          "menu closed",
+          async () => !(await page("document.querySelector('[role=menu]')")),
+        );
+      };
+      await groupBy("Saga");
       await until("section", async () =>
         (
           await page<string>(
@@ -878,9 +886,22 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await driver.openOptions("#library");
       await until("cards again", async () => (await cards()) > 0);
       equal("overflow", await page("document.documentElement.scrollHeight <= innerHeight"), true);
-      await pressIn("Regrouper par saga", "label");
       await pressIn("Afficher en table");
-      await until("table", () => page<boolean>('Boolean(document.querySelector("table"))'));
+      const band = () =>
+        page<string>("document.querySelector('th[scope=rowgroup]')?.innerText ?? ''");
+      await until("bands", async () => (await band()).startsWith("Marées"));
+      await shot("42-table-sagas");
+      equal(
+        "the band stays under the headers",
+        await page(
+          "(() => { const box = document.querySelector('[data-slot=table-container]'); box.style.height = '160px'; box.scrollTop = 60; const band = document.querySelector('th[scope=rowgroup]').getBoundingClientRect().top; const head = document.querySelector('thead').getBoundingClientRect().bottom; box.style.height = ''; return Math.abs(band - head) < 2; })()",
+        ),
+        true,
+      );
+      await groupBy("Auteur");
+      await shot("43-table-authors");
+      await groupBy("Aucun");
+      equal("no band", await band(), "");
       await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
     },
   ],

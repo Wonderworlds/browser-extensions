@@ -35,13 +35,16 @@ export const MAX_COLUMNS = 6;
 export const FILTER_SECTIONS = ["rating", "state", "tags", "sites"] as const;
 export type FilterSection = (typeof FILTER_SECTIONS)[number];
 
+/** What the works of the library page are grouped by, one section each. */
+export const GROUPINGS = ["none", "saga", "author"] as const;
+export type GroupBy = (typeof GROUPINGS)[number];
+
 /** How the library page is displayed. */
 export const libraryViewSchema = z.object({
   layout: z.enum(LAYOUTS),
   /** Cards in a row, when the window is wide enough. */
   columns: z.number().int().min(MIN_COLUMNS).max(MAX_COLUMNS),
-  /** One section of cards per saga. */
-  bySaga: z.boolean(),
+  groupBy: z.enum(GROUPINGS).default("none"),
   /** The other ones are folded. */
   openFilters: z.array(z.enum(FILTER_SECTIONS)),
 });
@@ -50,7 +53,7 @@ export type LibraryView = z.infer<typeof libraryViewSchema>;
 /** Written directly by the library page. */
 export const libraryView = defineValidatedItem("local:libraryView", {
   schema: libraryViewSchema,
-  fallback: { layout: "table", columns: 3, bySaga: false, openFilters: [] },
+  fallback: { layout: "table", columns: 3, groupBy: "none", openFilters: [] },
   version: 1,
 });
 

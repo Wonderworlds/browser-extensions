@@ -1,18 +1,16 @@
-import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
 import { cn } from "@repo/ui/lib/utils";
-import { ChevronDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
-import { memo, type RefCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, type RefCallback, useEffect, useId, useMemo, useRef } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { WorkCover } from "@/components/WorkCover";
 import { groupLabel } from "@/components/work-text";
-import { openProps } from "@/entrypoints/toast/open-props";
-import { plural, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
-import { groupOf, resumeTarget } from "@/lib/progress";
-import { openWork, runCommand } from "./actions";
+import { groupOf } from "@/lib/progress";
+import type { GroupBy } from "@/lib/storage";
+import { runCommand } from "./actions";
 import { toggle } from "./library-view";
-import { type Page, type Section, sagaResume } from "./saga-sections";
+import { SectionResume, SectionToggle } from "./SectionHead";
 import { WorkDetails } from "./WorkDetails";
 import {
   DetailLine,
@@ -26,22 +24,25 @@ import {
   ResumeButton,
   RowTags,
 } from "./work-cells";
+import type { Page, Place, Section } from "./work-sections";
 
 interface CardActions {
   select: (id: string) => void;
-  open: (id: string) => void;
+  open: (id: string, section: string) => void;
 }
 
-/** One page of the library as cards, in one section per saga when they are grouped. */
+/** One page of the library as cards, in one section per saga or per author when they are grouped. */
 export function WorkCards({
   ref,
   library,
   page,
   pageNumber,
-  grouped,
+  groupBy,
+  folded,
+  onFold,
   showType,
   columns,
-  openId,
+  openAt,
   onOpen,
   selected,
   onSelect,
@@ -50,28 +51,31 @@ export function WorkCards({
   library: Library;
   page: Page;
   pageNumber: number;
-  /** The works without a saga have a title too. */
-  grouped: boolean;
+  groupBy: GroupBy;
+  /** Sections whose works are hidden. */
+  folded: readonly string[];
+  onFold: (key: string) => void;
   showType: boolean;
   columns: number;
   /** The open work. */
-  openId: string | null;
-  onOpen: (id: string | null) => void;
+  openAt: Place | null;
+  onOpen: (place: Place | null) => void;
   selected: readonly string[];
   onSelect: (selection: ReadonlySet<string>) => void;
 }) {
   const names = useMemo(() => namesOf(library), [library]);
   const chosen = useMemo(() => new Set(selected), [selected]);
-  /** Sagas whose works are hidden; "" for the works without one. */
-  const [folded, setFolded] = useState<readonly string[]>([]);
 
   // Always the last callbacks, in an object that never changes: cards are only drawn when needed.
-  const latest = useRef({ selected, onSelect, openId, onOpen });
-  latest.current = { selected, onSelect, openId, onOpen };
+  const latest = useRef({ selected, onSelect, openAt, onOpen });
+  latest.current = { selected, onSelect, openAt, onOpen };
   const actions = useMemo<CardActions>(
     () => ({
       select: (id) => latest.current.onSelect(new Set(toggle(latest.current.selected, id))),
-      open: (id) => latest.current.onOpen(latest.current.openId === id ? null : id),
+      open: (id, key) => {
+        const { openAt: at, onOpen: show } = latest.current;
+        show(at?.id === id && at.key === key ? null : { id, key });
+      },
     }),
     [],
   );
@@ -90,8 +94,8 @@ export function WorkCards({
     >
       <div ref={top} className="flex flex-col gap-4 p-1 pb-4">
         {page.map((section) => {
-          const key = section.saga?.id ?? "";
-          const open = !grouped || !folded.includes(key);
+          const { key } = section;
+          const open = groupBy === "none" || !folded.includes(key);
           const cards = open && (
             // Dense: the next cards fill the row of the open one, above its details.
             <ul
@@ -104,26 +108,28 @@ export function WorkCards({
                   work={work}
                   names={names}
                   type={showType ? names.types.get(work.typeId) : undefined}
-                  inSaga={section.saga !== null}
+                  section={key}
+                  inSaga={groupBy === "saga" && key !== ""}
                   selected={chosen.has(work.id)}
                   selecting={chosen.size > 0}
-                  library={work.id === openId ? library : null}
+                  library={work.id === openAt?.id && key === openAt.key ? library : null}
                   actions={actions}
                 />
               ))}
             </ul>
           );
-          return grouped ? (
-            <SagaSection
+          return groupBy === "none" ? (
+            <div key={key}>{cards}</div>
+          ) : (
+            <CardSection
               key={key}
               section={section}
+              by={groupBy}
               open={open}
-              onToggle={() => setFolded(toggle(folded, key))}
+              onToggle={() => onFold(key)}
             >
               {cards}
-            </SagaSection>
-          ) : (
-            <div key={key}>{cards}</div>
+            </CardSection>
           );
         })}
       </div>
@@ -131,52 +137,25 @@ export function WorkCards({
   );
 }
 
-function SagaSection({
-  section: { saga, works, total },
-  open,
-  onToggle,
+function CardSection({
   children,
+  ...head
 }: {
   section: Section;
+  by: GroupBy;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
   const id = useId();
-  const next = saga && sagaResume(works);
-  const target = next && resumeTarget(next);
-  const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
-  const count = String(works.length);
   return (
     <section aria-labelledby={id}>
       <div className="mb-1.5 flex items-center gap-2.5">
         <h2 id={id} className="min-w-0">
-          <Button
-            variant="ghost"
-            aria-expanded={open}
-            className="max-w-full gap-2 px-1.5 has-[>svg]:px-1.5"
-            onClick={onToggle}
-          >
-            <Chevron aria-hidden="true" />
-            <span className="truncate font-semibold text-base">
-              {saga ? saga.title : t("optNoSaga")}
-            </span>{" "}
-            <span className="font-normal text-muted-foreground text-xs">
-              {works.length < total
-                ? t("optWorksFiltered", [count, String(total)])
-                : plural(works.length, t("optWorksOne", count), t("optWorksMany", count))}
-            </span>
-          </Button>
+          <SectionToggle {...head} className="text-base" />
         </h2>
         <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-border" />
-        {next && target && (
-          <Button asChild variant="outline" size="sm" className="max-w-1/2">
-            <a href={target.url} {...openProps((behind) => void openWork(next.id, behind))}>
-              <PlayIcon aria-hidden="true" />
-              <span className="truncate">{t("optResume", next.title)}</span>
-            </a>
-          </Button>
-        )}
+        <SectionResume section={head.section} variant="outline" />
       </div>
       {children}
     </section>
@@ -187,6 +166,7 @@ const WorkCard = memo(function WorkCard({
   work,
   names,
   type,
+  section,
   inSaga,
   selected,
   selecting,
@@ -196,6 +176,8 @@ const WorkCard = memo(function WorkCard({
   work: Work;
   names: Names;
   type: string | undefined;
+  /** Key of the section that shows the card. */
+  section: string;
   inSaga: boolean;
   selected: boolean;
   /** Works are being selected: every card shows its checkbox. */
@@ -219,7 +201,7 @@ const WorkCard = memo(function WorkCard({
           )}
           onClick={(event) => {
             if (!isOwnClick(event)) {
-              actions.open(work.id);
+              actions.open(work.id, section);
             }
           }}
         >
@@ -254,7 +236,7 @@ const WorkCard = memo(function WorkCard({
                   aria-expanded={open}
                   title={work.title}
                   className="block max-w-full cursor-pointer truncate rounded-sm text-left font-semibold text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  onClick={() => actions.open(work.id)}
+                  onClick={() => actions.open(work.id, section)}
                 >
                   {work.title}
                 </button>

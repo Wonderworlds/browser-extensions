@@ -581,7 +581,49 @@ describe("cards", () => {
     fireEvent.click(button("Afficher en fiches"));
     await waitFor(async () => expect((await libraryView.getValue()).layout).toBe("cards"));
   };
+  const groupBy = async (now: string, next: RegExp) => {
+    fireEvent.keyDown(button(`Regrouper : ${now}`), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: next }));
+  };
   afterEach(() => libraryView.removeValue());
+
+  test("the table has a band per saga, which folds and selects its works", async () => {
+    render(<LibraryPage library={withSaga} tab="all" managingTags={false} />);
+    await groupBy("Aucun", /^Saga 1/);
+    expect(titles()).toEqual(["Gamma", "Alpha", "Beta"]);
+    const select = () => screen.getByRole("checkbox", { name: "Sélectionner la section Tides" });
+    fireEvent.click(select());
+    expect(screen.getByText("2 œuvres sélectionnées")).toBeTruthy();
+    expect(select().getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(select());
+    expect(screen.queryByText("2 œuvres sélectionnées")).toBeNull();
+    fireEvent.click(button(/^Tides 2 œuvres/));
+    expect(titles()).toEqual(["Beta"]);
+    fireEvent.keyDown(button("Regrouper : Saga"), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Tout replier" }));
+    expect(titles()).toEqual([]);
+  });
+
+  test("a work with two authors is in both sections, open in one of them", async () => {
+    const authors = ["Mara Voss", "Rui Senda"];
+    const works = {
+      a: makeWork({ id: "a", title: "Alpha", authors, lastReadAt: 1 }),
+      b: makeWork({ id: "b", title: "Beta", authors: ["Mara Voss"], lastReadAt: 3 }),
+      c: makeWork({ id: "c", title: "Gamma", authors: ["Rui Senda"], lastReadAt: 2 }),
+    };
+    render(<LibraryPage library={{ ...library, works }} tab="all" managingTags={false} />);
+    await groupBy("Aucun", /^Auteur 2/);
+    expect(titles()).toEqual(["Beta", "Alpha", "Gamma", "Alpha"]);
+    expect(screen.getByText("1 à 3 sur 3")).toBeTruthy();
+    const [, second] = screen.getAllByRole("button", { name: "Déplier Alpha" });
+    if (second) {
+      fireEvent.click(second);
+    }
+    expect(screen.getAllByRole("region", { name: /Alpha/ })).toHaveLength(1);
+    fireEvent.click(button(/^Rui Senda/));
+    expect(screen.queryByRole("region", { name: /Alpha/ })).toBeNull();
+    expect(titles()).toEqual(["Beta", "Alpha"]);
+  });
 
   test("replaces the table, and comes back to it", async () => {
     await showCards();
@@ -593,7 +635,7 @@ describe("cards", () => {
 
   test("one section per saga, by volume, then the others; a section folds", async () => {
     await showCards();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Regrouper par saga" }));
+    await groupBy("Aucun", /^Saga 1/);
     expect(cards()).toEqual(["Gamma", "Alpha", "Beta"]);
     const saga = within(screen.getByRole("region", { name: /^Tides/ }));
     expect(saga.getAllByRole("article")).toHaveLength(2);
@@ -601,7 +643,7 @@ describe("cards", () => {
     expect(cards()).toEqual(["Beta"]);
     fireEvent.click(button(/^Hors saga/));
     expect(screen.queryAllByRole("article")).toHaveLength(0);
-    await waitFor(async () => expect((await libraryView.getValue()).bySaga).toBe(true));
+    await waitFor(async () => expect((await libraryView.getValue()).groupBy).toBe("saga"));
   });
 
   test("the filters are folded, open one by one, and tell their choice once folded", async () => {

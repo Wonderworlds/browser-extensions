@@ -1,5 +1,4 @@
 import { Button } from "@repo/ui/components/button";
-import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Select,
   SelectContent,
@@ -127,17 +126,6 @@ export function CardFilters({
         </Button>
       </div>
       <p className="mt-1.5 text-muted-foreground text-xs">{direction}</p>
-      <label
-        htmlFor={`${id}-saga`}
-        className="mt-2 flex min-h-8 cursor-pointer items-center gap-2.5 text-sm"
-      >
-        <Checkbox
-          id={`${id}-saga`}
-          checked={view.bySaga}
-          onCheckedChange={(on) => onView({ bySaga: on === true })}
-        />
-        {t("optBySaga")}
-      </label>
 
       <div className="mt-3 flex items-center justify-between border-t pt-3">
         <h2 className="font-semibold text-sm">{t("optFiltersTitle")}</h2>
