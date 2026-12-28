@@ -487,7 +487,11 @@ describe("types", () => {
 
   test("offers the type of a site to its works that have none", async () => {
     const sites = [makeSite({ typeId: "manga" })];
-    render(<TypesSection library={{ ...typed, sites }} />);
+    render(<SitesSection library={{ ...typed, sites }} blocked={[]} />);
+    expect(screen.getByText(/· Manga$/)).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.click(button("Détails de a.test"));
+    expect(screen.getByRole("combobox", { name: "Type par défaut de a.test" })).toBeTruthy();
     fireEvent.click(button("Classer en Manga les œuvres sans type de a.test"));
     await waitFor(() =>
       expect(commands()).toEqual([{ type: "setType", ids: ["c"], typeId: "manga" }]),

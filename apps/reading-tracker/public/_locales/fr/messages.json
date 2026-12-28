@@ -2976,9 +2976,6 @@
   "typeReplace": {
     "message": "Type à donner à la place"
   },
-  "typeBySite": {
-    "message": "Type par défaut de chaque site"
-  },
   "typeBySiteText": {
     "message": "Proposé quand vous ajoutez une œuvre depuis ce site. Vous pouvez en choisir un autre à ce moment-là."
   },
@@ -3427,5 +3424,11 @@
   },
   "panelAllTypes": {
     "message": "Voir tous les types"
+  },
+  "toastSiteType": {
+    "message": "Type par défaut"
+  },
+  "toastSiteTypeHint": {
+    "message": "facultatif"
   }
 }

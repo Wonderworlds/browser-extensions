@@ -36,7 +36,7 @@ interface StoredWork {
 interface StoredLibrary {
   works: Record<string, StoredWork>;
   tags: { value: string; label: string }[];
-  sites: { origins: string[] }[];
+  sites: { origins: string[]; typeId: string | null }[];
   ignored: unknown[];
   sagas: { title: string }[];
 }
@@ -247,10 +247,12 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the same work on another site is recognised by its other title",
-    async ({ driver, sites, sees, press, work, shot }) => {
+    async ({ driver, sites, sees, press, work, stored, shot }) => {
       await driver.goto(`${sites.novel}/roman/brume-de-fer/chapitre-12`);
       await driver.icon();
       await sees("toast", "à vos sites ?");
+      await press("toast", "Novel");
+      await shot("05-site-type");
       await press("toast", "Ajouter");
       await driver.allow();
       await sees("toast", "Vous suivez déjà « Iron Mist »");
@@ -258,6 +260,8 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await press("toast", "Ajouter ce site");
       await sees("toast", "Page associée à Iron Mist");
       equal("sites", (await work("Iron Mist")).sources.length, 2);
+      const novels = (await stored()).sites.find((site) => site.origins.includes(sites.novel));
+      equal("type of the site", novels?.typeId, "novel");
     },
   ],
   [
@@ -538,6 +542,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       );
 
       await driver.openOptions("#settings");
+      await pressIn("Détails de");
       await pressIn("Type par défaut de", "[role=combobox]");
       await pressIn("Webtoon", "[role=option]");
       const closed = () =>
@@ -550,15 +555,6 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await shows("classée");
       await shot("32-types-settings");
       equal("given", (await typesOf()).includes("webtoon"), true);
-
-      await until("last site", () =>
-        driver.clickIn(
-          "page",
-          `[...document.querySelectorAll('[aria-label^="Type par défaut de"]')].at(-1)`,
-        ),
-      );
-      await pressIn("Novel", "[role=option]");
-      await closed();
 
       await driver.openOptions("#library");
       await shot("33-types-tabs");

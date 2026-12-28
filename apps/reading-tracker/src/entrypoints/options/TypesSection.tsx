@@ -18,8 +18,8 @@ import {
 import { PlusIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { plural, t } from "@/lib/i18n";
-import { type Library, MAX_TYPES, type Site, type WorkType } from "@/lib/model";
-import { countByType, knownType } from "@/lib/work-types";
+import { type Library, MAX_TYPES, type WorkType } from "@/lib/model";
+import { countByType } from "@/lib/work-types";
 import { runCommand } from "./actions";
 import { useOpenList } from "./list-context";
 import { Box, Line, Section } from "./Section";
@@ -35,7 +35,7 @@ const countText = (count: number): string =>
 
 type Asked = { kind: "add" } | { kind: "rename" | "remove"; type: WorkType };
 
-/** The types of the list, then the one that each site gives to its new works. */
+/** The types of the list. The one that a site gives to its works is in the settings of the site. */
 export function TypesSection({ library }: { library: Library }) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const { types, sites } = library;
@@ -91,19 +91,6 @@ export function TypesSection({ library }: { library: Library }) {
         <PlusIcon />
         {t("typeAdd")}
       </Button>
-      {types.length > 0 && sites.length > 0 && (
-        <div className="mt-2 flex flex-col gap-3">
-          <div>
-            <h3 className="font-medium text-sm">{t("typeBySite")}</h3>
-            <p className="text-muted-foreground text-sm">{t("typeBySiteText")}</p>
-          </div>
-          <Box>
-            {sites.map((site) => (
-              <SiteType key={site.id} site={site} library={library} />
-            ))}
-          </Box>
-        </div>
-      )}
       {asked?.kind === "remove" && (
         <RemoveDialog
           type={asked.type}
@@ -120,65 +107,6 @@ export function TypesSection({ library }: { library: Library }) {
         />
       )}
     </Section>
-  );
-}
-
-function SiteType({ site, library }: { site: Site; library: Library }) {
-  const { types, works } = library;
-  const typeId = knownType(types, site.typeId);
-  const name = types.find((type) => type.id === typeId)?.name;
-  const own = Object.values(works).filter((work) =>
-    work.sources.some((source) => source.siteId === site.id),
-  );
-  const untyped = own.filter((work) => knownType(types, work.typeId) === null);
-  const count = String(untyped.length);
-  return (
-    <div>
-      <Line title={site.name} text={countText(own.length)}>
-        <Select
-          value={typeId ?? NONE}
-          onValueChange={(value) =>
-            void runCommand({
-              type: "editSite",
-              id: site.id,
-              patch: { typeId: value === NONE ? null : value },
-            })
-          }
-        >
-          <SelectTrigger size="sm" aria-label={t("typeOfSite", site.name)}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {types.map((type) => (
-              <SelectItem key={type.id} value={type.id}>
-                {type.name}
-              </SelectItem>
-            ))}
-            <SelectItem value={NONE}>{t("typeAsk")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Line>
-      {typeId !== null && name !== undefined && untyped.length > 0 && (
-        <div className="mx-4 mb-3 flex flex-wrap items-center gap-3 rounded-md bg-muted px-3 py-2">
-          <p className="min-w-0 flex-1 basis-56 text-[13px]">
-            {plural(untyped.length, t("typeMissingOne", count), t("typeMissingMany", count))}
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={t("typeGiveOn", [name, site.name])}
-            onClick={() =>
-              void runCommand(
-                { type: "setType", ids: untyped.map((work) => work.id), typeId },
-                typeChanged(untyped.length, name),
-              )
-            }
-          >
-            {t("typeGive", name)}
-          </Button>
-        </div>
-      )}
-    </div>
   );
 }
 

@@ -55,7 +55,30 @@ describe("sites", () => {
     // Synchronous: later, the browser would refuse to show its prompt.
     expect(request).toHaveBeenCalledWith({ origins: ["http://127.0.0.1/*"] });
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toEqual(["site.granted", { origin: toast.origin, granted: true }]);
+    expect(sent[0]).toEqual([
+      "site.granted",
+      { origin: toast.origin, granted: true, typeId: null },
+    ]);
+    request.mockRestore();
+  });
+
+  test("offers a default type for the site, kept when the permission is asked again", async () => {
+    const request = spyOn(browser.permissions, "request").mockImplementation(
+      (async () => false) as never,
+    );
+    show(toast);
+    const type = within(screen.getByRole("region", { name: "Type par défaut" }));
+    expect(type.getByText("facultatif")).toBeTruthy();
+    expect(type.queryByRole("button", { pressed: true })).toBeNull();
+    fireEvent.click(type.getByRole("button", { name: "Novel" }));
+    fireEvent.click(button("Ajouter"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ granted: false, typeId: "novel" });
+    cleanup();
+    show({ kind: "siteDenied", origin: toast.origin, typeId: "novel" });
+    fireEvent.click(button("Réessayer"));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.[1]).toMatchObject({ typeId: "novel" });
     request.mockRestore();
   });
 
@@ -65,7 +88,9 @@ describe("sites", () => {
     try {
       show(toast);
       fireEvent.click(button("Ajouter"));
-      await waitFor(() => expect(sent).toEqual([["site.askPermission", { origin: toast.origin }]]));
+      await waitFor(() =>
+        expect(sent).toEqual([["site.askPermission", { origin: toast.origin, typeId: null }]]),
+      );
     } finally {
       Object.assign(browser, { permissions });
     }

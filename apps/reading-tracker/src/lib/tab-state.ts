@@ -17,7 +17,12 @@ export const WORK_MATCH_REASONS = ["title", "altTitle", "externalId"] as const;
 export const toastSchema = z.discriminatedUnion("kind", [
   // Flow 1: sites
   z.object({ kind: z.literal("askSite"), origin: originSchema }),
-  z.object({ kind: z.literal("siteDenied"), origin: originSchema }),
+  /** `typeId`: the one chosen for the site, kept to ask again. */
+  z.object({
+    kind: z.literal("siteDenied"),
+    origin: originSchema,
+    typeId: z.string().nullable().optional(),
+  }),
   /** The page shows no work: invites to open a chapter. */
   z.object({ kind: z.literal("siteAdded"), host: z.string() }),
   /** Same address structure as a followed site: probably its new domain. */

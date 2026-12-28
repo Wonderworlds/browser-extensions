@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import type { Command } from "../commands";
 import type { Library } from "../model";
+import { knownType } from "../work-types";
 import { hostOf, originOf, siteOfOrigin } from "./origins";
 import { siteQuestion } from "./questions";
 import { isAllowed, syncSites } from "./sites";
@@ -37,16 +38,24 @@ export async function askSite(tabId: number, origin: string, withPanel: boolean)
   return true;
 }
 
+interface SiteChoice {
+  /** The origin is the new address of this site. */
+  siteId?: string | undefined;
+  /** Type of the works added from the site; undefined: not asked. */
+  typeId?: string | null | undefined;
+}
+
 /** Small window where the user allows the site: a frame in a page cannot ask in Firefox. */
 export async function openPermissionWindow(
   tabId: number | null,
   origin: string,
-  siteId?: string,
+  { siteId, typeId }: SiteChoice = {},
 ): Promise<void> {
   const query = new URLSearchParams({
     origin,
     ...(tabId === null ? {} : { tab: `${tabId}` }),
     ...(siteId === undefined ? {} : { site: siteId }),
+    ...(typeId === undefined ? {} : { type: typeId ?? "" }),
   });
   const url = `${browser.runtime.getURL("/grant.html")}?${query}`;
   try {
@@ -79,14 +88,15 @@ export async function onSiteGranted(
   tabId: number | null,
   origin: string,
   granted: boolean,
-  siteId?: string,
+  { siteId, typeId }: SiteChoice = {},
 ): Promise<void> {
   // The browser decides, not the message.
   if (!granted || !(await isAllowed(origin))) {
     if (tabId !== null) {
       await transact(tabId, async (transaction) => {
         const tab = await transaction.tab(tabId);
-        await transaction.setTab(tabId, { ...tab, toast: { kind: "siteDenied", origin } });
+        const toast = { kind: "siteDenied" as const, origin, ...(typeId ? { typeId } : {}) };
+        await transaction.setTab(tabId, { ...tab, toast });
       });
     }
     return;
@@ -98,8 +108,9 @@ export async function onSiteGranted(
   const library = await transact(scope, (transaction) => transaction.library());
   const { sites } = library;
   const site = siteOfOrigin(sites, origin);
+  const given = typeId === undefined ? {} : { typeId: knownType(library.types, typeId) };
   const command: Command = site
-    ? { type: "editSite", id: site.id, patch: { enabled: true } }
+    ? { type: "editSite", id: site.id, patch: { enabled: true, ...given } }
     : {
         type: "addSite",
         site: {
@@ -109,6 +120,7 @@ export async function onSiteGranted(
           enabled: true,
           measure: "pages",
           typeId: null,
+          ...given,
           selectors: {},
         },
       };

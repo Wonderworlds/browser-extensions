@@ -2976,9 +2976,6 @@
   "typeReplace": {
     "message": "Type to give instead"
   },
-  "typeBySite": {
-    "message": "Default type of each site"
-  },
   "typeBySiteText": {
     "message": "Offered when you add a work from this site. You can choose another one then."
   },
@@ -3427,5 +3424,11 @@
   },
   "panelAllTypes": {
     "message": "Show all types"
+  },
+  "toastSiteType": {
+    "message": "Default type"
+  },
+  "toastSiteTypeHint": {
+    "message": "optional"
   }
 }

@@ -188,22 +188,19 @@ export function registerHandlers(): void {
 
   onMessage(
     "site.granted",
-    trusted(async ({ tabId, origin, granted, siteId }, sender) =>
+    trusted(async ({ tabId, origin, granted, siteId, typeId }, sender) =>
       nothing(
-        onSiteGranted(
-          await placeOf(sender, tabId),
-          tabId ?? frameTab(sender),
-          origin,
-          granted,
+        onSiteGranted(await placeOf(sender, tabId), tabId ?? frameTab(sender), origin, granted, {
           siteId,
-        ),
+          typeId,
+        }),
       ),
     ),
   );
   onMessage(
     "site.askPermission",
-    trusted(({ tabId, origin, siteId }, sender) =>
-      nothing(openPermissionWindow(tabId ?? frameTab(sender), origin, siteId)),
+    trusted(({ tabId, origin, siteId, typeId }, sender) =>
+      nothing(openPermissionWindow(tabId ?? frameTab(sender), origin, { siteId, typeId })),
     ),
   );
   onMessage(

@@ -101,6 +101,27 @@ describe("following a site", () => {
     expect((await world.state(tabId)).toast).toEqual({ kind: "newWork" });
   });
 
+  test("the type chosen for the site goes through the permission window, then is kept", async () => {
+    const origin = "https://new.test";
+    const tabId = world.addTab(page.url, { analysis: page });
+    await world.fromFrame(tabId, "site.askPermission", { origin, typeId: "novel" });
+    expect(world.createWindow.mock.calls[0]?.[0].url).toEndWith("&type=novel");
+    await world.fromFrame(tabId, "site.granted", { origin, granted: false, typeId: "novel" });
+    const denied = { kind: "siteDenied", origin, typeId: "novel" } as const;
+    expect((await world.state(tabId)).toast).toEqual(denied);
+    world.allowed.add(`${origin}/*`);
+    await world.fromFrame(tabId, "site.granted", { origin, granted: true, typeId: "novel" });
+    expect((await world.library()).sites[0]?.typeId).toBe("novel");
+  });
+
+  test("a type that does not exist is not given to the site", async () => {
+    const tabId = world.addTab(page.url, { analysis: page });
+    world.allowed.add("https://new.test/*");
+    const granted = { origin: "https://new.test", granted: true, typeId: "gone" };
+    await world.fromFrame(tabId, "site.granted", granted);
+    expect((await world.library()).sites[0]?.typeId).toBeNull();
+  });
+
   test("a second click closes the panel and the question", async () => {
     await setLibrary([makeWork()]);
     const tabId = world.addTab(page.url, { analysis: { ...page, key: "/other" } });
