@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { applyCommand, type Command, commandSchema } from "@/lib/commands";
 import { libraryItemOf, listsItem, windowListsItem } from "@/lib/lists";
@@ -13,7 +13,7 @@ import { App } from "./App";
 /** Replaces the background: commands are applied, what is opened is recorded. */
 let commands: Command[] = [];
 let opened: { tabId: number; workId: string; newTab: boolean }[] = [];
-let scanned: ScannedList[] = [];
+let scanned: ScannedList[] | Promise<ScannedList[]> = [];
 let siteTags: Record<string, string[]> = {};
 
 async function answer(type: string, data: unknown): Promise<unknown> {
@@ -213,6 +213,31 @@ test("imports the lists of the page after a review", async () => {
     ["Sept Phares", ["steampunk", "mystery"]],
   ]);
   expect(tags.map(({ label }) => label)).toEqual(["Steampunk", "Mystery"]);
+});
+
+test("a scan that ends after the import does not bring its lists back", async () => {
+  const work = { title: "Sept Phares", key: "/p", url: "https://a.test/p", cover: null };
+  const lists: ScannedList[] = [
+    { name: "Reading", state: "reading", works: [{ ...work, read: 2, total: 9 }] },
+  ];
+  scanned = lists;
+  const analysis = makeAnalysis({ kind: "other", key: null });
+  await show({ analysis, siteId: "site" });
+  fireEvent.click(screen.getByRole("button", { name: "Ajouter ou importer" }));
+  fireEvent.mouseDown(await screen.findByRole("tab", { name: "Importer une liste" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Analyser la page" }));
+  await screen.findByRole("button", { name: "Vérifier l’œuvre" });
+  const late = Promise.withResolvers<ScannedList[]>();
+  scanned = late.promise;
+  const next = { ...analysis, url: "https://a.test/list/2" };
+  await tabStates.setValue({
+    "1": { ...EMPTY_TAB, panelOpen: true, analysis: next, siteId: "site" },
+  });
+  await screen.findByRole("button", { name: "Analyse en cours…" });
+  fireEvent.click(screen.getByRole("button", { name: "Recommencer" }));
+  await act(async () => late.resolve(lists));
+  expect(screen.queryByRole("button", { name: "Vérifier l’œuvre" })).toBeNull();
+  expect(sessionStorage.getItem("import")).toBeNull();
 });
 
 test("adds the work of the page with the tags of the site", async () => {

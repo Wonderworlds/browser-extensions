@@ -45,7 +45,7 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
   const [step, setStep] = useState<Step>({ kind: "scan" });
   const [lists, setLists] = useState<ImportList[]>(() => readDraft()?.lists ?? []);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
-  const { scan, scanning, message } = useScan(tab, lists, setLists);
+  const { scan, scanning, message, forget } = useScan(tab, lists, setLists);
   useEffect(() => writeDraft(lists), [lists]);
 
   // Not recomputed once done: the library then contains the imported works.
@@ -85,7 +85,7 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
     });
     if (undo) {
       const updated = chosen.filter((item) => item.existing).length;
-      setLists([]);
+      forget();
       setSkipped(new Set());
       setStep({ kind: "done", added: chosen.length - updated, updated, undo });
     }
@@ -213,7 +213,7 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
           >
             {kept === 0 ? t("importRunNone") : counted(kept, "importCheckOne", "importCheckOther")}
           </Button>
-          <Button variant="ghost" onClick={() => setLists([])}>
+          <Button variant="ghost" onClick={forget}>
             {t("importRestart")}
           </Button>
         </>
@@ -250,11 +250,16 @@ function useScan(
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
   const { siteId } = tab;
+  const round = useRef(0);
 
   const scan = useCallback(async () => {
+    const asked = round.current;
     setScanning(true);
     const scanned = siteId === null ? null : await actions.scan();
     setScanning(false);
+    if (asked !== round.current) {
+      return;
+    }
     if (scanned === null || siteId === null) {
       setMessage(t("importUnreadable"));
       return;
@@ -263,6 +268,12 @@ function useScan(
     setMessage(some ? "" : t("importNothing"));
     setLists((known) => mergeLists(known, scanned, siteId));
   }, [actions, siteId, setLists]);
+
+  /** Empties the lists; the answer of a scan still running is ignored, or it would fill them. */
+  const forget = useCallback(() => {
+    round.current += 1;
+    setLists(() => []);
+  }, [setLists]);
 
   const url = tab.analysis?.url;
   const scannedUrl = useRef(url);
@@ -277,7 +288,7 @@ function useScan(
     }
   }, [url, started, scan]);
 
-  return { scan, scanning, message };
+  return { scan, scanning, message, forget };
 }
 
 function Layout({
