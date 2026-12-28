@@ -35,11 +35,12 @@ describe("parseBackup", () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual({ ok: true, backup });
   });
 
-  test("reads a file written before the authors existed", () => {
-    const { authors: _, ...old } = makeWork({ id: "a", title: "A" });
+  test("reads a file written before the authors and the ratings existed", () => {
+    const work = makeWork({ id: "a", title: "A" });
+    const { authors: _a, rating: _r, favorite: _f, ratingAsked: _q, ...old } = work;
     const file = { ...backup, library: { ...library, works: { a: old } } };
     const parsed = parseBackup(JSON.stringify(file));
-    expect(parsed.ok && parsed.backup.library.works["a"]).toEqual({ ...old, authors: null });
+    expect(parsed.ok && parsed.backup.library.works["a"]).toEqual(work);
   });
 
   test("explains why a file is refused", () => {

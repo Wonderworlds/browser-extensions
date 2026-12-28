@@ -46,7 +46,7 @@ const titles = () =>
   screen
     .getAllByRole("row")
     .slice(1)
-    .map((row) => row.querySelector("[title]")?.textContent);
+    .map((row) => row.querySelector("a[title], span[title]")?.textContent);
 const show = (managingTags = false) =>
   render(<LibraryPage library={library} managingTags={managingTags} />);
 
@@ -61,6 +61,17 @@ describe("library", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 sur 3 œuvres");
     fireEvent.click(button("Effacer les filtres"));
     expect(titles()).toHaveLength(3);
+  });
+
+  test("adds a favorite, and shows only the favorites", async () => {
+    show();
+    fireEvent.click(button("Ajouter aux favoris : Beta"));
+    await waitFor(() =>
+      expect(commands()).toEqual([{ type: "editWork", id: "b", patch: { favorite: true } }]),
+    );
+    fireEvent.click(button("Favoris"));
+    expect(button("Favoris").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Aucune œuvre ne correspond à ces filtres.")).toBeTruthy();
   });
 
   test("tells the sorted column", () => {

@@ -23,14 +23,21 @@ export interface Filters {
   siteId: string;
   /** Tag values: a work must have them all. */
   tags: readonly string[];
+  favorites: boolean;
 }
-export const NO_FILTERS: Filters = { query: "", group: ALL, siteId: ALL, tags: [] };
+export const NO_FILTERS: Filters = {
+  query: "",
+  group: ALL,
+  siteId: ALL,
+  tags: [],
+  favorites: false,
+};
 
 export const isGroup = (value: string): value is Group =>
   (GROUPS as readonly string[]).includes(value);
 
-export const hasFilters = ({ query, group, siteId, tags }: Filters): boolean =>
-  query.trim() !== "" || group !== ALL || siteId !== ALL || tags.length > 0;
+export const hasFilters = ({ query, group, siteId, tags, favorites }: Filters): boolean =>
+  query.trim() !== "" || group !== ALL || siteId !== ALL || tags.length > 0 || favorites;
 
 /** "No tag" excludes the others. */
 export function toggleTag(tags: readonly string[], value: string): string[] {
@@ -65,13 +72,14 @@ export function filterWorks(
     : Object.values(library.works);
   return works.filter(
     (work) =>
+      (!filters.favorites || work.favorite) &&
       (filters.group === ALL || groupOf(work) === filters.group) &&
       (filters.siteId === ALL || work.sources.some((s) => s.siteId === filters.siteId)) &&
       hasTags(work, filters.tags),
   );
 }
 
-export type SortKey = "title" | "progress" | "lastRead";
+export type SortKey = "title" | "progress" | "rating" | "lastRead";
 export interface Sort {
   by: SortKey;
   direction: "ascending" | "descending";
@@ -96,13 +104,20 @@ export function readShare(work: Work): number | null {
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
+/** null when unknown. */
+const MEASURES: Record<Exclude<SortKey, "title">, (work: Work) => number | null> = {
+  progress: readShare,
+  rating: (work) => work.rating,
+  lastRead: (work) => work.lastReadAt,
+};
+
 export function sortWorks(works: readonly Work[], { by, direction }: Sort): Work[] {
   const sign = direction === "ascending" ? 1 : -1;
   const byTitle = (a: Work, b: Work) => collator.compare(a.title, b.title);
   if (by === "title") {
     return works.toSorted((a, b) => sign * byTitle(a, b));
   }
-  const measure = by === "progress" ? readShare : (work: Work) => work.lastReadAt;
+  const measure = MEASURES[by];
   return works.toSorted((a, b) => {
     const x = measure(a);
     const y = measure(b);

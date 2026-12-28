@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { Toast, ToastKind } from "@/lib/tab-state";
 import { NewWork, UnknownTitle } from "./NewWork";
+import { CaughtUp } from "./RateToasts";
 import { Finished, Jump, Missing, NextByButton, Resumed, UnknownChapter } from "./ReadingToasts";
 import { AskSite, NoZone, SiteAdded, SiteDenied, SiteMoved } from "./SiteToasts";
 import type { ToastProps } from "./types";
@@ -35,6 +36,7 @@ const registry: Registry = {
   unknownChapter: UnknownChapter,
   jump: Jump,
   finished: Finished,
+  caughtUp: CaughtUp,
   resumed: Resumed,
   nextByButton: NextByButton,
   missing: Missing,

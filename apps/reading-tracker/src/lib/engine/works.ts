@@ -6,7 +6,7 @@ import { isCutDifferently, offerToken, type Separated, unknownWork } from "./que
 import { settle } from "./reading";
 import { worksOf } from "./reconcile";
 import { type Transaction, transact } from "./store";
-import { contextOf, finishedToast } from "./visits";
+import { contextOf, endToast } from "./visits";
 
 /** Changes of the library asked by the panel, the toast and the options page. */
 
@@ -24,7 +24,7 @@ export function runCommand(
     }
     const undo = await transaction.saveUndo(undoOf(before, after));
     if (tabId !== null && "id" in command && READING.includes(command.type)) {
-      const toast = await finishedToast(transaction, command.id, before, after);
+      const toast = await endToast(transaction, command.id, before, after);
       if (toast) {
         const tab = await transaction.tab(tabId);
         await transaction.setTab(tabId, { ...tab, toast });

@@ -32,6 +32,8 @@
   --success-muted: oklch(0.982 0.018 155.826);
   --warning: oklch(0.555 0.163 48.998);
   --warning-muted: oklch(0.987 0.022 95.277);
+  --rating: oklch(0.666 0.179 58.318);
+  --favorite: oklch(0.586 0.253 17.585);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -57,6 +59,8 @@
   --success-muted: oklch(0.266 0.065 152.934);
   --warning: oklch(0.828 0.189 84.429);
   --warning-muted: oklch(0.279 0.077 45.635);
+  --rating: oklch(0.828 0.189 84.429);
+  --favorite: oklch(0.712 0.194 13.428);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -87,6 +91,8 @@
   --color-success-muted: var(--success-muted);
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
+  --color-rating: var(--rating);
+  --color-favorite: var(--favorite);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

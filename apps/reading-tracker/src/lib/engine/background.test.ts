@@ -245,7 +245,13 @@ describe("following a work", () => {
   });
 
   test("closing the offer means not now, in this tab", async () => {
-    await settings.setValue({ theme: "system", language: "fr", docked: false, offer: "open" });
+    await settings.setValue({
+      theme: "system",
+      language: "fr",
+      docked: false,
+      offer: "open",
+      askRating: true,
+    });
     await setLibrary();
     const { tabId } = await openTab();
     expect((await world.state(tabId)).toast).toEqual({ kind: "newWork" });
@@ -312,10 +318,35 @@ describe("reading", () => {
     await world.fromPage(tabId, "page.next", { url: "https://a.test/w/8" });
     expect((await workOf())?.state).toBe("done");
     const { toast } = await world.state(tabId);
-    expect(toast).toMatchObject({ kind: "finished", workId: "work" });
+    expect(toast).toMatchObject({ kind: "finished", workId: "work", rate: true });
     const undo = toast && "undo" in toast ? toast.undo : null;
     await world.fromFrame(tabId, "library.undo", { undo });
     expect(await workOf()).toMatchObject({ state: "reading", readThrough: 8 });
+  });
+
+  test("the last published chapter offers to rate the work, only once", async () => {
+    const works = (over: Partial<Work> = {}) => [
+      makeWork({ readThrough: 7, total: 8, sources: [makeSource({ total: 8 })], ...over }),
+    ];
+    const toastAfterReading = async () => {
+      const { tabId } = await openTab();
+      await world.fromPage(tabId, "page.next", { url: "https://a.test/w/8" });
+      return (await world.state(tabId)).toast;
+    };
+    await setLibrary(works());
+    expect(await toastAfterReading()).toEqual({ kind: "caughtUp", workId: "work" });
+    expect(await workOf()).toMatchObject({ readThrough: 8, ratingAsked: true });
+    await setLibrary(works({ ratingAsked: true }));
+    expect(await toastAfterReading()).toBeNull();
+    await setLibrary(works({ rating: 4 }));
+    expect(await toastAfterReading()).toBeNull();
+
+    const before = await settings.getValue();
+    await settings.setValue({ ...before, askRating: false });
+    await setLibrary(works());
+    expect(await toastAfterReading()).toBeNull();
+    expect((await workOf())?.ratingAsked).toBe(false); // Offered if it is turned on again.
+    await settings.setValue(before);
   });
 
   test("nothing is counted until the jump is answered", async () => {

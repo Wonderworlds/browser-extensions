@@ -1,6 +1,6 @@
 import type { Library, PageAnalysis, Source, Work } from "@/lib/model";
 import { preferredSource, toSiteNumber } from "@/lib/progress";
-import type { TabState, Toast } from "@/lib/tab-state";
+import { asksRating, type TabState, type Toast } from "@/lib/tab-state";
 
 /** What the toasts say, computed from the tab and the library. */
 
@@ -66,4 +66,5 @@ const INFORMATION: ReadonlySet<Toast["kind"]> = new Set([
 ]);
 
 /** Messages close by themselves; questions wait for an answer. */
-export const isInformation = (toast: Toast): boolean => INFORMATION.has(toast.kind);
+export const isInformation = (toast: Toast): boolean =>
+  INFORMATION.has(toast.kind) && !asksRating(toast);

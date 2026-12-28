@@ -10,6 +10,7 @@ export interface RowView {
   title: string;
   sub: string;
   cover: string | null;
+  favorite: boolean;
   /** null: the length of the work is unknown. */
   percent: number | null;
   /** Furthest progress, ahead of `percent` while the work is read again. */
@@ -42,6 +43,7 @@ export function rowOf(work: Work, siteNames: ReadonlyMap<string, string>): RowVi
     title: work.title,
     sub: [progressLine(work), siteLine(work, siteNames)].filter(Boolean).join(" · "),
     cover: work.cover,
+    favorite: work.favorite,
     percent: progressPercent(work),
     reach: reachPercent(work),
     resume: resumeLabel(work),
@@ -77,6 +79,7 @@ function sagaUnit(
     row: {
       ...rowOf(next, siteNames),
       title: saga.title,
+      favorite: false, // Its volumes are, one by one.
       sub: [
         plural(finished, t("panelSagaCountOne", count), t("panelSagaCountOther", count)),
         volume === null ? null : t("panelVolume", [String(volume)]),

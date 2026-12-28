@@ -57,7 +57,15 @@ export const toastSchema = z.discriminatedUnion("kind", [
     lastRead: chapterNumber,
     chapter: chapterNumber,
   }),
-  z.object({ kind: z.literal("finished"), workId: id, undo }),
+  /** `rate`: also offers to rate the work. */
+  z.object({
+    kind: z.literal("finished"),
+    workId: id,
+    undo,
+    rate: z.boolean().default(false),
+  }),
+  /** Every chapter published is read: offers to rate the work. */
+  z.object({ kind: z.literal("caughtUp"), workId: id }),
 
   // Flow 4: resuming
   z.object({ kind: z.literal("resumed"), workId: id, page: z.number().int().nullable() }),
@@ -80,6 +88,10 @@ export const toastSchema = z.discriminatedUnion("kind", [
 ]);
 export type Toast = z.infer<typeof toastSchema>;
 export type ToastKind = Toast["kind"];
+
+/** The toast has the stars and the comment: it waits for the user. */
+export const asksRating = (toast: Toast): boolean =>
+  toast.kind === "caughtUp" || (toast.kind === "finished" && toast.rate);
 
 export const PICK_TARGETS = ["title", "cover", "chapter", "total", "zone"] as const;
 export const pickTargetSchema = z.enum(PICK_TARGETS);

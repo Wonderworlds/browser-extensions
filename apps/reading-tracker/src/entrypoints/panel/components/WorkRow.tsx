@@ -1,6 +1,6 @@
 import { Progress } from "@repo/ui/components/progress";
 import { cn } from "@repo/ui/lib/utils";
-import { ChevronDownIcon, ChevronUpIcon, PlayIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, HeartIcon, PlayIcon } from "lucide-react";
 import { memo } from "react";
 import { WorkCover } from "@/components/WorkCover";
 import { t } from "@/lib/i18n";
@@ -22,6 +22,7 @@ export const WorkRow = memo(function WorkRow({
   title,
   sub,
   cover,
+  favorite,
   percent,
   reach,
   resume,
@@ -45,14 +46,22 @@ export const WorkRow = memo(function WorkRow({
     >
       <button
         type="button"
-        aria-label={`${label}, ${sub}`}
+        aria-label={[label, sub, ...(favorite ? [t("favorite")] : [])].join(", ")}
         aria-expanded={expanded}
         onClick={() => onSelect(selectId)}
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md py-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
       >
         <WorkCover title={title} cover={cover} className={cn(nested && "h-10 w-7")} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate font-semibold text-sm">{title}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="truncate font-semibold text-sm">{title}</span>
+            {favorite && (
+              <HeartIcon
+                aria-hidden="true"
+                className="size-3 shrink-0 fill-favorite text-favorite"
+              />
+            )}
+          </span>
           <span className="flex items-center gap-1 text-muted-foreground text-xs">
             <span className="truncate">{sub}</span>
             {isSaga && <Chevron className="size-3.5 shrink-0" />}

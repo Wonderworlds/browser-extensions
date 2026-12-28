@@ -2077,7 +2077,7 @@
     }
   },
   "sheetNote": {
-    "message": "Note personnelle"
+    "message": "Commentaire"
   },
   "sheetNotePlaceholder": {
     "message": "Pour vous seulement"
@@ -2416,5 +2416,119 @@
   },
   "importTagsEmpty": {
     "message": "Aucun tag trouvé sur le site. Les œuvres peuvent être importées sans tags."
+  },
+  "favorite": {
+    "message": "Favori"
+  },
+  "favorites": {
+    "message": "Favoris"
+  },
+  "favoriteAdd": {
+    "message": "Ajouter aux favoris : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "favoriteRemove": {
+    "message": "Retirer des favoris : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelFavorites": {
+    "message": "Favoris, tous les états"
+  },
+  "panelNoFavorite": {
+    "message": "Aucun favori. Touchez le cœur d’une fiche pour en ajouter."
+  },
+  "optional": {
+    "message": "(facultatif)"
+  },
+  "rating": {
+    "message": "Ma note"
+  },
+  "ratingValue": {
+    "message": "$P1$ sur 5",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ratingNone": {
+    "message": "Pas de note"
+  },
+  "ratingClear": {
+    "message": "Effacer la note"
+  },
+  "rateFinishedText": {
+    "message": "« $P1$ » est complète, et vous avez tout lu.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "rateCaughtUp": {
+    "message": "Vous êtes à jour"
+  },
+  "rateCaughtUpOne": {
+    "message": "« $P1$ » : le seul chapitre paru est lu.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "rateCaughtUpMany": {
+    "message": "« $P1$ » : les $P2$ chapitres parus sont lus.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "rateReopen": {
+    "message": "Pas encore terminée"
+  },
+  "rateNever": {
+    "message": "Ne plus proposer de noter"
+  },
+  "rateSaved": {
+    "message": "Note enregistrée"
+  },
+  "rateCommentSaved": {
+    "message": "Commentaire enregistré"
+  },
+  "rateSavedText": {
+    "message": "À retrouver dans la fiche de l’œuvre."
+  },
+  "rateChange": {
+    "message": "Modifier"
+  },
+  "rateOff": {
+    "message": "C’est noté"
+  },
+  "rateOffText": {
+    "message": "Ce message ne s’affichera plus. Vous pouvez le réactiver dans les réglages."
+  },
+  "rateReopened": {
+    "message": "Œuvre remise en cours"
+  },
+  "rateReopenedText": {
+    "message": "Votre progression est conservée."
+  },
+  "optRate": {
+    "message": "Proposer de noter une œuvre"
+  },
+  "optRateText": {
+    "message": "Quand vous la terminez, ou quand vous avez lu tous les chapitres parus. La note et le commentaire restent modifiables dans la fiche."
   }
 }

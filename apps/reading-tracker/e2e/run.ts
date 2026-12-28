@@ -24,6 +24,8 @@ interface StoredWork {
   tags: string[];
   authors: string[] | null;
   note: string;
+  rating: number | null;
+  favorite: boolean;
   sources: { siteId: string; key: string }[];
   position: { chapter: number; page: number } | null;
 }
@@ -247,13 +249,49 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the last chapter of a complete work finishes it",
-    async ({ driver, sites, toEnd, sees, work }) => {
+    async ({ driver, sites, toEnd, sees }) => {
       await driver.goto(sites.scanUrl("iron-mist", 12));
       await Bun.sleep(1_500);
       await toEnd();
       await sees("toast", "Œuvre terminée", 12_000);
-      const done = await work("Iron Mist");
-      equal("state", [done.state, done.readThrough], ["done", 12]);
+      // The library is read in the next journey: this leaves the page, and its message.
+    },
+  ],
+  [
+    "a finished work is rated and commented, and becomes a favorite",
+    async ({ driver, sites, sees, press, fill, work, openPanel, text, shot }) => {
+      // The offer stays on the next page.
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await sees("toast", "Pas de note");
+      const star = `document.querySelector("input[type=radio][value='4.5']")`;
+      await until("star", () => driver.clickIn("toast", star));
+      await sees("toast", "4,5 sur 5");
+      await fill("toast", "textarea", "Belle fin");
+      await shot("17-rate");
+      await press("toast", "Enregistrer");
+      await sees("toast", "Note enregistrée");
+      await press("toast", "Fermer");
+      await openPanel();
+      await press("panel", "Favoris");
+      await sees("panel", "Aucun favori");
+      await press("panel", "Favoris");
+      await press("panel", "Terminées");
+      await press("panel", "Voir la fiche de Iron Mist");
+      await sees("panel", "4,5 sur 5");
+      await press("panel", "Ajouter aux favoris");
+      await until("heart", () =>
+        driver.frame<boolean>("panel", `Boolean(${byText("Retirer des favoris")})`),
+      );
+      await shot("18-sheet-rated");
+      await press("panel", "Retour");
+      await press("panel", "Favoris");
+      await sees("panel", "Favoris, tous les états");
+      equal("list", (await text("panel")).includes("Iron Mist"), true);
+      await shot("19-favorites");
+      await press("panel", "Favoris");
+      const { state, readThrough, rating, note, favorite } = await work("Iron Mist");
+      equal("state", [state, readThrough], ["done", 12]);
+      equal("opinion", [rating, note, favorite], [4.5, "Belle fin", true]);
     },
   ],
   [
@@ -356,7 +394,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
       await press("panel", "Voir la fiche de The Lantern Keeper’s Son");
-      await sees("panel", "Note personnelle");
+      await sees("panel", "Commentaire");
       await sees("panel", "Élise Marchand");
       await fill("panel", "textarea", "Relire le chapitre 3");
       await press("panel", "Choisir des tags");

@@ -9,15 +9,17 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/components/table";
-import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon, StarIcon } from "lucide-react";
 import { memo, useCallback, useMemo, useRef } from "react";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { ratingNumber, ratingText } from "@/components/StarRating";
 import { WorkCover } from "@/components/WorkCover";
 import { progressPercent, reachPercent } from "@/components/work-text";
 import { openProps } from "@/entrypoints/toast/open-props";
 import { getLanguage, plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
 import { countRead, groupOf, maxRead, rereadOf, resumeTarget } from "@/lib/progress";
-import { openWork } from "./actions";
+import { openWork, runCommand } from "./actions";
 import { groupLabel } from "./LibraryFilters";
 import { readShare, relativeDay, type Sort, type SortKey, sitesOf } from "./library-view";
 import { TriStateCheckbox } from "./TriStateCheckbox";
@@ -99,7 +101,7 @@ export function WorksTable({
       <Table
         aria-label={t("optLibrary")}
         aria-rowcount={works.length + 1}
-        className="min-w-[62rem] table-fixed"
+        className="min-w-[72rem] table-fixed"
       >
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -116,11 +118,14 @@ export function WorksTable({
             <SortableHead by="title" {...header}>
               {t("optColWork")}
             </SortableHead>
-            <TableHead className="w-28">{t("optColState")}</TableHead>
-            <SortableHead by="progress" className="w-40" {...header}>
+            <TableHead className="w-24">{t("optColState")}</TableHead>
+            <SortableHead by="progress" className="w-36" {...header}>
               {t("optColProgress")}
             </SortableHead>
-            <TableHead className="w-64">{t("optColTags")}</TableHead>
+            <SortableHead by="rating" className="w-26" {...header}>
+              {t("rating")}
+            </SortableHead>
+            <TableHead className="w-48">{t("optColTags")}</TableHead>
             <TableHead className="w-36">{t("optColSites")}</TableHead>
             <SortableHead by="lastRead" className="w-36" {...header}>
               {t("optColLast")}
@@ -209,7 +214,13 @@ const WorkRow = memo(function WorkRow({
         />
       </TableCell>
       <TableCell>
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <FavoriteButton
+            work={work}
+            onChange={(favorite) =>
+              void runCommand({ type: "editWork", id: work.id, patch: { favorite } })
+            }
+          />
           <WorkCover title={work.title} cover={work.cover} className="h-[42px] w-[30px]" />
           <div className="min-w-0">
             {target ? (
@@ -233,6 +244,9 @@ const WorkRow = memo(function WorkRow({
       <TableCell>{groupLabel(groupOf(work))}</TableCell>
       <TableCell>
         <WorkProgress work={work} />
+      </TableCell>
+      <TableCell>
+        <Rating rating={work.rating} />
       </TableCell>
       <TableCell>
         <RowTags work={work} labels={names.tags} actions={actions} />
@@ -266,6 +280,18 @@ function sagaText({ saga }: Work, sagas: Names["sagas"]): string | null {
     return null;
   }
   return saga.volume === null ? title : t("optSagaVolume", [title, String(saga.volume)]);
+}
+
+function Rating({ rating }: { rating: number | null }) {
+  if (rating === null) {
+    return <span className="text-muted-foreground text-xs">{t("ratingNone")}</span>;
+  }
+  return (
+    <span title={ratingText(rating)} className="flex items-center gap-1.5 font-semibold">
+      <StarIcon aria-hidden="true" className="size-4 fill-rating text-transparent" />
+      {ratingNumber(rating)}
+    </span>
+  );
 }
 
 /** Authors and saga, on one line. */

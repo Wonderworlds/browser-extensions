@@ -9,6 +9,7 @@ import { pageHost, siteName, siteNumber } from "./facts";
 import { TextField, useWorkFields } from "./fields";
 import { parseChapter, shouldSavePick } from "./form";
 import { openProps } from "./open-props";
+import { RateWork } from "./RateToasts";
 import { ToastButton, ToastCard, ToastCover, ToastIcon, UndoButton } from "./ToastCard";
 import type { ToastProps } from "./types";
 import { showPanel } from "./WorkToasts";
@@ -135,7 +136,12 @@ function updateLabel(work: Work, chapter: number): string {
 }
 
 export function Finished({ toast }: ToastProps<"finished">) {
-  const { state } = useToast();
+  const { state, library } = useToast();
+  const work = library.works[toast.workId];
+  if (toast.rate && work) {
+    const text = t("rateFinishedText", work.title);
+    return <RateWork work={work} title={t("toastFinished")} text={text} finished />;
+  }
   return (
     <ToastCard
       picture={<ToastIcon icon={CheckIcon} tone="success" />}

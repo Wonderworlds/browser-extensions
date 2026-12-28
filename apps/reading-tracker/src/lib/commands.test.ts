@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyCommand, applyUndo, type Command, undoOf } from "./commands";
+import { applyCommand, applyUndo, type Command, commandSchema, undoOf } from "./commands";
 import { EMPTY_LIBRARY, type Library, librarySchema, type Work } from "./model";
 import { makeSite, makeSource, makeWork } from "./test-utils";
 
@@ -199,6 +199,39 @@ describe("undo", () => {
     });
     expect(librarySchema.safeParse(after).success).toBe(true);
     expect(applyUndo(after, undoOf(before, after))).toEqual(before);
+  });
+});
+
+describe("rating and favorites", () => {
+  const edit = (patch: object) => ({ type: "editWork", id: "work", patch }) as Command;
+
+  test("are kept by the other edits, and cleared on demand", () => {
+    const rated = run(withWorks(makeWork()), edit({ rating: 4.5, favorite: true }));
+    const renamed = run(rated, commandSchema.parse(edit({ title: "New" })));
+    expect(work(renamed)).toMatchObject({ title: "New", rating: 4.5, favorite: true });
+    expect(work(run(renamed, edit({ rating: null }))).rating).toBeNull();
+  });
+
+  test("only half stars from 0.5 to 5 are accepted", () => {
+    const accepts = (rating: number) => commandSchema.safeParse(edit({ rating })).success;
+    expect([0, 0.5, 3, 4.5, 5, 5.5, 3.2].map(accepts)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  test("merging loses neither", () => {
+    const mine = withWorks(makeWork({ rating: 3, favorite: true, updatedAt: 1 }));
+    const file = (over: Partial<Work>) => withWorks(makeWork({ updatedAt: 2, ...over }));
+    const merged = (over: Partial<Work>) =>
+      work(run(mine, { type: "importLibrary", mode: "merge", library: file(over) }));
+    expect(merged({})).toMatchObject({ rating: 3, favorite: true });
+    expect(merged({ rating: 5 }).rating).toBe(5);
   });
 });
 

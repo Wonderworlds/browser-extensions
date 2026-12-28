@@ -142,7 +142,7 @@ test("adds a tag once, whatever its case, accents and spaces", async () => {
 test("saves the note when the field is left, and when the sheet is closed", async () => {
   await show();
   await openSheet("Brume de fer");
-  const note = screen.getByLabelText("Note personnelle");
+  const note = screen.getByLabelText("Commentaire");
   fireEvent.change(note, { target: { value: "Offert" } });
   fireEvent.blur(note);
   await screen.findByText("Enregistrée");
@@ -369,4 +369,32 @@ test("corrects the authors, one label per name, then removes them all", async ()
   fireEvent.click(screen.getByRole("button", { name: "Retirer Tomo Ishida" }));
   fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
   await waitFor(async () => expect(await authors()).toEqual([]));
+});
+
+test("rates by half a star, and choosing the same one again clears it", async () => {
+  await show();
+  await openSheet("Brume de fer");
+  const rating = async () => (await libraryItem.getValue()).works["iron"]?.rating;
+  fireEvent.click(screen.getByRole("radio", { name: "3,5 sur 5" }));
+  await waitFor(async () => expect(await rating()).toBe(3.5));
+  await waitFor(() =>
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "3,5 sur 5" }).checked).toBe(true),
+  );
+  fireEvent.click(screen.getByRole("radio", { name: "3,5 sur 5" }));
+  await waitFor(async () => expect(await rating()).toBeNull());
+  fireEvent.click(screen.getByRole("radio", { name: "2 sur 5" }));
+  await waitFor(async () => expect(await rating()).toBe(2));
+  fireEvent.keyDown(screen.getByRole("radio", { name: "2 sur 5" }), { key: "Delete" });
+  await waitFor(async () => expect(await rating()).toBeNull());
+});
+
+test("shows the favorites in every state, alone", async () => {
+  const works = { iron, kitsune: { ...kitsune, state: "done" as const, favorite: true } };
+  await show({}, { ...library, works });
+  fireEvent.click(screen.getByRole("button", { name: "Favoris" }));
+  await screen.findByRole("heading", { name: "Favoris, tous les états" });
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  await openSheet("Kitsune 404");
+  fireEvent.click(screen.getByRole("button", { name: "Retirer des favoris : Kitsune 404" }));
+  await screen.findByRole("button", { name: "Ajouter aux favoris : Kitsune 404" });
 });

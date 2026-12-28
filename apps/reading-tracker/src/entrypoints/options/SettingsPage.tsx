@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/select";
+import { Switch } from "@repo/ui/components/switch";
 import { ExternalLinkIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { browser } from "wxt/browser";
@@ -57,6 +58,7 @@ const LANGUAGE_NAMES = [
 function PreferencesSections() {
   const [current, setSettings, loaded] = useStorageItem(settings);
   const themeId = useId();
+  const rateId = useId();
   const languageId = useId();
   const change = (patch: Partial<Settings>) =>
     void attempt(() => setSettings({ ...current, ...patch }));
@@ -88,6 +90,14 @@ function PreferencesSections() {
                 ))}
               </SelectContent>
             </Select>
+          </Line>
+          <Line title={t("optRate")} text={t("optRateText")} labelFor={rateId}>
+            <Switch
+              id={rateId}
+              checked={current.askRating}
+              disabled={!loaded}
+              onCheckedChange={(askRating) => change({ askRating })}
+            />
           </Line>
         </Box>
       </Section>

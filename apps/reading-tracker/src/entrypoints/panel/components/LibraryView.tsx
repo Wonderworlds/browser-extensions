@@ -2,6 +2,7 @@ import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useCallback, useDeferredValue, useMemo, useState } from "react";
+import { FavoritesFilter } from "@/components/FavoriteButton";
 import { buildSearchIndex, searchWorks } from "@/components/work-search";
 import { t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
@@ -29,13 +30,14 @@ const GOING = [
 export function LibraryView({ library, tab }: { library: Library; tab: TabState }) {
   const { actions, go } = usePanel();
   const [showDone, setShowDone] = useState(false);
+  const [favorites, setFavorites] = useState(false);
   const [query, setQuery] = useState("");
   const wanted = useDeferredValue(query.trim());
   const current = useMemo(() => currentWork(library, tab), [library, tab]);
   const unknown = unknownWorkTitle(library, tab);
   const units = useMemo(() => buildUnits(library), [library]);
   const empty = Object.keys(library.works).length === 0;
-  const showCard = current !== null && !wanted && !showDone;
+  const showCard = current !== null && !wanted && !showDone && !favorites;
 
   return (
     <>
@@ -70,6 +72,8 @@ export function LibraryView({ library, tab }: { library: Library; tab: TabState 
             units={units}
             showDone={showDone}
             onShowDone={setShowDone}
+            favorites={favorites}
+            onFavorites={setFavorites}
             query={query}
             onQuery={setQuery}
           />
@@ -86,6 +90,7 @@ export function LibraryView({ library, tab }: { library: Library; tab: TabState 
             library={library}
             units={units}
             query={wanted}
+            favorites={favorites}
             showDone={showDone}
             hiddenId={showCard ? current.work.id : null}
           />
@@ -106,12 +111,16 @@ function Filters({
   units,
   showDone,
   onShowDone,
+  favorites,
+  onFavorites,
   query,
   onQuery,
 }: {
   units: readonly Unit[];
   showDone: boolean;
   onShowDone: (done: boolean) => void;
+  favorites: boolean;
+  onFavorites: (favorites: boolean) => void;
   query: string;
   onQuery: (query: string) => void;
 }) {
@@ -119,11 +128,13 @@ function Filters({
   const done = units.filter((unit) => unit.group === "done").length;
   return (
     <>
+      {/* Favorites are displayed whatever their state. */}
       {/* biome-ignore lint/a11y/useSemanticElements: two buttons, not form fields */}
       <div
+        hidden={favorites}
         role="group"
         aria-label={t("panelFilter")}
-        className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-[3px]"
+        className="grid grid-cols-2 gap-1 [&[hidden]]:hidden rounded-lg bg-muted p-[3px]"
       >
         {[false, true].map((value) => (
           <Button
@@ -155,6 +166,7 @@ function Filters({
             onChange={(event) => onQuery(event.target.value)}
           />
         </div>
+        <FavoritesFilter on={favorites} onChange={onFavorites} />
         <Button
           size="icon"
           aria-label={t("panelAdd")}
@@ -172,12 +184,14 @@ function WorkLists({
   library,
   units,
   query,
+  favorites,
   showDone,
   hiddenId,
 }: {
   library: Library;
   units: readonly Unit[];
   query: string;
+  favorites: boolean;
   showDone: boolean;
   /** Work already displayed by the card. */
   hiddenId: string | null;
@@ -192,14 +206,15 @@ function WorkLists({
   const index = useMemo(() => buildSearchIndex(library), [library]);
   const found = useMemo(() => {
     const names = siteNamesOf(library);
-    return searchWorks(index, query).map((work) => rowOf(work, names));
-  }, [library, index, query]);
+    const works = query ? searchWorks(index, query) : index.map((item) => item.work);
+    return works.filter((work) => !favorites || work.favorite).map((work) => rowOf(work, names));
+  }, [library, index, query, favorites]);
 
-  if (query) {
+  if (query || favorites) {
     return found.length === 0 ? (
-      <Nothing />
+      <Nothing text={t(query ? "panelNothing" : "panelNoFavorite")} />
     ) : (
-      <Section title={t("panelResults")}>
+      <Section title={t(favorites ? "panelFavorites" : "panelResults")}>
         {found.map((row) => (
           <WorkRow key={row.id} {...row} selectId={row.id} onSelect={select} />
         ))}
@@ -222,7 +237,11 @@ function WorkLists({
 
   if (showDone) {
     const done = rows("done");
-    return done.length === 0 ? <Nothing /> : <ul className="pt-2">{done}</ul>;
+    return done.length === 0 ? (
+      <Nothing text={t("panelNothing")} />
+    ) : (
+      <ul className="pt-2">{done}</ul>
+    );
   }
   return GOING.map(([group, title]) => {
     const items = rows(group);
@@ -270,10 +289,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Nothing() {
+function Nothing({ text }: { text: string }) {
   return (
     <p role="status" className="py-8 text-center text-[13px] text-muted-foreground">
-      {t("panelNothing")}
+      {text}
     </p>
   );
 }
