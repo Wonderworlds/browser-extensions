@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { browser } from "wxt/browser";
-import { EMPTY_LIBRARY } from "@/lib/model";
+import { EMPTY_LIBRARY, type Library } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
 import { settings } from "@/lib/storage";
 import { EMPTY_TAB, type TabState, type Toast } from "@/lib/tab-state";
-import { makeAnalysis, makeWork } from "@/lib/test-utils";
+import { makeAnalysis, makeSite, makeWork } from "@/lib/test-utils";
 import { ToastView } from "./ToastView";
 
 let sent: [type: string, data: unknown][] = [];
@@ -36,9 +36,9 @@ const library = {
 };
 const button = (name: string) => screen.getByRole("button", { name });
 
-function show(toast: Toast, state: Partial<TabState> = {}) {
+function show(toast: Toast, state: Partial<TabState> = {}, shown: Library = library) {
   const full = { ...EMPTY_TAB, url: "https://a.test/w/8", analysis: makeAnalysis(), ...state };
-  const view = (next: TabState) => <ToastView toast={toast} state={next} library={library} />;
+  const view = (next: TabState) => <ToastView toast={toast} state={next} library={shown} />;
   const { rerender } = render(view(full));
   return (more: Partial<TabState>) => rerender(view({ ...full, ...more }));
 }
@@ -55,7 +55,30 @@ describe("sites", () => {
     // Synchronous: later, the browser would refuse to show its prompt.
     expect(request).toHaveBeenCalledWith({ origins: ["http://127.0.0.1/*"] });
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toEqual(["site.granted", { origin: toast.origin, granted: true }]);
+    expect(sent[0]).toEqual([
+      "site.granted",
+      { origin: toast.origin, granted: true, typeId: null },
+    ]);
+    request.mockRestore();
+  });
+
+  test("offers a default type for the site, kept when the permission is asked again", async () => {
+    const request = spyOn(browser.permissions, "request").mockImplementation(
+      (async () => false) as never,
+    );
+    show(toast);
+    const type = within(screen.getByRole("region", { name: "Type par défaut" }));
+    expect(type.getByText("facultatif")).toBeTruthy();
+    expect(type.queryByRole("button", { pressed: true })).toBeNull();
+    fireEvent.click(type.getByRole("button", { name: "Novel" }));
+    fireEvent.click(button("Ajouter"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ granted: false, typeId: "novel" });
+    cleanup();
+    show({ kind: "siteDenied", origin: toast.origin, typeId: "novel" });
+    fireEvent.click(button("Réessayer"));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.[1]).toMatchObject({ typeId: "novel" });
     request.mockRestore();
   });
 
@@ -65,7 +88,9 @@ describe("sites", () => {
     try {
       show(toast);
       fireEvent.click(button("Ajouter"));
-      await waitFor(() => expect(sent).toEqual([["site.askPermission", { origin: toast.origin }]]));
+      await waitFor(() =>
+        expect(sent).toEqual([["site.askPermission", { origin: toast.origin, typeId: null }]]),
+      );
     } finally {
       Object.assign(browser, { permissions });
     }
@@ -81,8 +106,29 @@ describe("newWork", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toEqual([
       "work.follow",
-      { title: "Work", chapter: 12, total: 140, cover: null, previousRead: true, tags: [] },
+      {
+        title: "Work",
+        chapter: 12,
+        total: 140,
+        cover: null,
+        previousRead: true,
+        tags: [],
+        typeId: null,
+      },
     ]);
+  });
+
+  test("offers the type of the site, and another one for this work", async () => {
+    const sites = [makeSite({ typeId: "webtoon" })];
+    show({ kind: "newWork" }, { siteId: "site" }, { ...library, sites });
+    const type = within(screen.getByRole("region", { name: "Type" }));
+    expect(type.getByRole("button", { pressed: true }).textContent).toBe("Webtoon");
+    expect(type.getByText("par défaut sur ce site")).toBeTruthy();
+    fireEvent.click(type.getByRole("button", { name: "Novel" }));
+    expect(type.getByText("pour cette œuvre seulement")).toBeTruthy();
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ typeId: "novel" });
   });
 
   test("offers the tags of the site: the known ones are kept, the new ones are chosen", async () => {
@@ -239,5 +285,51 @@ describe("rating a work", () => {
     show({ ...finished, rate: false });
     expect(screen.getByRole("status").textContent).toContain("Œuvre terminée");
     expect(screen.queryByRole("slider")).toBeNull();
+  });
+});
+
+describe("sameWork", () => {
+  const toast: Toast = { kind: "sameWork", workId: "w", reason: "title" };
+  const known = { ...library, works: { w: { ...work, typeId: "manga" } } };
+  const analysis = makeAnalysis({ title: "Brume de fer", chapter: 3, total: 60 });
+  const checked = () => screen.getByRole("radio", { checked: true }).closest("label")?.textContent;
+
+  test("another type: follows another version first", async () => {
+    const sites = [makeSite({ typeId: "webtoon" })];
+    show(toast, { siteId: "site", analysis }, { ...known, sites });
+    expect(screen.getByText("Vous suivez déjà « Brume de fer » en Manga : chapitre 7 sur 12"));
+    expect(checked()).toContain("En Webtoon, avec sa propre progression");
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[0]).toBe("work.follow");
+    expect(sent[0]?.[1]).toMatchObject({ typeId: "webtoon", versionOf: "w", chapter: 3 });
+  });
+
+  test("the type changes the first choice; the same version only adds the site", async () => {
+    show(toast, { siteId: "site", analysis }, { ...known, sites: [makeSite()] });
+    expect(checked()).toContain("La même version");
+    fireEvent.click(screen.getByRole("radio", { name: /Une autre œuvre/ }));
+    fireEvent.click(button("Novel"));
+    expect(checked()).toContain("Une autre version");
+    fireEvent.click(button("Manga"));
+    fireEvent.click(screen.getByRole("radio", { name: /La même version/ }));
+    fireEvent.click(button("Ajouter ce site"));
+    await waitFor(() => expect(sent).toEqual([["work.link", { workId: "w" }]]));
+  });
+
+  test("another work is followed without a link", async () => {
+    show(toast, { siteId: "site", analysis }, { ...known, sites: [makeSite()] });
+    fireEvent.click(screen.getByRole("radio", { name: /Une autre œuvre/ }));
+    fireEvent.click(button("Suivre"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.[1]).toMatchObject({ title: "Brume de fer", versionOf: undefined });
+  });
+
+  test("once followed, tells which version it is linked to", () => {
+    const novel = makeWork({ id: "n", title: "Brume de fer", typeId: "novel", familyId: "f" });
+    const works = { w: { ...work, typeId: "manga", familyId: "f" }, n: novel };
+    show({ kind: "added", workId: "n", undo: "u" }, {}, { ...library, works });
+    expect(screen.getByText("Brume de fer suivie en Novel")).toBeTruthy();
+    expect(screen.getByText(/Associée à la version Manga/)).toBeTruthy();
   });
 });

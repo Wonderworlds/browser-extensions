@@ -12,11 +12,13 @@ import { hostOf } from "@/entrypoints/toast/facts";
 import { plural, t } from "@/lib/i18n";
 import type { Library, Site } from "@/lib/model";
 import { messaging } from "@/lib/protocol";
+import { typeName } from "@/lib/work-types";
 import { AddressForm } from "./AddressForm";
 import { announce, runCommand } from "./actions";
 import { BlockedSites } from "./BlockedSites";
 import { useOpenList } from "./list-context";
 import { Box, Section } from "./Section";
+import { SiteType } from "./SiteType";
 import { currentOrigin } from "./sites";
 import { allowOrigins, allowSites, followOrigins, removeSite } from "./use-permissions";
 
@@ -55,7 +57,7 @@ export function SitesSection({ library, blocked }: { library: Library; blocked: 
             <SiteRow
               key={site.id}
               site={site}
-              sites={sites}
+              library={library}
               works={counts.get(site.id) ?? 0}
               blocked={blocked.includes(site)}
               open={open === site.id}
@@ -68,12 +70,13 @@ export function SitesSection({ library, blocked }: { library: Library; blocked: 
   );
 }
 
-function siteInfo(site: Site, works: number, blocked: boolean): string {
+function siteInfo(site: Site, works: number, blocked: boolean, type: string | null): string {
   const count = String(works);
   return [
     works === 0
       ? t("optWorksNone")
       : plural(works, t("optWorksOne", count), t("optWorksMany", count)),
+    ...(type === null ? [] : [type]),
     ...(site.enabled ? [] : [t("optSitePaused")]),
     ...(blocked ? [t("optSiteBlocked")] : []),
   ].join(" · ");
@@ -81,14 +84,14 @@ function siteInfo(site: Site, works: number, blocked: boolean): string {
 
 function SiteRow({
   site,
-  sites,
+  library,
   works,
   blocked,
   open,
   onToggle,
 }: {
   site: Site;
-  sites: readonly Site[];
+  library: Library;
   works: number;
   blocked: boolean;
   open: boolean;
@@ -101,7 +104,9 @@ function SiteRow({
       <div className="flex items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="break-words font-medium text-sm">{name}</p>
-          <p className="text-muted-foreground text-xs">{siteInfo(site, works, blocked)}</p>
+          <p className="text-muted-foreground text-xs">
+            {siteInfo(site, works, blocked, typeName(library.types, site.typeId))}
+          </p>
         </div>
         {blocked && (
           <Button
@@ -132,13 +137,13 @@ function SiteRow({
         />
       </div>
       <div id={detailsId} hidden={!open}>
-        {open && <SiteDetails site={site} sites={sites} />}
+        {open && <SiteDetails site={site} library={library} />}
       </div>
     </div>
   );
 }
 
-function SiteDetails({ site, sites }: { site: Site; sites: readonly Site[] }) {
+function SiteDetails({ site, library }: { site: Site; library: Library }) {
   const [adding, setAdding] = useState(false);
   const { id, name } = site;
 
@@ -170,7 +175,7 @@ function SiteDetails({ site, sites }: { site: Site; sites: readonly Site[] }) {
           <AddressForm
             label={t("optNewAddress", name)}
             action={t("optLink")}
-            sites={sites}
+            sites={library.sites}
             onSubmit={addAddress}
           />
         ) : (
@@ -184,6 +189,7 @@ function SiteDetails({ site, sites }: { site: Site; sites: readonly Site[] }) {
           </Button>
         )}
       </div>
+      <SiteType site={site} library={library} />
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex-1 font-medium text-[13px]">{t("optMeasure")}</span>
         <Select

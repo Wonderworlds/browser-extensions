@@ -31,7 +31,9 @@ export interface PanelActions {
     options: { newTab: boolean; chapter?: number; siteId?: string },
   ) => Promise<void>;
   back: () => Promise<void>;
-  options: (section: "library" | "settings") => Promise<void>;
+  /** Forgets the page left: nothing offers to go back to it any more. */
+  stay: () => Promise<void>;
+  options: (section: "library" | "settings" | "tags") => Promise<void>;
   dock: () => Promise<void>;
   undock: () => Promise<void>;
   close: () => Promise<void>;
@@ -128,6 +130,7 @@ function createActions(tabId: number | null, listId: string, framed: boolean): P
         }
       }),
     back: () => send(() => messaging.sendMessage("nav.back", tab)),
+    stay: () => send(() => messaging.sendMessage("nav.stay", tab)),
     options: (section) => send(() => messaging.sendMessage("nav.options", { section })),
     // No `await` before `dockPanel`: the browser wants the click itself.
     dock: () => send(() => (tabId === null ? Promise.resolve() : dockPanel(tabId))),

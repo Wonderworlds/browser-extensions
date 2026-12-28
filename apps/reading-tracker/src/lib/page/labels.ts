@@ -71,12 +71,12 @@ function introduced(
  * tried on folded texts; `clean` keeps the valid items.
  */
 export function labelledItems(
-  doc: Document,
+  root: ParentNode,
   label: RegExp,
   clean: (texts: readonly string[]) => string[],
 ): string[] {
   const found = new Map<string, { size: number; items: string[] }>();
-  for (const element of doc.querySelectorAll(LABELS)) {
+  for (const element of root.querySelectorAll(LABELS)) {
     if (element.childElementCount > MAX_LINKS || element.closest("select, a")) {
       continue;
     }

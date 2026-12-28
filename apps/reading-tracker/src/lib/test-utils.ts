@@ -23,6 +23,8 @@ export const makeWork = (over: Partial<Work> = {}): Work => ({
   rating: null,
   favorite: false,
   ratingAsked: false,
+  typeId: null,
+  familyId: null,
   cover: null,
   state: "reading",
   total: null,
@@ -49,6 +51,7 @@ export const makeSite = (over: Partial<Site> = {}): Site => ({
   enabled: true,
   measure: "pages",
   selectors: {},
+  typeId: null,
   addedAt: 1,
   ...over,
 });

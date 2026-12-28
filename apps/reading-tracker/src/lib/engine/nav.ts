@@ -11,6 +11,8 @@ import { transact } from "./store";
 export interface OpenWorkRequest extends OpenRequest {
   workId: string;
   newTab: boolean;
+  /** Shows the new tab at once, which otherwise opens behind. */
+  front?: boolean | undefined;
 }
 
 /** The page being left. Its address is hidden by the browser on the sites not allowed. */
@@ -36,7 +38,7 @@ export async function openIn(tabId: number | null, request: OpenWorkRequest): Pr
       // Inside the transaction: the new page is only handled once `opening` is stored.
       const created = await browser.tabs.create({
         url: target.url,
-        active: !request.newTab,
+        active: request.front ?? !request.newTab,
         ...(tabId === null ? {} : { openerTabId: tabId }),
       });
       if (created.id !== undefined) {
@@ -58,6 +60,13 @@ export async function openIn(tabId: number | null, request: OpenWorkRequest): Pr
     await browser.tabs.update(tabId, { url });
   }
   return url !== null;
+}
+
+/** The user stays on the page opened: the one left is forgotten. */
+export function stay(tabId: number): Promise<void> {
+  return transact(tabId, async (transaction) => {
+    await transaction.setTab(tabId, { ...(await transaction.tab(tabId)), back: null });
+  });
 }
 
 export async function goBack(tabId: number): Promise<void> {

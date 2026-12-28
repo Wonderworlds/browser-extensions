@@ -13,15 +13,18 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState
 import { useTagChoice } from "@/components/use-site-tags";
 import { WorkCover } from "@/components/WorkCover";
 import { STATE_KEYS } from "@/components/work-text";
+import { originOf, siteOfOrigin } from "@/lib/engine/origins";
 import { plural, t } from "@/lib/i18n";
-import { type Library, WORK_STATES, workStateSchema } from "@/lib/model";
+import { type Library, type Site, WORK_STATES, workStateSchema } from "@/lib/model";
 import type { TabState } from "@/lib/tab-state";
 import { keptTags } from "@/lib/tag-match";
 import {
   buildReview,
+  hasOwnStates,
   type ImportList,
   importedLibrary,
   mergeLists,
+  OWN,
   type ReviewItem,
   reviewNote,
   SKIP,
@@ -45,7 +48,7 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
   const [step, setStep] = useState<Step>({ kind: "scan" });
   const [lists, setLists] = useState<ImportList[]>(() => readDraft()?.lists ?? []);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
-  const { scan, scanning, message } = useScan(tab, lists, setLists);
+  const { scan, scanning, message, forget } = useScan(tab, library.sites, lists, setLists);
   useEffect(() => writeDraft(lists), [lists]);
 
   // Not recomputed once done: the library then contains the imported works.
@@ -85,7 +88,7 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
     });
     if (undo) {
       const updated = chosen.filter((item) => item.existing).length;
-      setLists([]);
+      forget();
       setSkipped(new Set());
       setStep({ kind: "done", added: chosen.length - updated, updated, undo });
     }
@@ -213,7 +216,7 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
           >
             {kept === 0 ? t("importRunNone") : counted(kept, "importCheckOne", "importCheckOther")}
           </Button>
-          <Button variant="ghost" onClick={() => setLists([])}>
+          <Button variant="ghost" onClick={forget}>
             {t("importRestart")}
           </Button>
         </>
@@ -243,26 +246,43 @@ export function ImportView({ library, tab }: { library: Library; tab: TabState }
 /** Analyses the page on request, then again by itself when the user opens another tab of it. */
 function useScan(
   tab: TabState,
+  sites: readonly Site[],
   lists: readonly ImportList[],
   setLists: (update: (lists: ImportList[]) => ImportList[]) => void,
 ) {
   const { actions } = usePanel();
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
-  const { siteId } = tab;
+  const round = useRef(0);
 
   const scan = useCallback(async () => {
+    const asked = round.current;
     setScanning(true);
-    const scanned = siteId === null ? null : await actions.scan();
+    const scanned = await actions.scan();
     setScanning(false);
-    if (scanned === null || siteId === null) {
+    if (asked !== round.current) {
+      return;
+    }
+    const work = scanned?.flatMap((list) => list.works)[0];
+    if (scanned && !work) {
+      setMessage(t("importNothing"));
+      return;
+    }
+    // From the address of the works: the state of the tab may not know its site yet.
+    const site = siteOfOrigin(sites, originOf(work?.url) ?? "");
+    if (!scanned || !site?.enabled) {
       setMessage(t("importUnreadable"));
       return;
     }
-    const some = scanned.some((list) => list.works.length > 0);
-    setMessage(some ? "" : t("importNothing"));
-    setLists((known) => mergeLists(known, scanned, siteId));
-  }, [actions, siteId, setLists]);
+    setMessage("");
+    setLists((known) => mergeLists(known, scanned, site.id));
+  }, [actions, sites, setLists]);
+
+  /** Empties the lists; the answer of a scan still running is ignored, or it would fill them. */
+  const forget = useCallback(() => {
+    round.current += 1;
+    setLists(() => []);
+  }, [setLists]);
 
   const url = tab.analysis?.url;
   const scannedUrl = useRef(url);
@@ -277,7 +297,7 @@ function useScan(
     }
   }, [url, started, scan]);
 
-  return { scan, scanning, message };
+  return { scan, scanning, message, forget };
 }
 
 function Layout({
@@ -326,7 +346,9 @@ function ListRow({
       </div>
       <Select
         value={list.destination}
-        onValueChange={(value) => onChange(value === SKIP ? SKIP : workStateSchema.parse(value))}
+        onValueChange={(value) =>
+          onChange(value === SKIP || value === OWN ? value : workStateSchema.parse(value))
+        }
       >
         <SelectTrigger
           size="sm"
@@ -336,6 +358,7 @@ function ListRow({
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">
+          {hasOwnStates(list) && <SelectItem value={OWN}>{t("importOwnState")}</SelectItem>}
           {WORK_STATES.map((state) => (
             <SelectItem key={state} value={state}>
               {t(STATE_KEYS[state])}
@@ -359,6 +382,7 @@ const ReviewRow = memo(function ReviewRow({
 }) {
   const { text, attention } = reviewNote(item);
   const title = item.existing?.title ?? item.scanned.title;
+  const authors = (item.existing?.authors ?? item.scanned.authors).join(", ");
   return (
     <li className="border-b [contain-intrinsic-size:auto_58px] [content-visibility:auto]">
       {/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders a button, which a label names */}
@@ -371,6 +395,7 @@ const ReviewRow = memo(function ReviewRow({
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="line-clamp-2 font-semibold text-[13px]">{title}</span>
+          {authors && <span className="truncate text-muted-foreground text-xs">{authors}</span>}
           <span className={cn("text-xs", attention ? "text-warning" : "text-muted-foreground")}>
             {text}
           </span>

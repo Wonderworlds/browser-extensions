@@ -20,6 +20,7 @@ import { PROPOSALS_URL, proposeUrl } from "./feedback";
 import { ListsSection } from "./ListsSection";
 import { Box, Line, Section } from "./Section";
 import { SitesSection } from "./SitesSection";
+import { TypesSection } from "./TypesSection";
 import { useBlockedSites } from "./use-permissions";
 
 export function SettingsPage({ library }: { library: Library }) {
@@ -29,6 +30,7 @@ export function SettingsPage({ library }: { library: Library }) {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-9 px-6 py-6">
       <h1 className="font-semibold text-xl">{t("optSettings")}</h1>
       <ListsSection />
+      <TypesSection library={library} />
       <SitesSection library={library} blocked={blocked} />
       <PreferencesSections />
       <IgnoredSection library={library} />

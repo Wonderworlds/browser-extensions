@@ -1,5 +1,6 @@
 import type { Library, PageAnalysis, Work } from "./model";
 import { titleKey } from "./text";
+import { hasOtherType, versionsOf } from "./versions";
 
 export interface Match {
   work: Work;
@@ -33,6 +34,20 @@ export function findMatches(
   return found.toSorted((a, b) => rank[a.reason] - rank[b.reason]);
 }
 
+/**
+ * The works to ask about for a page of this type. With the same title, the manga is not the novel:
+ * a work of another type only counts when no other can be the one of the page, and then only one is
+ * asked about.
+ */
+export function matchesForType(
+  library: Library,
+  matches: readonly Match[],
+  typeId: string | null,
+): Match[] {
+  const same = matches.filter(({ work }) => !hasOtherType(library, work, typeId));
+  return same.length > 0 ? same : matches.slice(0, 1);
+}
+
 const words = (title: string) =>
   new Set(
     titleKey(title)
@@ -59,4 +74,17 @@ export function suggestWorks(library: Library, titles: readonly string[], max = 
     .toSorted((a, b) => b.score - a.score || (b.work.lastReadAt ?? 0) - (a.work.lastReadAt ?? 0))
     .slice(0, max)
     .map((item) => item.work);
+}
+
+/** Works that may be another version of this one: a near title first, then the same author. */
+export function suggestVersions(library: Library, work: Work, max = 4): Work[] {
+  const taken = new Set([work, ...versionsOf(library, work)].map((item) => item.id));
+  const others = Object.values(library.works).filter((item) => !taken.has(item.id));
+  const works = Object.fromEntries(others.map((item) => [item.id, item]));
+  const near = suggestWorks({ ...library, works }, [work.title, ...work.altTitles], max);
+  const authors = new Set((work.authors ?? []).map(titleKey));
+  const byAuthor = others.filter(
+    (item) => !near.includes(item) && item.authors?.some((name) => authors.has(titleKey(name))),
+  );
+  return [...near, ...byAuthor].slice(0, max);
 }

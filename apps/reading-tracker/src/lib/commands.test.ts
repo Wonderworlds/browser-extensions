@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { applyCommand, applyUndo, type Command, commandSchema, undoOf } from "./commands";
-import { EMPTY_LIBRARY, type Library, librarySchema, type Work } from "./model";
+import {
+  applyCommand,
+  applyUndo,
+  type Command,
+  commandSchema,
+  undoOf,
+  undoSchema,
+} from "./commands";
+import { DEFAULT_TYPES, EMPTY_LIBRARY, type Library, librarySchema, type Work } from "./model";
 import { makeSite, makeSource, makeWork } from "./test-utils";
 
 const withWorks = (...works: Work[]): Library => ({
@@ -41,10 +48,13 @@ describe("tags", () => {
     expect(work(merged).tags).toEqual(["roman"]);
   });
 
-  test("deleting removes it from every work", () => {
-    const library = run(withWorks(makeWork()), tag("Roman"), { type: "deleteTag", value: "roman" });
-    expect(library.tags).toEqual([]);
-    expect(work(library).tags).toEqual([]);
+  test("deleting several removes them from every work, and can be undone", () => {
+    const before = run(withWorks(makeWork()), tag("Roman", "Soir", "SF"));
+    const after = run(before, { type: "deleteTags", values: ["roman", "sf"] });
+    expect(after.tags).toEqual([{ value: "soir", label: "Soir" }]);
+    expect(work(after).tags).toEqual(["soir"]);
+    expect(applyUndo(after, undoOf(before, after))).toEqual(before);
+    expect(run(after, { type: "deleteTags", values: ["roman"] })).toBe(after);
   });
 });
 
@@ -308,5 +318,104 @@ describe("import of a file", () => {
     const file = withWorks(makeWork({ id: "x" }));
     const command: Command = { type: "importLibrary", library: file, mode: "replace" };
     expect(run(withWorks(makeWork()), command)).toBe(file);
+  });
+});
+
+describe("types", () => {
+  const names = (library: Library) => library.types.map((type) => type.name);
+  const typed = (typeId: string | null = "manga"): Library => ({
+    ...withWorks(makeWork({ typeId })),
+    sites: [makeSite({ typeId })],
+  });
+
+  test("are added and renamed, never twice under the same name", () => {
+    const library = run(typed(), { type: "addType", id: "bd", name: "BD" });
+    expect(names(library)).toEqual(["Manga", "Webtoon", "Novel", "BD"]);
+    expect(run(library, { type: "addType", id: "x", name: "bd" })).toBe(library);
+    expect(run(library, { type: "renameType", id: "bd", name: "MANGA" })).toBe(library);
+    expect(names(run(library, { type: "renameType", id: "bd", name: "Bd" }))[3]).toBe("Bd");
+  });
+
+  test("setType ignores a type that does not exist, and changes only what differs", () => {
+    const library = typed(null);
+    expect(run(library, { type: "setType", ids: ["work"], typeId: "gone" })).toBe(library);
+    expect(run(library, { type: "setType", ids: ["work"], typeId: null })).toBe(library);
+    const set = run(library, { type: "setType", ids: ["work", "none"], typeId: "novel" });
+    expect(work(set)).toMatchObject({ typeId: "novel", updatedAt: 100 });
+  });
+
+  test("removing one gives another to its works and sites, and can be undone", () => {
+    const before = typed();
+    const after = run(before, { type: "removeType", id: "manga", to: "novel" });
+    expect(names(after)).toEqual(["Webtoon", "Novel"]);
+    expect([work(after).typeId, after.sites[0]?.typeId]).toEqual(["novel", "novel"]);
+    const none = run(before, { type: "removeType", id: "manga", to: "manga" });
+    expect([work(none).typeId, none.sites[0]?.typeId]).toEqual([null, null]);
+    expect(applyUndo(after, undoSchema.parse(undoOf(before, after)))).toEqual(before);
+  });
+
+  test("undoing something else does not bring the first types back", () => {
+    const before: Library = { ...withWorks(makeWork()), types: [] };
+    const after = run(before, { type: "setState", ids: ["work"], state: "done" });
+    expect(applyUndo(after, undoSchema.parse(undoOf(before, after))).types).toEqual([]);
+  });
+
+  test("editing a site keeps its type", () => {
+    const command = commandSchema.parse({ type: "editSite", id: "site", patch: { name: "A" } });
+    expect(run(typed(), command).sites[0]).toMatchObject({ name: "A", typeId: "manga" });
+  });
+
+  test("a library stored before the types gets the first ones, its works have none", () => {
+    const { types: _t, ...old } = withWorks(makeWork());
+    const { typeId: _w, ...oldWork } = work(withWorks(makeWork()));
+    const { typeId: _s, ...oldSite } = makeSite();
+    const read = librarySchema.parse({ ...old, works: { work: oldWork }, sites: [oldSite] });
+    expect(read.types).toEqual([...DEFAULT_TYPES]);
+    expect([work(read).typeId, read.sites[0]?.typeId]).toEqual([null, null]);
+  });
+
+  test("importing matches them by name, and does not bring back the unused first ones", () => {
+    const merge = (library: Library, file: Library) =>
+      run(library, { type: "importLibrary", library: file, mode: "merge" });
+    const mine: Library = { ...withWorks(makeWork()), types: [{ id: "x", name: "bd" }] };
+    const file: Library = {
+      ...withWorks(makeWork({ typeId: "y" }), makeWork({ id: "n", typeId: "novel", sources: [] })),
+      types: [...DEFAULT_TYPES, { id: "y", name: "BD" }],
+    };
+    const merged = merge(mine, file);
+    expect(merged.types).toEqual([
+      { id: "x", name: "bd" },
+      { id: "novel", name: "Novel" },
+    ]);
+    expect([work(merged).typeId, work(merged, "n").typeId]).toEqual(["x", "novel"]);
+    expect(merge(merged, file)).toEqual(merged);
+  });
+});
+
+describe("saga of a work", () => {
+  const set = (title: string, volume: number | null = null): Command => ({
+    type: "setSaga",
+    id: "work",
+    newId: "new",
+    title,
+    volume,
+  });
+
+  test("is created once, then found by its name", () => {
+    const before = withWorks(makeWork());
+    const after = run(before, set("Les Marées", 2));
+    expect(after.sagas).toEqual([{ id: "new", title: "Les Marées" }]);
+    expect(work(after).saga).toEqual({ id: "new", volume: 2 });
+    expect(applyUndo(after, undoOf(before, after))).toEqual(before);
+    const again = run(after, { ...set("les marees", 3), newId: "other" } as Command);
+    expect(again.sagas).toEqual(after.sagas);
+    expect(work(again).saga).toEqual({ id: "new", volume: 3 });
+    expect(run(after, set("Les Marées", 2))).toBe(after);
+  });
+
+  test("an empty name takes the work out; an unknown work changes nothing", () => {
+    const library = run(withWorks(makeWork()), set("Tides"));
+    expect(work(run(library, set(""))).saga).toBeNull();
+    expect(run(EMPTY_LIBRARY, set("Tides"))).toBe(EMPTY_LIBRARY);
   });
 });

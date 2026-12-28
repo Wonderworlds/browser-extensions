@@ -21,13 +21,13 @@ const open = (listId: string, password?: string) => {
   );
 };
 
-/** The list of the window, at the top of the page: another one is chosen, or it is locked. */
+/** The list of the window, first in the navigation: another one is chosen, or it is locked. */
 export function ListChoice({ listId }: { listId: string }) {
   const [lists] = useStorageItem(listsItem);
   const [asked, setAsked] = useState<ReadingList | null>(null);
   const current = lists.find((list) => list.id === listId);
   return (
-    <div className="ml-auto flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 max-w-72 shrink-0 items-center gap-2">
       <ListMenu
         listId={listId}
         onChoose={(list) => (isProtected(list) ? setAsked(list) : void open(list.id))}

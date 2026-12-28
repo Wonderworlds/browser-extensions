@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { applyCommand } from "@/lib/commands";
 import { EMPTY_LIBRARY, type Library, type ScannedWork, type Work } from "@/lib/model";
-import { makeSource, makeWork } from "@/lib/test-utils";
+import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import {
   buildReview,
   type ImportList,
   importedLibrary,
   mergeLists,
+  OWN,
   reviewNote,
   SKIP,
 } from "./import-review";
@@ -18,6 +19,8 @@ const scanned = (key: string, over: Partial<ScannedWork> = {}): ScannedWork => (
   cover: null,
   read: null,
   total: null,
+  authors: [],
+  state: null,
   ...over,
 });
 const list = (works: ScannedWork[], over: Partial<ImportList> = {}): ImportList => ({
@@ -105,7 +108,39 @@ describe("review", () => {
   });
 });
 
+describe("status of each work", () => {
+  const works = [scanned("x", { state: "done", total: 9 }), scanned("y")];
+
+  test("is kept by default, unless the user chooses one for the list", () => {
+    const [found] = mergeLists([], [{ name: "A", state: "reading", works }], "site");
+    expect(found?.destination).toBe(OWN);
+    const statesOf = (over: Partial<ImportList>) =>
+      buildReview(EMPTY_LIBRARY, [list(works, over)]).map((item) => item.state);
+    expect(statesOf({ destination: OWN })).toEqual(["done", "reading"]);
+    expect(statesOf({ destination: "paused" })).toEqual(["paused", "paused"]);
+  });
+
+  test("a second page brings it, but does not change a choice", () => {
+    const first = mergeLists([], [{ name: "A", state: "reading", works: [scanned("z")] }], "site");
+    const more = [{ name: "A", state: "reading" as const, works }];
+    expect(mergeLists(first, more, "site")[0]?.destination).toBe(OWN);
+    const chosen = first.map((item) => ({ ...item, destination: "todo" as const }));
+    expect(mergeLists(chosen, more, "site")[0]?.destination).toBe("todo");
+  });
+});
+
 describe("import", () => {
+  test("keeps the authors of the list, but not over the known ones", () => {
+    const lists = [list([scanned("x", { title: "Work", authors: ["Mara Voss"] })])];
+    expect(importInto(EMPTY_LIBRARY, lists).works["new"]?.authors).toEqual(["Mara Voss"]);
+    const into = (authors: string[] | null) =>
+      importInto(libraryOf(makeWork({ authors, sources: [makeSource({ key: "x" })] })), lists);
+    expect(into(null).works["work"]?.authors).toEqual(["Mara Voss"]);
+    expect(into(["Rui Senda"]).works["work"]?.authors).toEqual(["Rui Senda"]);
+    expect(into([]).works["work"]?.authors).toEqual([]);
+    expect(importInto(EMPTY_LIBRARY, [list([scanned("x")])]).works["new"]?.authors).toBeNull();
+  });
+
   test("creates the new works", () => {
     const library = importInto(EMPTY_LIBRARY, [
       list([scanned("x", { total: 36 })], { destination: "done" }),
@@ -155,4 +190,15 @@ describe("import", () => {
     const library = importInto(libraryOf(known), [list([scanned("x", { read: 29, total: 40 })])]);
     expect(library.works["work"]).toMatchObject({ readThrough: 9, total: 20 });
   });
+});
+
+test("a title followed in another type is imported as another version of it", () => {
+  const manga = makeWork({ id: "m", title: "Iron Mist", typeId: "manga", readThrough: 9 });
+  const library = { ...libraryOf(manga), sites: [makeSite({ typeId: "novel" })] };
+  const lists = [list([scanned("iron", { title: "Iron Mist", read: 30 })])];
+  const [item] = buildReview(library, lists);
+  expect(item).toMatchObject({ existing: null, versionOf: { id: "m" } });
+  const { works } = importInto(library, lists);
+  expect(works["m"]).toMatchObject({ readThrough: 9, typeId: "manga", familyId: "new" });
+  expect(works["new"]).toMatchObject({ readThrough: 30, typeId: "novel", familyId: "new" });
 });

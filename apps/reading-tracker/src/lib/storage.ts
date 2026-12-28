@@ -2,6 +2,7 @@ import { defineValidatedItem } from "@repo/extension-kit/storage";
 import { THEME_PREFERENCES } from "@repo/ui/lib/theme";
 import { z } from "@/lib/zod";
 import { EMPTY_LIBRARY, librarySchema } from "./model";
+import { GROUPS } from "./progress";
 import { tabStatesSchema } from "./tab-state";
 
 export const LANGUAGES = ["fr", "en"] as const;
@@ -24,6 +25,57 @@ export type Settings = z.infer<typeof settingsSchema>;
 export const settings = defineValidatedItem("local:settings", {
   schema: settingsSchema,
   fallback: { theme: "system", language: "fr", offer: "pages", askRating: true, docked: false },
+  version: 1,
+});
+
+export const LAYOUTS = ["table", "cards"] as const;
+export const MIN_COLUMNS = 2;
+export const MAX_COLUMNS = 6;
+/** Sections of the filters next to the cards. */
+export const FILTER_SECTIONS = ["rating", "state", "tags", "sites"] as const;
+export type FilterSection = (typeof FILTER_SECTIONS)[number];
+
+/** What the works of the library page are grouped by, one section each. */
+export const GROUPINGS = ["none", "saga", "author"] as const;
+export type GroupBy = (typeof GROUPINGS)[number];
+
+/** How the library page is displayed. */
+export const libraryViewSchema = z.object({
+  layout: z.enum(LAYOUTS),
+  /** Cards in a row, when the window is wide enough. */
+  columns: z.number().int().min(MIN_COLUMNS).max(MAX_COLUMNS),
+  groupBy: z.enum(GROUPINGS).default("none"),
+  /** The other ones are folded. */
+  openFilters: z.array(z.enum(FILTER_SECTIONS)),
+});
+export type LibraryView = z.infer<typeof libraryViewSchema>;
+
+/** Written directly by the library page. */
+export const libraryView = defineValidatedItem("local:libraryView", {
+  schema: libraryViewSchema,
+  fallback: { layout: "table", columns: 3, groupBy: "none", openFilters: [] },
+  version: 1,
+});
+
+/** Choices of the panel, kept from a page to another. Tags and types belong to one list. */
+export const panelViewSchema = z.object({
+  listId: z.string(),
+  /** Id of a type, or of a tab of the library. */
+  tab: z.string(),
+  /** The one chosen on a site that has a type of its own, until another such site is read. */
+  siteTab: z.object({ siteId: z.string(), tab: z.string() }).nullable().default(null),
+  favorites: z.boolean(),
+  groups: z.array(z.enum(GROUPS)),
+  tags: z.array(z.string()),
+  excluded: z.array(z.string()),
+  anyTag: z.boolean(),
+});
+export type PanelView = z.infer<typeof panelViewSchema>;
+
+/** Written directly by the panel. */
+export const panelView = defineValidatedItem("local:panelView", {
+  schema: panelViewSchema.nullable(),
+  fallback: null,
   version: 1,
 });
 

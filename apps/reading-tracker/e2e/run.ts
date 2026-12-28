@@ -15,6 +15,7 @@ const ROOT = join(import.meta.dir, "..");
 const SHOTS = process.env["SHOTS"] ?? join(ROOT, ".output/e2e/shots");
 
 interface StoredWork {
+  id: string;
   title: string;
   state: string;
   readThrough: number;
@@ -26,14 +27,18 @@ interface StoredWork {
   note: string;
   rating: number | null;
   favorite: boolean;
+  typeId: string | null;
+  familyId: string | null;
   sources: { siteId: string; key: string }[];
+  saga: { id: string; volume: number | null } | null;
   position: { chapter: number; page: number } | null;
 }
 interface StoredLibrary {
   works: Record<string, StoredWork>;
   tags: { value: string; label: string }[];
-  sites: { origins: string[] }[];
+  sites: { origins: string[]; typeId: string | null }[];
   ignored: unknown[];
+  sagas: { title: string }[];
 }
 
 /** The host of the frames is what the mouse would touch where the toast is. */
@@ -70,7 +75,7 @@ function tools(driver: Driver, sites: ReturnType<typeof startFixtures>) {
       "(globalThis.browser ?? chrome).storage.local.get('library')",
     );
     await driver.goto(back);
-    return all.library ?? { works: {}, tags: [], sites: [], ignored: [] };
+    return all.library ?? { works: {}, tags: [], sites: [], ignored: [], sagas: [] };
   };
   const work = async (title: string) => {
     const found = Object.values((await stored()).works).find((item) => item.title === title);
@@ -156,13 +161,14 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the position is saved and the panel resumes it, then goes back",
-    async ({ driver, sites, press, sees, openPanel, shot }) => {
+    async ({ driver, sites, press, sees, text, openPanel, shot }) => {
       await driver.goto(sites.scanUrl("iron-mist", 10));
       await Bun.sleep(1_500);
       await driver.page("(document.querySelector('#reader').scrollTop = 2750, true)");
       await Bun.sleep(3_500);
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
+      await until("no work being read", async () => !(await text("panel")).includes("Vous lisez"));
       await sees("panel", "Iron Mist");
       await shot("03-panel");
       await press("panel", "Reprendre");
@@ -175,6 +181,13 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
         throw new Error(`resumed at ${top}px instead of about 2700`);
       }
       await shot("04-resumed");
+      await press("panel", "Rester ici");
+      await until("way back hidden", async () => !(await text("panel")).includes("Revenir à"));
+
+      await driver.goto(`${sites.scan}/news/server-update-2026`);
+      await openPanel();
+      await press("panel", "Reprendre");
+      await until("opened again", async () => (await driver.url()).endsWith("-chapter-10"));
       await press("panel", "Revenir à");
       await until("back", async () => (await driver.url()).includes("/news/"));
     },
@@ -234,17 +247,21 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the same work on another site is recognised by its other title",
-    async ({ driver, sites, sees, press, work, shot }) => {
+    async ({ driver, sites, sees, press, work, stored, shot }) => {
       await driver.goto(`${sites.novel}/roman/brume-de-fer/chapitre-12`);
       await driver.icon();
       await sees("toast", "à vos sites ?");
+      await press("toast", "Novel");
+      await shot("05-site-type");
       await press("toast", "Ajouter");
       await driver.allow();
-      await sees("toast", "Est-ce la même œuvre ?");
+      await sees("toast", "Vous suivez déjà « Iron Mist »");
       await shot("05-same-work");
-      await press("toast", "Oui, relier");
+      await press("toast", "Ajouter ce site");
       await sees("toast", "Page associée à Iron Mist");
       equal("sites", (await work("Iron Mist")).sources.length, 2);
+      const novels = (await stored()).sites.find((site) => site.origins.includes(sites.novel));
+      equal("type of the site", novels?.typeId, "novel");
     },
   ],
   [
@@ -271,10 +288,12 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await sees("toast", "Note enregistrée");
       await press("toast", "Fermer");
       await openPanel();
-      await press("panel", "Favoris");
-      await sees("panel", "Aucun favori");
-      await press("panel", "Favoris");
-      await press("panel", "Terminées");
+      await press("panel", "Filtres");
+      await press("panel", "Favoris seulement");
+      await sees("panel", "Aucune œuvre ici.");
+      await press("panel", "Favoris seulement");
+      await press("panel", "État");
+      await press("panel", "Terminée");
       await press("panel", "Voir la fiche de Iron Mist");
       await sees("panel", "4,5 sur 5");
       await press("panel", "Ajouter aux favoris");
@@ -283,11 +302,13 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       );
       await shot("18-sheet-rated");
       await press("panel", "Retour");
-      await press("panel", "Favoris");
-      await sees("panel", "Favoris, tous les états");
+      await press("panel", "Filtres");
+      await press("panel", "Effacer les filtres");
+      await press("panel", "Favoris seulement");
+      await sees("panel", "Iron Mist");
       equal("list", (await text("panel")).includes("Iron Mist"), true);
       await shot("19-favorites");
-      await press("panel", "Favoris");
+      await press("panel", "Effacer les filtres");
       const { state, readThrough, rating, note, favorite } = await work("Iron Mist");
       equal("state", [state, readThrough], ["done", 12]);
       equal("opinion", [rating, note, favorite], [4.5, "Belle fin", true]);
@@ -318,7 +339,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     async ({ driver, sites, sees, press, text, openPanel }) => {
       await driver.goto(sites.scanUrl("kitsune-404", 3));
       await openPanel();
-      await sees("panel", "Page ouverte");
+      await sees("panel", "Kitsune 404");
       await press("panel", "Suivre");
       await sees("toast", "Kitsune 404");
       // The frame grows when they arrive: the driver, unlike a mouse, aims inside the frame.
@@ -395,16 +416,243 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the library page lists, filters and tags the works",
-    async ({ driver, stored, shot }) => {
+    async ({ driver, stored, shot, work }) => {
       await driver.openOptions("#library");
       const body = () => driver.page<string>("document.body.innerText");
       await until("table", async () => (await body()).includes("The Lantern Keeper’s Son"));
       equal("authors in the table", (await body()).includes("Élise Marchand"), true);
       await shot("07-library");
+
+      // The menus of the headers, then a row edited in place. With the mouse.
+      const pressIn = (label: string, selector?: string) =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, selector)));
+      const title = "The Lantern Keeper’s Son";
+      const rows = () => driver.page<number>("document.querySelectorAll('tbody tr').length");
+      const total = await rows();
+      await pressIn("État");
+      await pressIn("Terminée", "[role=dialog] label");
+      await until("filtered", async () => (await rows()) < total);
+      await shot("30-head-menu");
+      // This click only closes the menu.
+      await driver.drag("document.querySelector('tbody tr td:nth-child(8)')", 0.5, 0.5);
+      await until("menu closed", () => driver.page("!document.querySelector('[role=dialog]')"));
+      equal("no row expanded", await driver.page("!document.querySelector('tbody section')"), true);
+      await pressIn("Effacer les filtres");
+      await until("all", async () => (await rows()) === total);
+      await pressIn("Tags", "th button");
+      const tagged = await rows();
+      await pressIn("Steampunk", "[role=dialog] button");
+      await until("tag included", async () => !(await body()).includes(title));
+      await pressIn("Steampunkinclus", "[role=dialog] button");
+      await until("tag excluded", async () => (await body()).includes(title));
+      equal("hidden", (await rows()) < tagged, true);
+      await shot("32-excluded-tag");
+      await pressIn("Steampunkexclu", "[role=dialog] button");
+      await until("tag forgotten", async () => (await rows()) === tagged);
+      await pressIn("Gérer les tags", "[role=dialog] button");
+      await Bun.sleep(500); // The menu leaves: it must not take the focus back.
+      const inPane = (selector: string) =>
+        driver.page<number>(`document.querySelectorAll("aside ${selector}").length`);
+      const focus = "Boolean(document.activeElement?.closest('aside'))";
+      equal("focus in the pane", await driver.page(focus), true);
+      const kept = JSON.stringify((await stored()).works);
+      await driver.page(
+        `(() => { const e = document.activeElement; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "steam"); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+      );
+      await until("tag found", async () => (await inPane("[aria-pressed]")) === 1);
+      await until("tag marked", () =>
+        driver.clickIn("page", "document.querySelector('aside [aria-pressed]')"),
+      );
+      await until("delete offered", async () => (await inPane("footer button")) === 2);
+      await shot("33-manage-tags");
+      await pressIn("Supprimer le tag");
+      await until("tag deleted", async () =>
+        (await stored()).tags.every((tag) => tag.label !== "Steampunk"),
+      );
+      equal(
+        "no work keeps it",
+        JSON.stringify((await stored()).works).includes("steampunk"),
+        false,
+      );
+      await Bun.sleep(600); // The message slides in: a click would miss its button.
+      await pressIn("Annuler");
+      await until("tag back", async () => JSON.stringify((await stored()).works) === kept);
+      await pressIn("Fermer les tags");
+      equal(
+        "nothing to scroll sideways",
+        await driver.page(
+          "[...document.querySelectorAll('main, main *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1).length",
+        ),
+        0,
+      );
+
+      const open = `[...document.querySelectorAll("tbody tr")].find((e) => e.textContent.includes(${JSON.stringify(title)}))?.children[2]`;
+      await until("row", () => driver.clickIn("page", open));
+      await until("expanded", () =>
+        driver.page("Boolean(document.querySelector('tbody section'))"),
+      );
+      const links = await driver.page<string[]>(
+        "[...document.querySelectorAll('tbody section li a')].map((a) => a.href)",
+      );
+      equal("links", links.length > 0 && links.every((url) => url.startsWith("http")), true);
+      await shot("31-expanded");
+      const field = (name: string) =>
+        `[...document.querySelectorAll("tbody section label")].find((e) => e.textContent === ${JSON.stringify(name)})?.control`;
+      const typeIn = (name: string, value: string) =>
+        driver.page(
+          `(() => { const e = ${field(name)}; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+        );
+      await typeIn("Titre", "Lantern");
+      await pressIn("Auteurs", "label"); // Leaves the field.
+      await until("saved", async () => (await body()).includes("Modification enregistrée"));
+      equal("title", Boolean(await work("Lantern")), true);
+      await driver.openOptions("#library");
+      await pressIn("Déplier Lantern");
+      await typeIn("Titre", title);
+      await pressIn("Auteurs", "label");
+      await until("saved", async () => (await body()).includes("Modification enregistrée"));
+      equal("title back", Boolean(await work(title)), true);
       await driver.openOptions("#settings");
       await until("settings", async () => (await body()).includes("Exporter"));
       await shot("08-settings");
       equal("ignored", (await stored()).ignored.length, 1);
+    },
+  ],
+  [
+    "each type has its tab, a site gives one to its works",
+    async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
+      const body = () => driver.page<string>("document.body.innerText");
+      const shows = (wanted: string) =>
+        until(`page shows "${wanted}"`, async () => (await body()).includes(wanted));
+      const pressIn = (label: string, selector?: string) =>
+        until(`page: click "${label}"`, () => driver.clickIn("page", byText(label, selector)));
+      const nameType = async (name: string) => {
+        await until("name of the type", () =>
+          driver.page<boolean>(
+            `(() => { const e = document.querySelector("[role=dialog] input"); if (!e) return false; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, ${JSON.stringify(name)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+          ),
+        );
+        await pressIn("Ajouter", "[role=dialog] button");
+      };
+      const typesOf = async () => Object.values((await stored()).works).map((item) => item.typeId);
+      equal(
+        "no type yet",
+        (await typesOf()).every((type) => type === null),
+        true,
+      );
+
+      await driver.openOptions("#settings");
+      await pressIn("Détails de");
+      await pressIn("Type par défaut de", "[role=combobox]");
+      await pressIn("Webtoon", "[role=option]");
+      const closed = () =>
+        until("the list is closed", async () => {
+          const open = "Boolean(document.querySelector('[role=listbox], [role=menu]'))";
+          return !(await driver.page<boolean>(open));
+        });
+      await closed();
+      await pressIn("Classer en Webtoon");
+      await shows("classée");
+      await shot("32-types-settings");
+      equal("given", (await typesOf()).includes("webtoon"), true);
+
+      await driver.openOptions("#library");
+      await shot("33-types-tabs");
+      await pressIn("Webtoon", "nav a");
+      // Not the address: it changes just before the tab, which empties the selection.
+      await until("tab", () =>
+        driver.page<boolean>(
+          "document.querySelector('nav a[aria-current=page]')?.textContent.startsWith('Webtoon')",
+        ),
+      );
+      await pressIn("Sélectionner Iron Mist", "[role=checkbox]");
+      await shows("1 œuvre sélectionnée");
+      await pressIn("Changer de type");
+      await pressIn("Manga", "[role=menuitem]");
+      await shows("1 œuvre classée : Manga");
+      await pressIn("Manga 1", "nav a");
+      await shows("Iron Mist");
+      for (const name of ["BD", "Comics", "Manhua"]) {
+        if (name === "Manhua") {
+          await shot("34-five-types");
+        }
+        await pressIn("Ajouter un type");
+        await nameType(name);
+        await shows("Aucune œuvre dans cet onglet.");
+      }
+      await pressIn("Choisir un type, Manhua");
+      await Bun.sleep(300);
+      await shot("35-types-menu");
+      await pressIn("Manga", "[role=menuitem]");
+      await shows("Iron Mist");
+
+      // The type of the site is offered with a new work.
+      await driver.goto(`${sites.novel}/roman/le-mascaret/chapitre-2`);
+      await openPanel();
+      await press("panel", "Suivre");
+      await sees("toast", "par défaut sur ce site");
+      await shot("36-type-toast");
+      await press("toast", "Webtoon");
+      await sees("toast", "pour cette œuvre seulement");
+    },
+  ],
+  [
+    "a title known in another type is followed as another version",
+    async ({ driver, sites, sees, press, openPanel, stored, shot }) => {
+      const body = () => driver.page<string>("document.body.innerText");
+      const shows = (wanted: string) =>
+        until(`page shows "${wanted}"`, async () => (await body()).includes(wanted));
+      const pressIn = (label: string, selector?: string) =>
+        until(`page: click "${label}"`, () => driver.clickIn("page", byText(label, selector)));
+      const versions = async () =>
+        Object.values((await stored()).works).filter(
+          (item) => item.title === "The Lantern Keeper’s Son",
+        );
+      const familyIds = async () => new Set((await versions()).map((item) => item.familyId));
+      const before = await versions();
+      equal("one version", before.length, 1);
+
+      await driver.goto(`${sites.novel}/roman/the-lantern-keepers-son/chapitre-3`);
+      await openPanel();
+      await press("panel", "Suivre");
+      await sees("toast", "En Novel, avec sa propre progression");
+      await shot("37-version-toast");
+      await press("toast", "Suivre");
+      await sees("toast", "The Lantern Keeper’s Son suivie en Novel");
+      await shot("38-version-added");
+      const after = await versions();
+      equal("two versions", after.length, 2);
+      // The type of the open site is chosen in the panel.
+      await press("panel", "Filtres");
+      await until("type of the site", () =>
+        driver.clickIn("panel", byText("Novel 1", "[role=group] button[aria-pressed=true]")),
+      );
+      await shot("38-panel-type");
+      equal("linked", (await familyIds()).size === 1 && !(await familyIds()).has(null), true);
+      equal(
+        "the first one keeps its progress",
+        after.find((item) => item.id === before[0]?.id)?.readThrough,
+        before[0]?.readThrough,
+      );
+
+      await driver.openOptions("#library/novel");
+      await pressIn("Déplier The Lantern Keeper’s Son");
+      await shows("Même œuvre, autres types");
+      await shot("39-versions-row");
+      await pressIn("Voir la version The Lantern Keeper’s Son");
+      await until("the other tab", () =>
+        driver.page<boolean>(
+          "location.hash !== '#library/novel' && Boolean(document.querySelector('section[aria-label^=Fiche]'))",
+        ),
+      );
+      await pressIn("Dissocier la version The Lantern Keeper’s Son");
+      await until("unlinked", async () => (await familyIds()).has(null));
+
+      // The next journeys expect a single work with this title.
+      await driver.openOptions("#library/novel");
+      await pressIn("Déplier The Lantern Keeper’s Son");
+      await pressIn("Retirer de la bibliothèque");
+      await until("removed", async () => (await versions()).length === 1);
     },
   ],
   [
@@ -413,9 +661,10 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
       await press("panel", "Voir la fiche de The Lantern Keeper’s Son");
-      await sees("panel", "Commentaire");
       await sees("panel", "Élise Marchand");
+      await press("panel", "Commentaire");
       await fill("panel", "textarea", "Relire le chapitre 3");
+      await press("panel", "Infos");
       await press("panel", "Choisir des tags");
       for (const tag of ["Été à lire", "Seinen", "Voyage"]) {
         await fill("panel", "[aria-label='Chercher ou créer un tag']", tag);
@@ -461,7 +710,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "docked, a new site is followed with the icon or with the panel",
-    async ({ driver, sites, sees, press, text, stored }) => {
+    async ({ driver, sites, sees, press, text, stored, openPanel }) => {
       if (driver.name === "firefox") {
         return; // The docked panel belongs to the page: the icon already works the same way.
       }
@@ -477,7 +726,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       };
       await forget();
       await driver.goto(`${sites.scan}/news/server-update-2026`);
-      await driver.icon();
+      await openPanel();
       await press("panel", "Ancrer");
       await until("docked", () => driver.hasSidePanel());
 
@@ -568,6 +817,91 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await pressIn("Supprimer", "[role=dialog] button");
       await shows("Liste « Soirée » supprimée");
       equal("back", Object.keys((await stored()).works).length, before);
+      await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
+    },
+  ],
+  [
+    "the library shows as cards, in one section per saga",
+    async ({ driver, sites, stored, shot }) => {
+      const pressIn = (label: string, selector = "button") =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, selector)));
+      const page = <T>(expression: string) => driver.page<T>(expression);
+      const cards = () => page<number>('document.querySelectorAll("article").length');
+      const all = Object.keys((await stored()).works).length;
+      await driver.openOptions("#library");
+      await pressIn("Afficher en fiches");
+      await until("cards", async () => (await cards()) === Math.min(all, 20));
+
+      // The same saga for the first two works, in their details.
+      const names = await page<string[]>(
+        '[...document.querySelectorAll("article button[aria-expanded]")].slice(0, 2).map((e) => e.title)',
+      );
+      const openCard = (name: string) =>
+        until(`open ${name}`, () =>
+          driver.clickIn(
+            "page",
+            `[...document.querySelectorAll("article button[aria-expanded]")].find((e) => e.title === ${JSON.stringify(name)})`,
+          ),
+        );
+      for (const name of names) {
+        await openCard(name);
+        await until("saga typed", () =>
+          page<boolean>(
+            `(() => { const e = document.querySelector("section[aria-label] input[list]"); if (!e || !e.closest("section").getAttribute("aria-label").includes(${JSON.stringify(name)})) return false; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "Marées"); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+          ),
+        );
+        await Bun.sleep(100);
+        await page("(document.activeElement.blur(), true)");
+        await until("saga saved", async () =>
+          Object.values((await stored()).works).some((work) => work.title === name && work.saga),
+        );
+      }
+      await shot("40-card-details");
+      equal("one saga", (await stored()).sagas.filter((saga) => saga.title === "Marées").length, 1);
+      await openCard(names[1] ?? "");
+      const groupBy = async (choice: string) => {
+        await pressIn("Regrouper");
+        await pressIn(choice, "[role=menuitemradio]");
+        await until(
+          "menu closed",
+          async () => !(await page("document.querySelector('[role=menu]')")),
+        );
+      };
+      await groupBy("Saga");
+      await until("section", async () =>
+        (
+          await page<string>(
+            "document.querySelector('article').closest('section[aria-labelledby]').innerText",
+          )
+        ).startsWith("Marées"),
+      );
+      equal(
+        "in the section",
+        await page("document.querySelectorAll('section[aria-labelledby] article').length"),
+        2,
+      );
+      await shot("41-sagas");
+
+      // Kept for the next time; nothing overflows the window.
+      await driver.openOptions("#library");
+      await until("cards again", async () => (await cards()) > 0);
+      equal("overflow", await page("document.documentElement.scrollHeight <= innerHeight"), true);
+      await pressIn("Afficher en table");
+      const band = () =>
+        page<string>("document.querySelector('th[scope=rowgroup]')?.innerText ?? ''");
+      await until("bands", async () => (await band()).startsWith("Marées"));
+      await shot("42-table-sagas");
+      equal(
+        "the band stays under the headers",
+        await page(
+          "(() => { const box = document.querySelector('[data-slot=table-container]'); box.style.height = '160px'; box.scrollTop = 60; const band = document.querySelector('th[scope=rowgroup]').getBoundingClientRect().top; const head = document.querySelector('thead').getBoundingClientRect().bottom; box.style.height = ''; return Math.abs(band - head) < 2; })()",
+        ),
+        true,
+      );
+      await groupBy("Auteur");
+      await shot("43-table-authors");
+      await groupBy("Aucun");
+      equal("no band", await band(), "");
       await driver.goto(sites.scanUrl("iron-mist", 12)); // The message would cover the page.
     },
   ],
@@ -746,10 +1080,42 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       equal("page", await driver.page("document.documentElement.lang"), "en");
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
-      await sees("panel", "See the whole library");
+      await sees("panel", "Open the library");
       await driver.openOptions("#settings");
       await choose("fr");
       await shows("Sites suivis");
+    },
+  ],
+  [
+    "an import keeps the authors and the status of each book",
+    async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
+      await driver.goto(`${sites.scan}/shelf`);
+      await openPanel();
+      await press("panel", "Ajouter ou importer");
+      await until("import tab", () =>
+        driver.clickIn("panel", byText("Importer une liste", "button, [role=tab]")),
+      );
+      await press("panel", "Analyser la page");
+      await sees("panel", "3 œuvres trouvées");
+      await sees("panel", "Selon la page");
+      await press("panel", "Vérifier les 3 œuvres");
+      await sees("panel", "Mara Voss");
+      await shot("06-import-authors");
+      await press("panel", "Récupérer aussi les tags du site"); // Unchecks it.
+      await press("panel", "Importer 3 œuvres");
+      await sees("panel", "Import terminé");
+      const added = Object.values((await stored()).works).filter((item) =>
+        ["Paper Harbour", "Salt and Ash", "The Quiet Mill"].includes(item.title),
+      );
+      equal(
+        "authors and status",
+        added.map((item) => `${item.title} ${item.authors} ${item.state}`).toSorted(),
+        [
+          "Paper Harbour Mara Voss done",
+          "Salt and Ash Tomo Ishida reading",
+          "The Quiet Mill Élise Marchand todo",
+        ],
+      );
     },
   ],
 ];

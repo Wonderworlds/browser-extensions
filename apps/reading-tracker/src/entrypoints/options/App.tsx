@@ -1,54 +1,57 @@
-import { cn } from "@repo/ui/lib/utils";
+import { useStorageItem } from "@repo/extension-kit/react";
+import { SettingsIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
+import { HoverLabel } from "@/components/HoverLabel";
 import { useLibrary, useListId } from "@/lib/hooks";
 import { t } from "@/lib/i18n";
+import { libraryView } from "@/lib/storage";
 import { useTheme } from "@/lib/use-theme";
 import { LibraryPage } from "./LibraryPage";
 import { ListChoice } from "./ListChoice";
 import { ListContext } from "./list-context";
+import { hrefOf, openTab, parseRoute } from "./route";
 import { SettingsPage } from "./SettingsPage";
+import { NavLink, TypeTabs } from "./TypeTabs";
 
-const SECTIONS = ["library", "settings", "tags"] as const;
-type Section = (typeof SECTIONS)[number];
-
-const readHash = (): Section =>
-  SECTIONS.find((section) => location.hash === `#${section}`) ?? "library";
+const readHash = () => location.hash;
 
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-/** The section is in the address: links of the panel, "back" and reload all lead to it. */
 export function App() {
   useTheme();
-  const section = useSyncExternalStore(subscribe, readHash);
+  const hash = useSyncExternalStore(subscribe, readHash);
+  const { section, tab: wanted } = parseRoute(hash);
   const listId = useListId();
   const [library, loaded] = useLibrary(listId);
+  const [, , viewLoaded] = useStorageItem(libraryView); // Or the table would show before the cards.
   useEffect(() => {
     document.title = t("extName");
   }, []);
 
+  const tab = openTab(library, wanted);
+  const inSettings = section === "settings";
+  const ready = loaded && viewLoaded && listId !== null;
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b px-6 md:px-12">
-        <nav aria-label={t("optNav")} className="flex h-13 items-center gap-1">
-          <NavLink href="#library" current={section !== "settings"}>
-            {t("optLibrary")}
-          </NavLink>
-          <NavLink href="#settings" current={section === "settings"}>
-            {t("optSettings")}
-          </NavLink>
+      <header className="border-b px-6 md:px-10">
+        <nav aria-label={t("optNav")} className="flex h-13 items-center gap-3">
           {listId !== null && <ListChoice listId={listId} />}
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none]">
+            {ready && <TypeTabs library={library} current={inSettings ? null : tab} />}
+          </div>
+          <SettingsLink current={inSettings} />
         </nav>
       </header>
-      {loaded && listId !== null && (
+      {ready && (
         // Filters, selection and dialogs are about one list.
         <ListContext key={listId} value={listId}>
-          {section === "settings" ? (
+          {inSettings ? (
             <SettingsPage library={library} />
           ) : (
-            <LibraryPage library={library} managingTags={section === "tags"} />
+            <LibraryPage library={library} tab={tab} managingTags={section === "tags"} />
           )}
         </ListContext>
       )}
@@ -56,25 +59,12 @@ export function App() {
   );
 }
 
-function NavLink({
-  href,
-  current,
-  children,
-}: {
-  href: string;
-  current: boolean;
-  children: string;
-}) {
+/** A gear, which widens to show its name under the mouse or with the keyboard. */
+function SettingsLink({ current }: { current: boolean }) {
   return (
-    <a
-      href={href}
-      aria-current={current ? "page" : undefined}
-      className={cn(
-        "flex h-9 items-center rounded-md px-3.5 font-medium text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        current && "bg-muted",
-      )}
-    >
-      {children}
-    </a>
+    <NavLink href={hrefOf("settings")} current={current} className="group gap-0 px-2.5">
+      <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
+      <HoverLabel open={current}>{t("optSettings")}</HoverLabel>
+    </NavLink>
   );
 }

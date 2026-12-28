@@ -99,11 +99,15 @@ export const messaging = defineMessaging({
       /** Start of the chapter instead of the saved page. */
       fromStart: z.boolean().optional(),
       newTab: z.boolean(),
+      /** Shows the new tab at once, which otherwise opens behind. */
+      front: z.boolean().optional(),
     }),
     /** false when no address is known. */
     output: z.boolean(),
   },
   "nav.back": { input: tab, output: done },
+  /** Does not offer to go back any more. */
+  "nav.stay": { input: tab, output: done },
   /** Opens the options page on a section. */
   "nav.options": {
     input: z.object({ section: z.enum(["library", "settings", "tags"]) }),
@@ -120,13 +124,25 @@ export const messaging = defineMessaging({
 
   /** The site was allowed (or refused) by the browser: follows it, reads the tab. */
   "site.granted": {
-    /** `siteId`: the origin is the new address of this site. */
-    input: tab.extend({ origin: originSchema, granted: z.boolean(), siteId: id.optional() }),
+    /**
+     * `siteId`: the origin is the new address of this site. `typeId`: type given to the works added
+     * from the site, null to ask each time; not given, it does not change.
+     */
+    input: tab.extend({
+      origin: originSchema,
+      granted: z.boolean(),
+      siteId: id.optional(),
+      typeId: id.nullable().optional(),
+    }),
     output: done,
   },
   /** Opens the small permission window (Firefox: a frame in a page cannot ask by itself). */
   "site.askPermission": {
-    input: tab.extend({ origin: originSchema, siteId: id.optional() }),
+    input: tab.extend({
+      origin: originSchema,
+      siteId: id.optional(),
+      typeId: id.nullable().optional(),
+    }),
     output: done,
   },
   /** Links the address to a site that moved (after permission). */
@@ -144,6 +160,10 @@ export const messaging = defineMessaging({
       previousRead: z.boolean(),
       /** Labels of the tags kept by the user; the unknown ones join the library. */
       tags: z.array(z.string().max(100)).max(100).optional(),
+      /** null: without a type. Not given: the one of the site. */
+      typeId: id.nullable().optional(),
+      /** The work is another version of this one, with its own progress. */
+      versionOf: id.optional(),
     }),
     output: z.object({ workId: id }),
   },

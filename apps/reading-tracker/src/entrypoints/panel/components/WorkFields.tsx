@@ -15,14 +15,14 @@ import { toast } from "sonner";
 import { WorkCover } from "@/components/WorkCover";
 import { STATE_KEYS } from "@/components/work-text";
 import { t } from "@/lib/i18n";
-import { type Saga, WORK_STATES } from "@/lib/model";
+import { type Saga, WORK_STATES, type WorkType } from "@/lib/model";
 import type { Picked, TabState } from "@/lib/tab-state";
 import { usePanel } from "../lib/use-panel";
-import { NEW_SAGA, NO_SAGA, type WorkFormValues } from "../lib/work-form";
+import { NEW_SAGA, NO_SAGA, NO_TYPE, type WorkFormValues } from "../lib/work-form";
 import { AuthorsField } from "./AuthorsField";
 
 type FormApi = UseFormReturn<WorkFormValues>;
-type PickableField = "title" | "cover" | "total";
+export type PickableField = "title" | "cover" | "total";
 
 const PICK_LABELS = {
   title: "formPickTitle",
@@ -31,7 +31,7 @@ const PICK_LABELS = {
 } as const satisfies Record<PickableField, string>;
 
 /** Value for a field of the form; null when the element targeted has nothing for it. */
-function pickedValue(picked: Picked): { field: PickableField; value: string | null } | null {
+export function pickedValue(picked: Picked): { field: PickableField; value: string | null } | null {
   switch (picked.target) {
     case "title":
       return { field: "title", value: picked.text.trim() || null };
@@ -61,7 +61,7 @@ function usePickedElement(form: FormApi, picked: Picked | null): void {
   }, [form, picked]);
 }
 
-function PickButton({ target, tab }: { target: PickableField; tab: TabState }) {
+export function PickButton({ target, tab }: { target: PickableField; tab: TabState }) {
   const { actions } = usePanel();
   const picking = tab.picking === target;
   if (!tab.analysis) {
@@ -123,7 +123,7 @@ function SelectField({
   options,
 }: {
   form: FormApi;
-  name: "state" | "saga";
+  name: "state" | "saga" | "type";
   label: string;
   options: readonly (readonly [value: string, label: string])[];
 }) {
@@ -154,20 +154,17 @@ function SelectField({
   );
 }
 
-/**
- * Fields of a work. `reading`: also the state and the last chapter read, when the work is added
- * (its sheet has its own controls for them).
- */
+/** Fields of the work to add. */
 export function WorkFields({
   form,
   tab,
   sagas,
-  reading,
+  types,
 }: {
   form: FormApi;
   tab: TabState;
   sagas: readonly Saga[];
-  reading: boolean;
+  types: readonly WorkType[];
 }) {
   usePickedElement(form, tab.picked);
   const [title, cover, saga] = useWatch({
@@ -215,24 +212,29 @@ export function WorkFields({
       <TextField form={form} name="title" label={t("formTitle")} pick={tab} maxLength={500} />
       <AuthorsField form={form} />
       <div className="grid grid-cols-2 gap-3">
-        {reading && (
-          <TextField
-            form={form}
-            name="chapter"
-            label={t("formChapter")}
-            inputMode="decimal"
-            placeholder="0"
-          />
-        )}
+        <TextField
+          form={form}
+          name="chapter"
+          label={t("formChapter")}
+          inputMode="decimal"
+          placeholder="0"
+        />
         {totalField}
-        {reading && (
-          <SelectField
-            form={form}
-            name="state"
-            label={t("formState")}
-            options={WORK_STATES.map((state) => [state, t(STATE_KEYS[state])] as const)}
-          />
-        )}
+        <SelectField
+          form={form}
+          name="state"
+          label={t("formState")}
+          options={WORK_STATES.map((state) => [state, t(STATE_KEYS[state])] as const)}
+        />
+        <SelectField
+          form={form}
+          name="type"
+          label={t("type")}
+          options={[
+            ...types.map((type) => [type.id, type.name] as const),
+            [NO_TYPE, t("typeNone")],
+          ]}
+        />
         {sagaField}
       </div>
       {saga !== NO_SAGA && (

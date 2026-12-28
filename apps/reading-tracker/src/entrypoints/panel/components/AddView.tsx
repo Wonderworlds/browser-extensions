@@ -1,19 +1,28 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
 import { Form } from "@repo/ui/components/form";
 import { Label } from "@repo/ui/components/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
-import { useEffect, useId, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { SiteTagList } from "@/components/SiteTagList";
 import { useSiteTags } from "@/components/use-site-tags";
 import { WorkPicker } from "@/components/WorkPicker";
+import type { Command } from "@/lib/commands";
 import { t } from "@/lib/i18n";
 import { suggestWorks } from "@/lib/match";
 import type { Library, PageAnalysis } from "@/lib/model";
 import type { TabState } from "@/lib/tab-state";
+import { typeName, typeOfSite } from "@/lib/work-types";
 import { usePanel } from "../lib/use-panel";
-import { commandsToAdd, formOfPage, sourceOfPage, workFormSchema } from "../lib/work-form";
+import {
+  commandsToAdd,
+  formOfPage,
+  sameTitle,
+  sourceOfPage,
+  workFormSchema,
+} from "../lib/work-form";
 import { ImportView } from "./ImportView";
 import { WorkFields } from "./WorkFields";
 
@@ -56,18 +65,30 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
   const page = known ? null : tab.analysis;
   const source = sourceOfPage(library, page, tab.siteId);
 
+  const typeId = typeOfSite(library, tab.siteId);
   const form = useForm({
     resolver: zodResolver(workFormSchema),
-    defaultValues: formOfPage(page),
+    defaultValues: formOfPage(page, typeId),
   });
-  useFollowPage(page, form.reset, form.formState.isDirty);
+  useFollowPage(page, typeId, form.reset, form.formState.isDirty);
 
   const about = page && page.kind !== "other" ? page.url : null;
   const siteTags = useSiteTags(about, () => actions.siteTags(), library.tags);
 
+  const [title, type] = useWatch({ control: form.control, name: ["title", "type"] });
+  const same = useMemo(
+    () => sameTitle(library, { title, type }, page?.altTitles ?? []),
+    [library, title, type, page],
+  );
+  /** Kept for this work only: null until the user chooses. */
+  const [choice, setChoice] = useState<{ workId: string; on: boolean } | null>(null);
+  const linked = same !== null && (choice?.workId === same.work.id ? choice.on : same.other);
+
   const save = form.handleSubmit(async (values) => {
     const { id, commands } = commandsToAdd(values, library, page, tab.siteId, siteTags.labels);
-    const undo = await actions.run(...commands);
+    const link: Command[] =
+      same && linked ? [{ type: "linkVersions", id, otherId: same.work.id, newId: id }] : [];
+    const undo = await actions.run(...commands, ...link);
     if (undo === null) {
       return;
     }
@@ -98,7 +119,15 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
               </Button>
             </div>
           )}
-          <WorkFields form={form} tab={tab} sagas={library.sagas} reading />
+          <WorkFields form={form} tab={tab} sagas={library.sagas} types={library.types} />
+          {same && (
+            <VersionOf
+              title={same.work.title}
+              type={typeName(library.types, same.work.typeId)}
+              checked={linked}
+              onChange={(on) => setChoice({ workId: same.work.id, on })}
+            />
+          )}
           <SiteTagList choice={siteTags} loading={siteTags.loading} />
           {source && page && Object.keys(library.works).length > 0 && (
             <LinkPage library={library} page={page} />
@@ -117,9 +146,34 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
   );
 }
 
+/** A work with this title is already followed: the new one can be another version of it. */
+function VersionOf({
+  title,
+  type,
+  checked,
+  onChange,
+}: {
+  title: string;
+  type: string | null;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg bg-muted/60 p-3">
+      <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} />
+      <Label htmlFor={id} className="flex-col items-start gap-1 leading-snug">
+        {type ? t("addVersionOfType", [title, type]) : t("addVersionOf", title)}
+        <span className="font-normal text-muted-foreground text-xs">{t("versionOtherSame")}</span>
+      </Label>
+    </div>
+  );
+}
+
 /** Fills the form again when the page shows another work, unless the user typed something. */
 function useFollowPage(
   page: PageAnalysis | null,
+  typeId: string | null,
   reset: (values: ReturnType<typeof formOfPage>) => void,
   dirty: boolean,
 ): void {
@@ -127,7 +181,7 @@ function useFollowPage(
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the page changes
   useEffect(() => {
     if (!dirty) {
-      reset(formOfPage(page));
+      reset(formOfPage(page, typeId));
     }
   }, [url]);
 }

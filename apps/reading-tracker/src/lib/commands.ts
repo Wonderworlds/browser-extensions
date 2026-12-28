@@ -2,10 +2,12 @@ import { z } from "@/lib/zod";
 import {
   authorsSchema,
   chapterNumber,
+  DEFAULT_TYPES,
   externalIdsSchema,
   type Ignored,
   type Library,
   librarySchema,
+  MAX_TYPES,
   originSchema,
   positionSchema,
   ratingSchema,
@@ -13,10 +15,13 @@ import {
   selectorsSchema,
   siteSchema,
   sourceSchema,
+  typeNameSchema,
   type Work,
+  type WorkType,
   webUrl,
   workSchema,
   workStateSchema,
+  workTypeSchema,
 } from "./model";
 import {
   currentRead,
@@ -29,6 +34,8 @@ import {
   toWorkNumber,
 } from "./progress";
 import { fold, tagValue } from "./text";
+import { linkVersions, unlinkVersion } from "./versions";
+import { findType, isTypeTaken, knownType } from "./work-types";
 
 /**
  * Every change of the library goes through one command, applied by the background: a single
@@ -51,6 +58,7 @@ export const newWorkSchema = workSchema
     rating: true,
     favorite: true,
     ratingAsked: true,
+    familyId: true,
   })
   .partial({
     altTitles: true,
@@ -65,7 +73,10 @@ export const newWorkSchema = workSchema
     note: true,
     externalIds: true,
     sources: true,
-  });
+    typeId: true,
+  })
+  /** The work is another version of this one. */
+  .extend({ versionOf: id.optional() });
 
 const commands = [
   z.object({ type: z.literal("addWorks"), works: z.array(newWorkSchema).min(1).max(5_000) }),
@@ -86,6 +97,19 @@ const commands = [
   z.object({ type: z.literal("askedRating"), id }),
   z.object({ type: z.literal("setState"), ids, state: workStateSchema }),
   z.object({ type: z.literal("removeWorks"), ids }),
+
+  /** null: without a type. */
+  z.object({ type: z.literal("setType"), ids, typeId: id.nullable() }),
+  z.object({ type: z.literal("addType"), id, name: typeNameSchema }),
+  z.object({ type: z.literal("renameType"), id, name: typeNameSchema }),
+  /** `to`: the type given to its works and its sites instead. */
+  z.object({ type: z.literal("removeType"), id, to: id.nullable() }),
+
+  /** The two works are versions of the same story. `newId`: names the group, if there is none. */
+  z.object({ type: z.literal("linkVersions"), id, otherId: id, newId: id }),
+  z.object({ type: z.literal("unlinkVersion"), id }),
+  /** Creates another version of a work, to start, as `newId`. */
+  z.object({ type: z.literal("addVersion"), id, newId: id, typeId: id.nullable() }),
 
   /** Adds a site to a work, or replaces the source with the same site and key. */
   z.object({ type: z.literal("linkSource"), id, source, altTitle: z.string().max(500).optional() }),
@@ -141,9 +165,18 @@ const commands = [
   }),
   /** Renames a tag; merges it when the new value belongs to another tag. */
   z.object({ type: z.literal("renameTag"), value: z.string(), label: z.string().max(100) }),
-  z.object({ type: z.literal("deleteTag"), value: z.string() }),
+  /** Their works lose them. */
+  z.object({ type: z.literal("deleteTags"), values: z.array(z.string()).min(1).max(10_000) }),
 
   z.object({ type: z.literal("addSaga"), id, title: z.string().trim().min(1).max(500) }),
+  /** Puts a work in the saga of this name, created as `newId` if needed. No name: in none. */
+  z.object({
+    type: z.literal("setSaga"),
+    id,
+    title: z.string().trim().max(500),
+    volume: chapterNumber.nullable(),
+    newId: id,
+  }),
   z.object({
     type: z.literal("editSaga"),
     id,
@@ -154,7 +187,10 @@ const commands = [
   z.object({
     type: z.literal("editSite"),
     id,
-    patch: siteSchema.pick({ name: true, enabled: true, measure: true }).partial(),
+    patch: siteSchema
+      .pick({ name: true, enabled: true, measure: true })
+      .partial()
+      .extend({ typeId: id.nullable().optional() }),
     selectors: selectorsSchema.optional(),
   }),
   z.object({ type: z.literal("addOrigin"), id, origin: originSchema }),
@@ -217,41 +253,65 @@ const mergeTitles = (work: Work, titles: readonly string[]): string[] =>
     .filter((title) => fold(title) !== fold(work.title))
     .slice(0, 100);
 
+type NewWork = CommandOf<"addWorks">["works"][number];
+
+function newWork(given: NewWork, now: number): Work {
+  const readThrough = given.readThrough ?? 0;
+  return {
+    id: given.id,
+    title: given.title,
+    state: given.state,
+    altTitles: given.altTitles ?? [],
+    authors: given.authors ?? null,
+    typeId: given.typeId ?? null,
+    familyId: null,
+    cover: given.cover ?? null,
+    total: given.total ?? null,
+    readThrough,
+    extra: given.extra ?? [],
+    position: given.position ?? null,
+    reread: null,
+    rating: null,
+    favorite: false,
+    ratingAsked: false,
+    saga: given.saga ?? null,
+    note: given.note ?? "",
+    externalIds: given.externalIds ?? {},
+    sources: given.sources ?? [],
+    tags: [],
+    history: [],
+    createdAt: now,
+    updatedAt: now,
+    lastReadAt: readThrough > 0 || given.state === "reading" ? now : null,
+  };
+}
+
 function addWorks(library: Library, { works }: CommandOf<"addWorks">, now: number): Library {
   let next = library;
-  for (const { tags = [], sources = [], authors = null, ...given } of works) {
-    const readThrough = given.readThrough ?? 0;
-    const work: Work = {
-      id: given.id,
-      title: given.title,
-      state: given.state,
-      altTitles: given.altTitles ?? [],
-      authors,
-      cover: given.cover ?? null,
-      total: given.total ?? null,
-      readThrough,
-      extra: given.extra ?? [],
-      position: given.position ?? null,
-      reread: null,
-      rating: null,
-      favorite: false,
-      ratingAsked: false,
-      saga: given.saga ?? null,
-      note: given.note ?? "",
-      externalIds: given.externalIds ?? {},
-      sources,
-      tags: [],
-      history: [],
-      createdAt: now,
-      updatedAt: now,
-      lastReadAt: readThrough > 0 || given.state === "reading" ? now : null,
-    };
+  for (const given of works) {
+    const { tags = [], versionOf } = given;
+    const added = newWork(given, now);
+    const work = { ...added, typeId: knownType(library.types, added.typeId) };
     next = { ...next, works: { ...next.works, [work.id]: work } };
     if (tags.length > 0) {
       next = tagWorks(next, { type: "tagWorks", ids: [work.id], add: tags, remove: [] }, now);
     }
+    if (versionOf !== undefined) {
+      next = linkVersions(next, versionOf, work.id, work.id, now);
+    }
   }
   return next;
+}
+
+function addVersion(library: Library, command: CommandOf<"addVersion">, now: number): Library {
+  const work = library.works[command.id];
+  if (!work || library.works[command.newId]) {
+    return library;
+  }
+  const { title, altTitles, authors, cover } = work;
+  const version = { id: command.newId, title, altTitles, authors, cover, typeId: command.typeId };
+  const works = [{ ...version, state: "todo" as const, versionOf: work.id }];
+  return addWorks(library, { type: "addWorks", works }, now);
 }
 
 function tagWorks(library: Library, command: CommandOf<"tagWorks">, now: number): Library {
@@ -473,6 +533,8 @@ function mergeWork(a: Work, b: Work): Work {
     ...reading,
     altTitles: mergeTitles(recent, [old.title, ...old.altTitles]),
     authors: recent.authors ?? old.authors,
+    typeId: recent.typeId ?? old.typeId,
+    familyId: recent.familyId ?? old.familyId,
     ...mergeOpinion(recent, old),
     cover: recent.cover ?? old.cover,
     total: recent.total === null ? old.total : Math.max(recent.total, old.total ?? 0),
@@ -527,6 +589,23 @@ function alignNumbers(work: Work, mine: Work): Work {
   return work;
 }
 
+/** The same versions can be linked in each browser: the works in common tell which groups match. */
+function alignFamilies(library: Library, works: Library["works"]): Library["works"] {
+  const ids = new Map<string, string>();
+  for (const { id: workId, familyId } of Object.values(works)) {
+    const own = library.works[workId]?.familyId;
+    if (own && familyId) {
+      ids.set(familyId, own);
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(works).map(([workId, work]) => [
+      workId,
+      { ...work, familyId: work.familyId && (ids.get(work.familyId) ?? work.familyId) },
+    ]),
+  );
+}
+
 /** Rewrites the ids of `file` that name something `library` already has under another id. */
 function alignIds(library: Library, file: Library): Library {
   const siteIds = new Map<string, string>();
@@ -542,6 +621,10 @@ function alignIds(library: Library, file: Library): Library {
       library.sagas.find((known) => fold(known.title) === fold(saga.title))?.id ?? saga.id,
     ]),
   );
+  const typeIds = new Map(
+    file.types.map((type) => [type.id, findType(library.types, type.name)?.id ?? type.id]),
+  );
+  const typeOf = (typeId: string | null) => typeId && (typeIds.get(typeId) ?? typeId);
   const siteOf = (siteId: string) => siteIds.get(siteId) ?? siteId;
   const placeOf = (position: Work["position"]) =>
     position && { ...position, siteId: siteOf(position.siteId) };
@@ -550,6 +633,7 @@ function alignIds(library: Library, file: Library): Library {
   for (const given of Object.values(file.works)) {
     const renamed: Work = {
       ...given,
+      typeId: typeOf(given.typeId),
       sources: given.sources.map((item) => ({ ...item, siteId: siteOf(item.siteId) })),
       position: placeOf(given.position),
       reread: given.reread && { ...given.reread, position: placeOf(given.reread.position) },
@@ -569,8 +653,13 @@ function alignIds(library: Library, file: Library): Library {
   }
   return {
     ...file,
-    works,
-    sites: file.sites.map((site) => ({ ...site, id: siteOf(site.id) })),
+    works: alignFamilies(library, works),
+    types: usedTypes(file).map((type) => ({ ...type, id: typeOf(type.id) ?? type.id })),
+    sites: file.sites.map((site) => ({
+      ...site,
+      id: siteOf(site.id),
+      typeId: typeOf(site.typeId),
+    })),
     sagas: file.sagas.map((saga) => ({ ...saga, id: sagaIds.get(saga.id) ?? saga.id })),
     ignored: file.ignored.map((item) => ({ ...item, siteId: siteOf(item.siteId) })),
   };
@@ -595,10 +684,23 @@ export function mergeLibraries(library: Library, given: Library): Library {
   }
   const sites = library.sites.map((site) => {
     const other = file.sites.find((item) => item.id === site.id);
-    return other ? { ...site, origins: [...new Set([...other.origins, ...site.origins])] } : site;
+    return other
+      ? {
+          ...site,
+          typeId: site.typeId ?? other.typeId,
+          origins: [...new Set([...other.origins, ...site.origins])],
+        }
+      : site;
   });
   return {
     works,
+    // The tabs of this browser stay first, in their order.
+    types: [
+      ...library.types,
+      ...uniqueBy(file.types, (type) => type.id).filter(
+        ({ id: typeId }) => !library.types.some((type) => type.id === typeId),
+      ),
+    ].slice(0, MAX_TYPES),
     tags: uniqueBy([...file.tags, ...library.tags], (tag) => tag.value),
     sagas: uniqueBy([...file.sagas, ...library.sagas], (saga) => saga.id),
     sites: uniqueBy([...file.sites, ...sites], (site) => site.id),
@@ -607,6 +709,45 @@ export function mergeLibraries(library: Library, given: Library): Library {
       (item) => `${item.siteId} ${item.key}`,
     ),
     removed: removed.filter((item) => !works[item.id]),
+  };
+}
+
+/** The types that a file brings: not the first ones when it does not use them. */
+function usedTypes({ types, works, sites }: Library): WorkType[] {
+  const used = new Set([...Object.values(works), ...sites].map((item) => item.typeId));
+  return types.filter(
+    ({ id: typeId }) => used.has(typeId) || !DEFAULT_TYPES.some((type) => type.id === typeId),
+  );
+}
+
+function setType(library: Library, command: CommandOf<"setType">, now: number): Library {
+  const { typeId } = command;
+  if (typeId !== knownType(library.types, typeId)) {
+    return library; // Removed meanwhile.
+  }
+  return command.ids.reduce(
+    (next, workId) =>
+      updateWork(next, workId, now, (work) => (work.typeId === typeId ? null : { typeId })),
+    library,
+  );
+}
+
+function removeType(library: Library, command: CommandOf<"removeType">, now: number): Library {
+  const types = library.types.filter((type) => type.id !== command.id);
+  if (types.length === library.types.length) {
+    return library;
+  }
+  const typeId = knownType(types, command.to);
+  const ids = Object.values(library.works).flatMap((work) =>
+    work.typeId === command.id ? [work.id] : [],
+  );
+  const next = setType(library, { type: "setType", ids, typeId }, now);
+  return {
+    ...next,
+    types,
+    sites: next.sites.some((site) => site.typeId === command.id)
+      ? next.sites.map((site) => (site.typeId === command.id ? { ...site, typeId } : site))
+      : next.sites,
   };
 }
 
@@ -681,6 +822,10 @@ const handlers: Handlers = {
       reread:
         work.reread?.position?.siteId === siteId ? { ...work.reread, position: null } : work.reread,
     })),
+  linkVersions: (library, { id: workId, otherId, newId }, now) =>
+    linkVersions(library, workId, otherId, newId, now),
+  unlinkVersion: (library, { id: workId }, now) => unlinkVersion(library, workId, now),
+  addVersion,
   learnSource,
   readChapters,
   reread,
@@ -702,16 +847,46 @@ const handlers: Handlers = {
       lastReadAt: now,
     })),
   setPosition,
+  setType,
+  addType: (library, { id: typeId, name }) =>
+    library.types.length >= MAX_TYPES ||
+    library.types.some((type) => type.id === typeId) ||
+    isTypeTaken(library.types, name)
+      ? library
+      : { ...library, types: [...library.types, { id: typeId, name }] },
+  renameType: (library, { id: typeId, name }) =>
+    isTypeTaken(library.types, name, typeId) ||
+    !library.types.some((type) => type.id === typeId && type.name !== name)
+      ? library
+      : {
+          ...library,
+          types: library.types.map((type) => (type.id === typeId ? { ...type, name } : type)),
+        },
+  removeType,
   tagWorks,
   renameTag,
-  deleteTag: (library, { value }, now) => ({
-    ...replaceTag(library, value, null, now),
-    tags: library.tags.filter((tag) => tag.value !== value),
-  }),
+  deleteTags: (library, { values }, now) => {
+    const tags = library.tags.filter((tag) => !values.includes(tag.value));
+    const next = values.reduce((all, value) => replaceTag(all, value, null, now), library);
+    return tags.length === library.tags.length ? next : { ...next, tags };
+  },
   addSaga: (library, { id: sagaId, title }) =>
     library.sagas.some((saga) => saga.id === sagaId)
       ? library
       : { ...library, sagas: [...library.sagas, { id: sagaId, title }] },
+  setSaga: (library, { id: workId, title, volume, newId }, now) => {
+    if (!title) {
+      return updateWork(library, workId, now, (work) => (work.saga ? { saga: null } : null));
+    }
+    const same = library.sagas.find((saga) => fold(saga.title) === fold(title));
+    const saga = { id: same?.id ?? newId, volume };
+    const next = updateWork(library, workId, now, (work) =>
+      work.saga?.id === saga.id && work.saga.volume === volume ? null : { saga },
+    );
+    return same || next === library
+      ? next
+      : { ...next, sagas: [...next.sagas, { id: newId, title }] };
+  },
   editSaga: (library, { id: sagaId, title }) => ({
     ...library,
     sagas: library.sagas.map((saga) => (saga.id === sagaId ? { ...saga, title } : saga)),
@@ -763,11 +938,15 @@ export function applyCommand(library: Library, command: Command, now: number): L
 export const undoSchema = z.object({
   /** Previous version of each changed work; null when the command created it. */
   works: z.record(id, workSchema.nullable()),
-  rest: librarySchema.omit({ works: true }).partial(),
+  rest: librarySchema
+    .omit({ works: true, types: true })
+    .partial()
+    // Not from the schema: its default would bring the first types back at each undo.
+    .extend({ types: z.array(workTypeSchema).optional() }),
 });
 export type Undo = z.infer<typeof undoSchema>;
 
-const REST = ["tags", "sagas", "sites", "ignored", "removed"] as const;
+const REST = ["types", "tags", "sagas", "sites", "ignored", "removed"] as const;
 
 export function undoOf(before: Library, after: Library): Undo {
   const works: Undo["works"] = {};

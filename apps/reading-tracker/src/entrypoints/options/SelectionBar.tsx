@@ -14,6 +14,7 @@ import type { Library, WorkState } from "@/lib/model";
 import { runCommand } from "./actions";
 import { useOpenList } from "./list-context";
 import { MoveDialog } from "./MoveDialog";
+import { typeChanged } from "./TypesSection";
 
 /** "To start" is not offered: it would contradict the chapters already read. */
 const STATES = ["reading", "paused", "done"] as const satisfies readonly WorkState[];
@@ -28,11 +29,16 @@ const counted = (count: number, [one, many]: CountKeys): string =>
 export function SelectionBar({
   library,
   ids,
+  total,
+  onSelectAll,
   onEditTags,
   onClear,
 }: {
   library: Library;
   ids: string[];
+  /** Works that match, on all the pages. */
+  total: number;
+  onSelectAll: () => void;
   onEditTags: () => void;
   onClear: () => void;
 }) {
@@ -41,6 +47,11 @@ export function SelectionBar({
   const setState = async (state: WorkState) => {
     const message = counted(ids.length, ["optStateChangedOne", "optStateChangedMany"]);
     if (await runCommand({ type: "setState", ids, state }, message)) {
+      onClear();
+    }
+  };
+  const setType = async (typeId: string | null, name: string) => {
+    if (await runCommand({ type: "setType", ids, typeId }, typeChanged(ids.length, name))) {
       onClear();
     }
   };
@@ -53,11 +64,16 @@ export function SelectionBar({
   return (
     <section
       aria-label={t("optSelection")}
-      className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-muted py-1.5 pr-2 pl-3.5"
+      className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted py-1.5 pr-2 pl-3.5"
     >
       <p role="status" className="mr-2 font-medium text-sm">
         {counted(ids.length, ["optSelectedOne", "optSelectedMany"])}
       </p>
+      {ids.length < total && (
+        <Button variant="link" size="sm" className="px-1" onClick={onSelectAll}>
+          {t("optSelectEvery", String(total))}
+        </Button>
+      )}
       <Button size="sm" onClick={onEditTags}>
         {t("optEditTags")}
       </Button>
@@ -76,6 +92,26 @@ export function SelectionBar({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {library.types.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              {t("typeChange")}
+              <ChevronDownIcon aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-w-72">
+            {library.types.map(({ id, name }) => (
+              <DropdownMenuItem key={id} onSelect={() => void setType(id, name)}>
+                <span className="truncate">{name}</span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onSelect={() => void setType(null, t("typeNone"))}>
+              {t("typeNone")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {others.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

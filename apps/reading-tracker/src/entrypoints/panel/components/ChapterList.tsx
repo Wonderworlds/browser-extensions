@@ -42,7 +42,6 @@ export function ChapterList({ work }: { work: Work }) {
 
   return (
     <section className="flex flex-col gap-1">
-      <h2 className="font-semibold text-[13px]">{t("sheetChapters")}</h2>
       {start > 0 && (
         <Button
           variant="ghost"

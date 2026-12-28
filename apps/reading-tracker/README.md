@@ -39,7 +39,7 @@ The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chro
 | `entrypoints/page.content/` | Injected at runtime into the followed sites only. Reads the page, follows the scrolling, displays the frames.          |
 | `entrypoints/toast/`        | Questions and messages about the page (follow this site? this work?), in a frame.                                      |
 | `entrypoints/panel/`        | The library, in a frame. Docked: the browser's side panel in Chrome, a narrowed page in Firefox.                       |
-| `entrypoints/options/`      | Library table (filters, tags) and settings (sites, ignored works, export and import).                                  |
+| `entrypoints/options/`      | Library as a table or as cards (filters, tags, sections per saga or author) and settings (sites, ignored works, export and import).          |
 | `entrypoints/grant/`        | Small window that asks for the permission of a site, in Firefox: a frame in a page cannot.                             |
 
 ### When a chapter counts as read
@@ -74,6 +74,18 @@ tied to an account.
 A transaction of the background always names its list, most often the one of the window of a tab:
 nothing falls back to the default list when it cannot be known. The permission of a site is shared
 by the lists, and given back when none of them follows it.
+
+### Types of works
+
+Settings → _Types of works_. Each list has its own types (Manga, Webtoon and Novel at first, all
+removable), and each type has its tab in the library. The search, the filters and the sort stay from
+one tab to another. A work has one type, or none: "No type" only appears when it has works. A site
+can give a type to the works added from it (asked when the site is added, then in its details); another one can be chosen when a work is added.
+
+The novel and the manga of the same story are two works, linked as versions: each keeps its progress
+and its rating. When a site shows a title already followed in another type, another version is
+offered first; versions can also be linked, created or unlinked in the sheet of a work. A link only
+exists inside a list: a version moved alone to another list loses it.
 
 ### Languages
 

@@ -1,25 +1,31 @@
 import { CheckIcon, CrosshairIcon, GlobeIcon, LinkIcon, LockIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { siteOfOrigin } from "@/lib/engine/origins";
 import { t } from "@/lib/i18n";
 import { askPermission, canAskPermission } from "@/lib/permission";
 import { messaging } from "@/lib/protocol";
+import { knownType } from "@/lib/work-types";
 import { closeToast, pickInPage, useToast } from "./context";
 import { hostOf } from "./facts";
 import { ToastButton, ToastCard, ToastIcon } from "./ToastCard";
+import { TypeButtons } from "./TypeChoice";
 import type { ToastProps } from "./types";
 
 /** Asks the browser for the site, then follows it. Called directly in the click. */
-async function allowSite(origin: string): Promise<undefined> {
+async function allowSite(origin: string, typeId: string | null): Promise<undefined> {
   if (canAskPermission()) {
     const granted = await askPermission([origin]);
-    await messaging.sendMessage("site.granted", { origin, granted });
+    await messaging.sendMessage("site.granted", { origin, granted, typeId });
   } else {
-    await messaging.sendMessage("site.askPermission", { origin });
+    await messaging.sendMessage("site.askPermission", { origin, typeId });
   }
 }
 
 export function AskSite({ toast }: ToastProps<"askSite">) {
-  const { run, close } = useToast();
+  const { run, close, library } = useToast();
+  // Followed before, then paused: it has its type already.
+  const known = siteOfOrigin(library.sites, toast.origin);
+  const [typeId, setTypeId] = useState(knownType(library.types, known?.typeId ?? null));
   return (
     <ToastCard
       picture={<ToastIcon icon={GlobeIcon} />}
@@ -27,7 +33,7 @@ export function AskSite({ toast }: ToastProps<"askSite">) {
       text={t("toastAskSiteText")}
       actions={
         <>
-          <ToastButton onClick={() => run(() => allowSite(toast.origin))}>
+          <ToastButton onClick={() => run(() => allowSite(toast.origin, typeId))}>
             {t("toastAdd")}
           </ToastButton>
           <ToastButton variant="ghost" onClick={close}>
@@ -35,7 +41,14 @@ export function AskSite({ toast }: ToastProps<"askSite">) {
           </ToastButton>
         </>
       }
-    />
+    >
+      <TypeButtons
+        title={t("toastSiteType")}
+        hint={t("toastSiteTypeHint")}
+        typeId={typeId}
+        onPick={setTypeId}
+      />
+    </ToastCard>
   );
 }
 
@@ -47,7 +60,10 @@ export function SiteDenied({ toast }: ToastProps<"siteDenied">) {
       title={t("toastDenied")}
       text={t("toastDeniedText", hostOf(toast.origin))}
       actions={
-        <ToastButton variant="outline" onClick={() => run(() => allowSite(toast.origin))}>
+        <ToastButton
+          variant="outline"
+          onClick={() => run(() => allowSite(toast.origin, toast.typeId ?? null))}
+        >
           {t("toastRetry")}
         </ToastButton>
       }

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { scannedListSchema } from "../model";
 import { scanLists, stateOfName } from "./scan";
 
@@ -50,6 +50,8 @@ test("one list per heading, with covers and progress", () => {
       cover: "https://lantern.test/c/iron-mist.jpg",
       read: 12,
       total: 140,
+      authors: [],
+      state: null,
     },
     {
       title: "Red Sand",
@@ -58,6 +60,8 @@ test("one list per heading, with covers and progress", () => {
       cover: "https://lantern.test/c/red-sand.jpg",
       read: 3,
       total: 77,
+      authors: [],
+      state: null,
     },
   ]);
   expect(lists[1]?.works[0]).toMatchObject({ title: "Old Lantern", read: 40, total: 40 });
@@ -111,4 +115,47 @@ test("the chapters of a work are not a list", () => {
     ),
   ).toEqual([]);
   expect(scan("<p>Nothing</p>")).toEqual([]);
+});
+
+describe("the name of the column before each title", () => {
+  const titlesOf = (rows: string) =>
+    scan(`<h2>Reading</h2><table><tbody>${rows}</tbody></table>`)[0]?.works.map((w) => w.title);
+  const works = [
+    ["iron-mist", "Iron Mist"],
+    ["red-sand", "Red Sand"],
+    ["old-lantern", "Old Lantern"],
+  ] as const;
+  const row = (cell: (slug: string, title: string) => string) =>
+    works.map(([slug, title]) => `<tr><td class="field title">${cell(slug, title)}</td></tr>`);
+  const titles = works.map(([, title]) => title);
+
+  test("in a label, beside the link", () => {
+    const cell = (slug: string, title: string) =>
+      `<label>title</label><div class="value"><a href="/manga/${slug}">${title}</a></div>`;
+    expect(titlesOf(row(cell).join(""))).toEqual(titles);
+  });
+
+  test("in any other element, or inside the link", () => {
+    const beside = (slug: string, title: string) =>
+      `<span class="hidden">Titre :</span> <a href="/manga/${slug}">${title}</a>`;
+    expect(titlesOf(row(beside).join(""))).toEqual(titles);
+    const inside = (slug: string, title: string) =>
+      `<a href="/manga/${slug}"><span>Volume</span> ${title}</a>`;
+    expect(titlesOf(row(inside).join(""))).toEqual(titles);
+  });
+
+  test("a real title keeps its first word", () => {
+    const cell = (slug: string, title: string) => `<a href="/manga/${slug}">${title}</a>`;
+    const real = [
+      cell("book-lovers", "Book Lovers"),
+      cell("book-of-tides", "Book of Tides"),
+      cell("book-club", "Book Club"),
+    ];
+    expect(titlesOf(real.map((link) => `<tr><td>${link}</td></tr>`).join(""))).toEqual([
+      "Book Lovers",
+      "Book of Tides",
+      "Book Club",
+    ]);
+    expect(titlesOf(`${row(cell).join("")}<tr><td>${real[0]}</td></tr>`)).toContain("Book Lovers");
+  });
 });

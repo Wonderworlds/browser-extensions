@@ -1,6 +1,7 @@
 import { type Command, undoOf } from "../commands";
 import { maxRead } from "../progress";
 import type { TabState, Toast } from "../tab-state";
+import { typeOfSite } from "../work-types";
 import { findTracked, followCommands, keyOf, linkCommands } from "./facts";
 import { isCutDifferently, offerToken, type Separated, unknownWork } from "./questions";
 import { settle } from "./reading";
@@ -118,13 +119,18 @@ export interface FollowRequest {
   total: number | null;
   previousRead: boolean;
   tags?: string[] | undefined;
+  /** Not given: the one of the site. */
+  typeId?: string | null | undefined;
+  /** Another version of this work, with its own progress. */
+  versionOf?: string | undefined;
 }
 
 export function followWork(tabId: number, given: FollowRequest): Promise<{ workId: string }> {
   return transact(tabId, async (transaction) => {
     const page = await pageOf(transaction, tabId);
     const { siteId, key, tab } = page;
-    const known = findTracked(await transaction.library(), siteId, key);
+    const library = await transaction.library();
+    const known = findTracked(library, siteId, key);
     if (known) {
       await showLinked(transaction, tabId, page, {
         kind: "added",
@@ -134,9 +140,10 @@ export function followWork(tabId: number, given: FollowRequest): Promise<{ workI
       return { workId: known.work.id };
     }
     const id = crypto.randomUUID();
+    const { typeId = typeOfSite(library, siteId) } = given;
     const commands = followCommands(
       page.analysis,
-      { ...given, id, siteId, key },
+      { ...given, id, siteId, key, typeId },
       tab,
       transaction.now,
     );

@@ -1,9 +1,11 @@
-import { findMatches } from "../match";
+import { findMatches, type Match, matchesForType } from "../match";
 import type { Library, PageAnalysis, Site, Work } from "../model";
 import { currentRead, isElsewhere, maxRead } from "../progress";
 import type { Settings } from "../storage";
 import { asksRating, type TabState, type Toast, type ToastKind } from "../tab-state";
 import { titleKey } from "../text";
+import { hasOtherType } from "../versions";
+import { typeOfSite } from "../work-types";
 import { keyOf } from "./facts";
 
 /** Which toast a page deserves. Pure functions. */
@@ -151,14 +153,18 @@ export function offer(
   if (isIgnored(library, siteId, key, analysis)) {
     return { toast: null };
   }
-  const matches = findMatches(library, analysis).filter(
+  const compared = findMatches(library, analysis).filter(
     ({ work }) =>
       !memory.separated.some(
         (item) => item.workId === work.id && item.siteId === siteId && item.key === key,
       ),
   );
+  const typeId = typeOfSite(library, siteId);
+  const matches = matchesForType(library, compared, typeId);
   const dismissed = memory.dismissed.includes(offerToken(siteId, key));
-  const sure = matches.filter((match) => match.reason === "externalId");
+  const sure = matches.filter(
+    ({ reason, work }) => reason === "externalId" && !hasOtherType(library, work, typeId),
+  );
   const [first] = sure.length === 1 ? sure : matches;
   if (first && sure.length === 1 && !isCutDifferently(first.work, analysis)) {
     return { link: first.work };
@@ -172,12 +178,27 @@ export function offer(
   if (sure.length === 1) {
     return { toast: { kind: "numbering", workId: first.work.id } };
   }
-  return {
-    toast:
-      matches.length > 1
-        ? { kind: "severalWorks", workIds: matches.map((match) => match.work.id) }
-        : { kind: "sameWork", workId: first.work.id, reason: first.reason },
-  };
+  return { toast: questionAbout(matches, analysis) };
+}
+
+function questionAbout(matches: readonly Match[], analysis: PageAnalysis): Toast {
+  const [first, second] = matches;
+  if (!first) {
+    return unknownWork(analysis);
+  }
+  return second
+    ? { kind: "severalWorks", workIds: matches.map((match) => match.work.id) }
+    : { kind: "sameWork", workId: first.work.id, reason: first.reason };
+}
+
+/** What to ask when the user wants to follow the work of the page. */
+export function followQuestion(
+  library: Library,
+  analysis: PageAnalysis,
+  siteId: string | null,
+): Toast {
+  const matches = findMatches(library, analysis);
+  return questionAbout(matchesForType(library, matches, typeOfSite(library, siteId)), analysis);
 }
 
 export const isEnough = (page: number, pages: number, ratio: number) =>

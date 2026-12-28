@@ -4,7 +4,8 @@
  *   bun apps/reading-tracker/scripts/fixture-site.ts [first port]
  *
  * - http://127.0.0.1:4331  "Scans": manga reader. Unpredictable chapter addresses, inner scroller,
- *   "Next chapter" is a button without a link (single-page app), lists at /user?tab=followed.
+ *   "Next chapter" is a button without a link (single-page app), lists at /user?tab=followed,
+ *   books with their authors and shelves at /shelf.
  * - http://127.0.0.2:4332  "Romans": novels, plain pages with links.
  * - http://127.0.0.3:4333  the "Scans" site at a new address.
  */
@@ -70,6 +71,14 @@ const NOVELS: FixtureWork[] = [
     alt: [],
     total: 31,
     complete: true,
+  },
+  {
+    id: "3",
+    slug: "the-lantern-keepers-son",
+    title: "The Lantern Keeper’s Son",
+    alt: [],
+    total: 20,
+    complete: false,
   },
 ];
 
@@ -159,6 +168,18 @@ const draw=(i)=>{cards.innerHTML=lists[i].map(w=>'<div class="card"><a href="'+w
 document.querySelectorAll("[role=tab]").forEach((b)=>b.onclick=()=>draw(+b.dataset.i));draw(0)</script>`,
   );
 
+/** The way book sites show a library: a table, "Last, First" and one shelf per book. */
+const SHELF = [
+  ["paper-harbour", "Paper Harbour", "Voss, Mara", "read"],
+  ["salt-and-ash", "Salt and Ash", "Ishida, Tomo", "currently-reading"],
+  ["the-quiet-mill", "The Quiet Mill", "Marchand, Élise", "to-read"],
+] as const;
+const shelf = () =>
+  html(
+    "My books - Scans",
+    `${scanHeader}<h1>My books</h1><table><thead><tr><th>title</th><th>author</th><th>shelves</th></tr></thead><tbody>${SHELF.map(([slug, title, author, name]) => `<tr><td class="field title"><label>title</label> <a href="/manga/${slug}">${title}</a></td><td class="field author"><label>author</label> <a href="/author/show/${slug}">${author}</a></td><td class="field shelves"><label>shelves</label> <a href="/shelf?name=${name}">${name}</a></td></tr>`).join("")}</tbody></table>`,
+  );
+
 /** Reader that adds the next chapter under the current one, and changes the address meanwhile. */
 const ENDLESS_LAST = 6;
 const endless = (n: number) =>
@@ -189,6 +210,9 @@ function scans(request: Request): Response {
   }
   if (url.pathname === "/user") {
     return followed(url.origin);
+  }
+  if (url.pathname === "/shelf") {
+    return shelf();
   }
   if (url.pathname.startsWith("/news/")) {
     return html(

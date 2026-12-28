@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type UserConfig, type UserManifest, type UserManifestFn } from "wxt";
 import { shadowDomCssFallback } from "./shadow-dom-css";
@@ -45,6 +46,8 @@ export function defineExtensionConfig({
       ...(typeof manifest === "function" ? await manifest(env) : manifest),
     }),
     zip: {
+      // Folder name: WXT would turn the package name `@apps/foo` into `appsfoo`.
+      name: basename(process.cwd()),
       artifactTemplate: "{{name}}-{{version}}-{{browser}}.zip",
     },
     ...overrides,

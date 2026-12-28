@@ -228,7 +228,7 @@ export async function launchChrome(extension: string, language = "en"): Promise<
           panel &&
           evaluate(
             await attach(panel.targetId),
-            `(() => { const e = ${button}; if (!e || e.disabled) return false; e.click(); return true; })()`,
+            `(() => { const e = ${button}; if (!e) return false; setTimeout(() => e.click()); return true; })()`,
           )
         );
       }),

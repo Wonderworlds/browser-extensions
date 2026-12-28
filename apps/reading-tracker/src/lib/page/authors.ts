@@ -7,7 +7,7 @@ import { labelledItems } from "./labels";
 const ROLE =
   "(?:authors?|auteurs?|auteures?|autrices?|artists?|artistes?|writers?|creators?|mangakas?|" +
   "illustrators?|illustrateurs?|illustratrices?|scenaristes?|dessinateurs?|dessinatrices?)";
-const LABEL = new RegExp(
+export const AUTHOR_LABEL = new RegExp(
   `^(?:${ROLE}(?: ?\\(s\\))?(?: ?(?:&|/|,|and|et) ?${ROLE}(?: ?\\(s\\))?)?|written by|ecrit par)(?!\\p{L})`,
   "u",
 );
@@ -50,4 +50,4 @@ export function cleanAuthors(texts: readonly string[]): string[] {
 
 /** Authors, then artists: often the same person. */
 export const pageAuthors = (doc: Document): string[] =>
-  cleanAuthors(labelledItems(doc, LABEL, cleanAuthors));
+  cleanAuthors(labelledItems(doc, AUTHOR_LABEL, cleanAuthors));

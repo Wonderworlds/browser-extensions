@@ -6,6 +6,7 @@ import { makeAnalysis, makeSite, makeSource, makeWork } from "../test-utils";
 import { decidePage, type PageOptions } from "./pages";
 import {
   chapterToken,
+  followQuestion,
   jumpToken,
   type Memory,
   offerToken,
@@ -330,4 +331,33 @@ test("recognises a site that moved by the address of a work", () => {
   expect(siteQuestion(library, "https://new.test", page("/z")).kind).toBe("askSite");
   // Known but refused by the browser: only the permission is missing.
   expect(siteQuestion(library, "https://b.test", page("/w")).kind).toBe("askSite");
+});
+
+describe("a title known in another type", () => {
+  const elsewhere = (over: Partial<Work> = {}) =>
+    reading({ sources: [makeSource({ siteId: "b" })], typeId: "manga", ...over });
+  const novels = (...works: Work[]) => ({
+    ...libraryOf(works),
+    sites: [makeSite({ typeId: "novel" })],
+  });
+
+  test("the work of the type of the site is the only one asked about", () => {
+    const library = novels(elsewhere(), elsewhere({ id: "w2", typeId: "novel" }));
+    expect(see({ library }).toast).toMatchObject({ kind: "sameWork", workId: "w2" });
+  });
+
+  test("asks, even with the same identifier", () => {
+    const library = novels(elsewhere({ externalIds: { al: "1" } }));
+    expect(see({ library }, { externalIds: { al: "1" } }).toast).toMatchObject({
+      kind: "sameWork",
+      workId: "work",
+    });
+  });
+
+  test("asked from the panel, the question is the same", () => {
+    const library = novels(elsewhere());
+    const ask = (title: string) => followQuestion(library, makeAnalysis({ title }), "site");
+    expect(ask("Work")).toMatchObject({ kind: "sameWork", workId: "work" });
+    expect(ask("Unknown")).toEqual({ kind: "newWork" });
+  });
 });

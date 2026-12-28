@@ -39,6 +39,19 @@ function move(source: Library, target: Library, ids: string[]) {
 }
 
 describe("moveWorks", () => {
+  test("takes the type of the works, under the name it has in the other list", () => {
+    const source = { ...from, types: [{ id: "bd", name: "BD" }] };
+    const works = { ...source.works, night: { ...night, typeId: "bd" } };
+    const target = { ...EMPTY_LIBRARY, types: [{ id: "own", name: "Bd" }] };
+    expect(move({ ...source, works }, target, ["night"]).to).toMatchObject({
+      types: [{ id: "own", name: "Bd" }],
+      works: { night: { typeId: "own" } },
+    });
+    expect(move({ ...source, works }, { ...target, types: [] }, ["night"]).to.types).toEqual([
+      { id: "bd", name: "BD" },
+    ]);
+  });
+
   test("takes the works with their site, tags and saga, and nothing else", () => {
     const moved = move(from, EMPTY_LIBRARY, ["night"]);
     expect(moved.to).toEqual(

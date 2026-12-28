@@ -484,24 +484,6 @@
       }
     }
   },
-  "toastSame": {
-    "message": "Est-ce la même œuvre ?"
-  },
-  "toastSameTitle": {
-    "message": "Le titre est le même."
-  },
-  "toastSameAlt": {
-    "message": "Un titre alternatif correspond."
-  },
-  "toastSameId": {
-    "message": "L’identifiant est le même."
-  },
-  "toastInList": {
-    "message": "Dans votre liste"
-  },
-  "toastOnPage": {
-    "message": "Sur cette page"
-  },
   "toastNumber": {
     "message": "N° $P1$",
     "placeholders": {
@@ -518,14 +500,8 @@
       }
     }
   },
-  "toastYesLink": {
-    "message": "Oui, relier"
-  },
-  "toastNo": {
-    "message": "Non"
-  },
   "toastOther": {
-    "message": "Choisir une autre"
+    "message": "Choisir une autre œuvre de ma liste"
   },
   "toastWhich": {
     "message": "Laquelle lisez-vous ?"
@@ -837,34 +813,219 @@
   "optSearchHint": {
     "message": "Titre, saga ou auteur"
   },
-  "optByState": {
-    "message": "Filtrer par état"
+  "optClear": {
+    "message": "Effacer les filtres"
   },
-  "optAllStates": {
-    "message": "Tous les états"
+  "optHeadHint": {
+    "message": "Tri et filtres dans l’en-tête de chaque colonne"
   },
-  "optBySite": {
-    "message": "Filtrer par site"
-  },
-  "optAllSites": {
-    "message": "Tous les sites"
-  },
-  "optByTag": {
-    "message": "Filtrer par tag"
-  },
-  "optTagFilter": {
-    "message": "Filtrer par $P1$",
+  "optHeadMenu": {
+    "message": "Trier et filtrer : $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
       }
     }
   },
-  "optNoTag": {
-    "message": "Sans tag"
+  "optHeadFiltered": {
+    "message": "filtrée"
   },
-  "optClear": {
-    "message": "Effacer les filtres"
+  "optSortTitleUp": {
+    "message": "De A à Z"
+  },
+  "optSortTitleDown": {
+    "message": "De Z à A"
+  },
+  "optSortStateUp": {
+    "message": "À commencer d’abord"
+  },
+  "optSortStateDown": {
+    "message": "Terminées d’abord"
+  },
+  "optSortProgressUp": {
+    "message": "Moins avancées d’abord"
+  },
+  "optSortProgressDown": {
+    "message": "Plus avancées d’abord"
+  },
+  "optSortRatingUp": {
+    "message": "Notes basses d’abord"
+  },
+  "optSortRatingDown": {
+    "message": "Notes hautes d’abord"
+  },
+  "optSortLastUp": {
+    "message": "Plus anciennes d’abord"
+  },
+  "optSortLastDown": {
+    "message": "Plus récentes d’abord"
+  },
+  "optFavoritesOnly": {
+    "message": "Favoris seulement"
+  },
+  "optCombineTags": {
+    "message": "Combiner les tags"
+  },
+  "optTagsAll": {
+    "message": "Tous"
+  },
+  "optTagsAny": {
+    "message": "Au moins un"
+  },
+  "optTagCycle": {
+    "message": "Un clic inclut, deux excluent"
+  },
+  "optTagIncluded": {
+    "message": "inclus"
+  },
+  "optTagExcluded": {
+    "message": "exclu"
+  },
+  "optTagNoMatch": {
+    "message": "Aucun tag ne correspond."
+  },
+  "optChipExcluded": {
+    "message": "Tag exclu"
+  },
+  "optTagSearch": {
+    "message": "Chercher un tag"
+  },
+  "optRatingFrom": {
+    "message": "$P1$ et plus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRatingTo": {
+    "message": "$P1$ et moins",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRatingNone": {
+    "message": "Sans note"
+  },
+  "optFilters": {
+    "message": "Filtres actifs"
+  },
+  "optFilterRemove": {
+    "message": "Retirer le filtre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSelectPage": {
+    "message": "Sélectionner la page"
+  },
+  "optSelectEvery": {
+    "message": "Sélectionner les $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRange": {
+    "message": "$P1$ à $P2$ sur $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "optPages": {
+    "message": "Pages"
+  },
+  "optPage": {
+    "message": "Page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optPagePrevious": {
+    "message": "Page précédente"
+  },
+  "optPageNext": {
+    "message": "Page suivante"
+  },
+  "optExpand": {
+    "message": "Déplier $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optCollapse": {
+    "message": "Replier $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optColActions": {
+    "message": "Reprendre et déplier"
+  },
+  "optDetails": {
+    "message": "Fiche de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTitleMissing": {
+    "message": "Saisissez un titre."
+  },
+  "optAuthorsHint": {
+    "message": "Séparés par des virgules"
+  },
+  "optReadUpTo": {
+    "message": "Lu jusqu’au chapitre"
+  },
+  "optReadOutOf": {
+    "message": "sur"
+  },
+  "optLastChapter": {
+    "message": "Dernier chapitre paru"
+  },
+  "optTagAdd": {
+    "message": "Ajouter un tag"
+  },
+  "optSaved": {
+    "message": "Modification enregistrée"
+  },
+  "optAutoSaved": {
+    "message": "Chaque modification est enregistrée aussitôt."
+  },
+  "optRemoveWork": {
+    "message": "Retirer de la bibliothèque"
+  },
+  "optSiteVisit": {
+    "message": "Page de $P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
   },
   "optManageTags": {
     "message": "Gérer les tags"
@@ -896,9 +1057,6 @@
   },
   "optUnselect": {
     "message": "Désélectionner"
-  },
-  "optSelectAll": {
-    "message": "Tout sélectionner"
   },
   "optSelectOne": {
     "message": "Sélectionner $P1$",
@@ -978,14 +1136,6 @@
       }
     }
   },
-  "optTagsOfRow": {
-    "message": "Modifier les tags de $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "optResume": {
     "message": "Reprendre $P1$",
     "placeholders": {
@@ -1061,17 +1211,6 @@
   },
   "optRenameTag": {
     "message": "Renommer $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "optDelete": {
-    "message": "Supprimer"
-  },
-  "optDeleteTag": {
-    "message": "Supprimer $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1203,9 +1342,6 @@
   },
   "optSiteBlocked": {
     "message": "accès à autoriser"
-  },
-  "optDetails": {
-    "message": "Détails"
   },
   "optHide": {
     "message": "Masquer"
@@ -1539,9 +1675,6 @@
   "panelTitle": {
     "message": "Ma lecture"
   },
-  "panelWorkTitle": {
-    "message": "Œuvre"
-  },
   "panelAddTitle": {
     "message": "Ajouter"
   },
@@ -1580,27 +1713,8 @@
   "panelNow": {
     "message": "Vous lisez"
   },
-  "panelLast": {
-    "message": "Dernière lecture"
-  },
-  "panelLastWhen": {
-    "message": "Dernière lecture, $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "panelMissing": {
     "message": "Chapitre introuvable sur $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelMissingKept": {
-    "message": "Votre avancement est gardé : $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1618,22 +1732,11 @@
   "panelRetry": {
     "message": "Réessayer"
   },
-  "panelPageOpen": {
-    "message": "Page ouverte : $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "panelFollow": {
     "message": "Suivre"
   },
   "panelSiteTitle": {
     "message": "Site ouvert"
-  },
-  "panelSiteNew": {
-    "message": "Ce site n’est pas encore suivi."
   },
   "panelSiteFollow": {
     "message": "Suivre ce site"
@@ -1650,39 +1753,11 @@
   "panelSiteAllowRefused": {
     "message": "Refusé. Vous pouvez toujours ajouter le site avec l’icône de l’extension."
   },
-  "panelFilter": {
-    "message": "Filtrer la bibliothèque"
-  },
-  "panelFilterGoing": {
-    "message": "En cours $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelFilterDone": {
-    "message": "Terminées $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "panelSearch": {
     "message": "Rechercher une œuvre"
   },
   "panelAdd": {
     "message": "Ajouter ou importer"
-  },
-  "panelResults": {
-    "message": "Résultats"
-  },
-  "panelGroupReading": {
-    "message": "À continuer"
-  },
-  "panelGroupUpToDate": {
-    "message": "À jour, en attente d’un nouveau chapitre"
   },
   "panelNothing": {
     "message": "Aucune œuvre ici."
@@ -1694,59 +1769,13 @@
     "message": "Ouvrez un chapitre sur un site de lecture, puis cliquez sur l’icône de l’extension."
   },
   "panelAll": {
-    "message": "Voir toute la bibliothèque"
-  },
-  "panelSites": {
-    "message": "$P1$ sites",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
+    "message": "Ouvrir la bibliothèque"
   },
   "panelShowWork": {
     "message": "Voir la fiche de $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
-      }
-    }
-  },
-  "panelSagaOpen": {
-    "message": "Déplier $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelSagaClose": {
-    "message": "Replier $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelSagaCountOne": {
-    "message": "$P1$ tomes, $P2$ lu",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "panelSagaCountOther": {
-    "message": "$P1$ tomes, $P2$ lus",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
       }
     }
   },
@@ -2031,17 +2060,6 @@
       }
     }
   },
-  "sheetVolumeOf": {
-    "message": "$P1$, tome $P2$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
   "sheetNoSite": {
     "message": "Aucun site où la lire. Ouvrez-la sur un site suivi, puis associez la page."
   },
@@ -2183,12 +2201,6 @@
   },
   "sheetFixed": {
     "message": "Avancement corrigé"
-  },
-  "sheetEdit": {
-    "message": "Modifier la fiche"
-  },
-  "sheetEdited": {
-    "message": "Fiche enregistrée"
   },
   "sheetRemove": {
     "message": "Retirer de ma liste"
@@ -2439,12 +2451,6 @@
       }
     }
   },
-  "panelFavorites": {
-    "message": "Favoris, tous les états"
-  },
-  "panelNoFavorite": {
-    "message": "Aucun favori. Touchez le cœur d’une fiche pour en ajouter."
-  },
   "optional": {
     "message": "(facultatif)"
   },
@@ -2472,9 +2478,6 @@
         "content": "$1"
       }
     }
-  },
-  "ratingClear": {
-    "message": "Effacer la note"
   },
   "rateFinishedText": {
     "message": "« $P1$ » est complète, et vous avez tout lu.",
@@ -2846,5 +2849,614 @@
   },
   "listOpenText": {
     "message": "Elle s’ouvrira dans cette fenêtre seulement, jusqu’à sa fermeture."
+  },
+  "type": {
+    "message": "Type"
+  },
+  "types": {
+    "message": "Types"
+  },
+  "typeAll": {
+    "message": "Tout"
+  },
+  "typeNone": {
+    "message": "Sans type"
+  },
+  "typesTitle": {
+    "message": "Types d’œuvre"
+  },
+  "typesOf": {
+    "message": "Types d’œuvre dans « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typesText": {
+    "message": "Chaque type a son onglet et sa table dans la bibliothèque. Au-delà de cinq, les onglets se regroupent dans un menu."
+  },
+  "typeMenu": {
+    "message": "Choisir un type"
+  },
+  "typeMenuOf": {
+    "message": "Choisir un type, $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeAdd": {
+    "message": "Ajouter un type"
+  },
+  "typeAdded": {
+    "message": "Type « $P1$ » ajouté",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeName": {
+    "message": "Nom du type"
+  },
+  "typeNameHint": {
+    "message": "Light novel, comics…"
+  },
+  "typeNameText": {
+    "message": "Son onglet porte ce nom dans la bibliothèque."
+  },
+  "typeNameEmpty": {
+    "message": "Donnez un nom au type."
+  },
+  "typeNameTaken": {
+    "message": "Ce type existe déjà."
+  },
+  "typeRename": {
+    "message": "Renommer"
+  },
+  "typeRenameOne": {
+    "message": "Renommer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRenamed": {
+    "message": "Type renommé"
+  },
+  "typeRemove": {
+    "message": "Supprimer"
+  },
+  "typeRemoveOne": {
+    "message": "Supprimer « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoved": {
+    "message": "Type « $P1$ » supprimé",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveAsk": {
+    "message": "Supprimer le type « $P1$ » ?",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveWorksOne": {
+    "message": "$P1$ œuvre a ce type. Elle reste dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveWorksMany": {
+    "message": "$P1$ œuvres ont ce type. Elles restent dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeRemoveSites": {
+    "message": "Aucune œuvre n’a ce type, mais un site le donne à ses nouvelles œuvres."
+  },
+  "typeReplace": {
+    "message": "Type à donner à la place"
+  },
+  "typeBySiteText": {
+    "message": "Proposé quand vous ajoutez une œuvre depuis ce site. Vous pouvez en choisir un autre à ce moment-là."
+  },
+  "typeOfSite": {
+    "message": "Type par défaut de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeAsk": {
+    "message": "Demander à chaque fois"
+  },
+  "typeMissingOne": {
+    "message": "$P1$ œuvre de ce site n’a pas de type.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeMissingMany": {
+    "message": "$P1$ œuvres de ce site n’ont pas de type.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeGive": {
+    "message": "Classer en $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "typeGiveOn": {
+    "message": "Classer en $P1$ les œuvres sans type de $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeChange": {
+    "message": "Changer de type"
+  },
+  "typeChangedOne": {
+    "message": "$P1$ œuvre classée : $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeChangedMany": {
+    "message": "$P1$ œuvres classées : $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeFoundIn": {
+    "message": "$P1$ dans $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "typeEmpty": {
+    "message": "Aucune œuvre dans cet onglet."
+  },
+  "typeEmptyText": {
+    "message": "Choisissez ce type en ajoutant une œuvre, ou cochez des œuvres dans « Tout », puis « Changer de type »."
+  },
+  "typeUsual": {
+    "message": "par défaut sur ce site"
+  },
+  "typeOnlyHere": {
+    "message": "pour cette œuvre seulement"
+  },
+  "typeNoneChosen": {
+    "message": "aucun choisi"
+  },
+  "optTagsMark": {
+    "message": "Cochez les tags à supprimer"
+  },
+  "optTagsUnused": {
+    "message": "Aucune œuvre ne les utilise."
+  },
+  "optTagsUsedOne": {
+    "message": "Retiré de $P1$ œuvre, qui reste dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsUsedMany": {
+    "message": "Retiré de $P1$ œuvres, qui restent dans la bibliothèque.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDeleteTagsOne": {
+    "message": "Supprimer le tag"
+  },
+  "optDeleteTagsMany": {
+    "message": "Supprimer les $P1$ tags",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTagsDeleted": {
+    "message": "$P1$ tags supprimés",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRatingBetween": {
+    "message": "$P1$ à $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optRatingChart": {
+    "message": "Répartition des notes"
+  },
+  "optRatingAll": {
+    "message": "Toutes les notes"
+  },
+  "optRatingBarOne": {
+    "message": "Note $P1$ : $P2$ œuvre",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optRatingBarMany": {
+    "message": "Note $P1$ : $P2$ œuvres",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "optLayout": {
+    "message": "Affichage"
+  },
+  "optLayoutTable": {
+    "message": "Afficher en table"
+  },
+  "optLayoutCards": {
+    "message": "Afficher en fiches"
+  },
+  "optCardSize": {
+    "message": "Taille des fiches"
+  },
+  "optCardColumns": {
+    "message": "$P1$ par ligne",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSort": {
+    "message": "Trier par"
+  },
+  "optFilterPane": {
+    "message": "Tri et filtres"
+  },
+  "optFiltersTitle": {
+    "message": "Filtres"
+  },
+  "optUnfoldAll": {
+    "message": "Tout déplier"
+  },
+  "optFoldAll": {
+    "message": "Tout replier"
+  },
+  "optFilterClear": {
+    "message": "Effacer le filtre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optWithoutTag": {
+    "message": "sans $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNoSaga": {
+    "message": "Hors saga"
+  },
+  "panelBack": {
+    "message": "Retour"
+  },
+  "panelSearchShort": {
+    "message": "Chercher"
+  },
+  "panelSearchAll": {
+    "message": "Chercher dans tous les types"
+  },
+  "panelStatesDefault": {
+    "message": "Sauf en pause et terminées"
+  },
+  "sheetTabReading": {
+    "message": "Lecture"
+  },
+  "sheetTabInfo": {
+    "message": "Infos"
+  },
+  "sheetPercent": {
+    "message": "$P1$ %",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ratingClear": {
+    "message": "Effacer la note"
+  },
+  "versions": {
+    "message": "Même œuvre, autres types"
+  },
+  "versionSee": {
+    "message": "Voir"
+  },
+  "versionOpen": {
+    "message": "Voir la version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionUnlink": {
+    "message": "Dissocier la version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionUnlinked": {
+    "message": "Version dissociée"
+  },
+  "versionAdd": {
+    "message": "Associer une version"
+  },
+  "versionsLinked": {
+    "message": "Versions associées"
+  },
+  "versionCreate": {
+    "message": "Pas encore suivie ? La créer en :"
+  },
+  "versionCreateIn": {
+    "message": "Créer la version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionCreated": {
+    "message": "Version $P1$ créée, à commencer",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionOther": {
+    "message": "Une autre version"
+  },
+  "versionOtherIn": {
+    "message": "En $P1$, avec sa propre progression",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "versionOtherSame": {
+    "message": "Progression à part, associée à la première"
+  },
+  "versionSame": {
+    "message": "La même version, sur un autre site"
+  },
+  "versionSameText": {
+    "message": "Même progression, un site de plus"
+  },
+  "versionNone": {
+    "message": "Une autre œuvre"
+  },
+  "versionNoneText": {
+    "message": "Seul le titre est identique"
+  },
+  "toastKnown": {
+    "message": "Vous suivez déjà « $P1$ » : $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastKnownType": {
+    "message": "Vous suivez déjà « $P1$ » en $P2$ : $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "toastKnownTotal": {
+    "message": "chapitre $P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAddSite": {
+    "message": "Ajouter ce site"
+  },
+  "toastAddedIn": {
+    "message": "$P1$ suivie en $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "toastAddedVersionType": {
+    "message": "Associée à la version $P1$. Chacune garde sa progression.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastAddedVersion": {
+    "message": "Associée à « $P1$ ». Chacune garde sa progression.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "addVersionOf": {
+    "message": "Une autre version de « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "addVersionOfType": {
+    "message": "Une autre version de « $P1$ » ($P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "importNoteVersion": {
+    "message": "Nouvelle, associée à l’autre version de « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "moveVersions": {
+    "message": "Ne sera plus associée à ses autres versions, qui restent dans cette liste : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelBackHide": {
+    "message": "Rester ici, masquer ce retour"
+  },
+  "panelAllTypes": {
+    "message": "Voir tous les types"
+  },
+  "toastSiteType": {
+    "message": "Type par défaut"
+  },
+  "toastSiteTypeHint": {
+    "message": "facultatif"
+  },
+  "optGrouping": {
+    "message": "Regrouper : $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optGroupNone": {
+    "message": "Aucun"
+  },
+  "optGroupSaga": {
+    "message": "Saga"
+  },
+  "optGroupAuthor": {
+    "message": "Auteur"
+  },
+  "optOtherAuthors": {
+    "message": "Autres auteurs"
+  },
+  "optSelectSection": {
+    "message": "Sélectionner la section $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "importOwnState": {
+    "message": "Selon la page"
   }
 }

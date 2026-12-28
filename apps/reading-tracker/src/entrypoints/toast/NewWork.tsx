@@ -16,17 +16,19 @@ import {
   type WorkValues,
 } from "./form";
 import { ToastButton, ToastCard, ToastCover, ToastIcon } from "./ToastCard";
+import { TypeChoice, useTypeChoice } from "./TypeChoice";
 
-const text = (value: number | null | undefined): string => (value == null ? "" : String(value));
+const numberText = (value: number | null | undefined): string =>
+  value == null ? "" : String(value);
 
 const fieldsOf = ({ analysis }: TabState): WorkFields => ({
   title: analysis?.title ?? "",
-  chapter: text(analysis?.chapter),
-  total: text(analysis?.total),
+  chapter: numberText(analysis?.chapter),
+  total: numberText(analysis?.total),
   cover: analysis?.cover ?? "",
 });
 
-function followText(chapter: number | null, total: number | null): string {
+export function followText(chapter: number | null, total: number | null): string {
   if (chapter === null) {
     return t("toastFollowText");
   }
@@ -36,31 +38,33 @@ function followText(chapter: number | null, total: number | null): string {
 }
 
 /** Follows the work; the element targeted for its title or chapter then serves for the site. */
-async function follow(
+export async function follow(
   values: WorkValues,
   previousRead: boolean,
   savePick: boolean,
   tags: string[],
+  typeId: string | null,
+  versionOf?: string,
 ): Promise<undefined> {
   if (savePick) {
     await messaging.sendMessage("page.savePick", {});
   }
-  await messaging.sendMessage("work.follow", { ...values, previousRead, tags });
+  await messaging.sendMessage("work.follow", { ...values, previousRead, tags, typeId, versionOf });
 }
 
 const readTags = () => messaging.sendMessage("page.tags", {});
 
-function useToastTags() {
+export function useToastTags() {
   const { state, library } = useToast();
   return useSiteTags(state.analysis?.url ?? null, readTags, library.tags);
 }
 type ToastTags = ReturnType<typeof useToastTags>;
 
-const OfferedTags = ({ tags }: { tags: ToastTags }) => (
+export const OfferedTags = ({ tags }: { tags: ToastTags }) => (
   <SiteTagList choice={tags} className="max-h-24" />
 );
 
-async function ignore(): Promise<undefined> {
+export async function ignore(): Promise<undefined> {
   await messaging.sendMessage("work.ignore", {});
 }
 
@@ -72,6 +76,7 @@ export function NewWork() {
   const [view, setView] = useState<"ask" | "edit" | "link">(fromForm ? "edit" : "ask");
   const [previous, setPrevious] = useState(true);
   const tags = useToastTags();
+  const type = useTypeChoice();
   const title = analysis?.title ?? "";
   const chapter = analysis?.chapter ?? null;
   const total = analysis?.total ?? null;
@@ -85,6 +90,7 @@ export function NewWork() {
     return (
       <EditWork
         tags={tags}
+        type={type}
         previous={previous}
         onPrevious={setPrevious}
         onBack={() => setView("ask")}
@@ -100,7 +106,9 @@ export function NewWork() {
         <>
           <ToastButton
             onClick={() =>
-              run(() => follow({ title, chapter, total, cover }, previous, false, tags.labels))
+              run(() =>
+                follow({ title, chapter, total, cover }, previous, false, tags.labels, type.typeId),
+              )
             }
           >
             {t("toastFollow")}
@@ -115,6 +123,7 @@ export function NewWork() {
       }
     >
       <PreviousRead chapter={chapter} checked={previous} onChange={setPrevious} />
+      <TypeChoice choice={type} />
       <OfferedTags tags={tags} />
       <Button
         type="button"
@@ -130,11 +139,13 @@ export function NewWork() {
 
 function EditWork({
   tags,
+  type,
   previous,
   onPrevious,
   onBack,
 }: {
   tags: ToastTags;
+  type: ReturnType<typeof useTypeChoice>;
   previous: boolean;
   onPrevious: (previous: boolean) => void;
   onBack: () => void;
@@ -148,7 +159,7 @@ function EditWork({
     const parsed = parseFields(fields);
     if (parsed.ok) {
       const savePick = shouldSavePick(state.picked, fields);
-      run(() => follow(parsed.values, previous, savePick, tags.labels));
+      run(() => follow(parsed.values, previous, savePick, tags.labels, type.typeId));
     } else {
       refuse(parsed.error);
     }
@@ -219,6 +230,7 @@ function EditWork({
         checked={previous}
         onChange={onPrevious}
       />
+      <TypeChoice choice={type} />
       <OfferedTags tags={tags} />
     </ToastCard>
   );
@@ -231,6 +243,7 @@ export function UnknownTitle() {
   const [previous, setPrevious] = useState(true);
   const { fields, change, errorOf, refuse } = useWorkFields(fieldsOf(state));
   const tags = useToastTags();
+  const type = useTypeChoice();
   const picture = <ToastIcon icon={SearchIcon} />;
 
   if (linking) {
@@ -240,7 +253,7 @@ export function UnknownTitle() {
     const parsed = parseFields(fields);
     if (parsed.ok) {
       const savePick = shouldSavePick(state.picked, fields);
-      run(() => follow(parsed.values, previous, savePick, tags.labels));
+      run(() => follow(parsed.values, previous, savePick, tags.labels, type.typeId));
     } else {
       refuse(parsed.error);
     }
@@ -284,6 +297,7 @@ export function UnknownTitle() {
         checked={previous}
         onChange={setPrevious}
       />
+      <TypeChoice choice={type} />
       <OfferedTags tags={tags} />
     </ToastCard>
   );

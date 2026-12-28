@@ -71,6 +71,19 @@ export const positionSchema = z.object({
 });
 export type Position = z.infer<typeof positionSchema>;
 
+export const MAX_TYPES = 50;
+export const typeNameSchema = text(40);
+/** Kind of work, with its own tab in the library. */
+export const workTypeSchema = z.object({ id, name: typeNameSchema });
+export type WorkType = z.infer<typeof workTypeSchema>;
+
+/** Known ids: the ones of two browsers are the same. The user can remove them like the others. */
+export const DEFAULT_TYPES = [
+  { id: "manga", name: "Manga" },
+  { id: "webtoon", name: "Webtoon" },
+  { id: "novel", name: "Novel" },
+] as const satisfies readonly WorkType[];
+
 export const MAX_AUTHORS = 20;
 /** Stars given by the user, by half. */
 export const MAX_RATING = 5;
@@ -93,6 +106,13 @@ export const workSchema = z.object({
   favorite: z.boolean().default(false),
   /** The rating was already offered when the last chapter published was read: only once. */
   ratingAsked: z.boolean().default(false),
+  /** null: no type, as every work added before the types existed. */
+  typeId: id.nullable().default(null),
+  /**
+   * Shared by the versions of a work (the novel, its manga...). Each one keeps its own progress.
+   * Alone with its id, a work has no other version (see versions.ts).
+   */
+  familyId: id.nullable().default(null),
   cover: webUrl.nullable(),
   state: workStateSchema,
   /** Last known chapter, in the work's numbers. */
@@ -148,6 +168,8 @@ export const siteSchema = z.object({
   /** `pages`: follow the position in the chapter. `chapter`: only count opened chapters. */
   measure: z.enum(["pages", "chapter"]),
   selectors: selectorsSchema,
+  /** Type of the works added from this site; null: asked each time. */
+  typeId: id.nullable().default(null),
   addedAt: timestamp,
 });
 export type Site = z.infer<typeof siteSchema>;
@@ -165,6 +187,11 @@ export type Ignored = z.infer<typeof ignoredSchema>;
 
 export const librarySchema = z.object({
   works: z.record(id, workSchema),
+  /** In the order of the tabs. */
+  types: z
+    .array(workTypeSchema)
+    .max(MAX_TYPES)
+    .default(() => [...DEFAULT_TYPES]),
   tags: z.array(tagSchema),
   sagas: z.array(sagaSchema),
   sites: z.array(siteSchema),
@@ -176,6 +203,7 @@ export type Library = z.infer<typeof librarySchema>;
 
 export const EMPTY_LIBRARY: Library = {
   works: {},
+  types: [...DEFAULT_TYPES],
   tags: [],
   sagas: [],
   sites: [],
@@ -221,6 +249,10 @@ export const scannedWorkSchema = z.object({
   /** Last read chapter, when the page shows it. */
   read: chapterNumber.nullable(),
   total: chapterNumber.nullable(),
+  /** Empty when the list does not name them. */
+  authors: authorsSchema.default([]),
+  /** Status that the reader gave to this work; null when only the list tells. */
+  state: workStateSchema.nullable().default(null),
 });
 export type ScannedWork = z.infer<typeof scannedWorkSchema>;
 

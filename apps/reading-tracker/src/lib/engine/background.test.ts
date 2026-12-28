@@ -101,6 +101,27 @@ describe("following a site", () => {
     expect((await world.state(tabId)).toast).toEqual({ kind: "newWork" });
   });
 
+  test("the type chosen for the site goes through the permission window, then is kept", async () => {
+    const origin = "https://new.test";
+    const tabId = world.addTab(page.url, { analysis: page });
+    await world.fromFrame(tabId, "site.askPermission", { origin, typeId: "novel" });
+    expect(world.createWindow.mock.calls[0]?.[0].url).toEndWith("&type=novel");
+    await world.fromFrame(tabId, "site.granted", { origin, granted: false, typeId: "novel" });
+    const denied = { kind: "siteDenied", origin, typeId: "novel" } as const;
+    expect((await world.state(tabId)).toast).toEqual(denied);
+    world.allowed.add(`${origin}/*`);
+    await world.fromFrame(tabId, "site.granted", { origin, granted: true, typeId: "novel" });
+    expect((await world.library()).sites[0]?.typeId).toBe("novel");
+  });
+
+  test("a type that does not exist is not given to the site", async () => {
+    const tabId = world.addTab(page.url, { analysis: page });
+    world.allowed.add("https://new.test/*");
+    const granted = { origin: "https://new.test", granted: true, typeId: "gone" };
+    await world.fromFrame(tabId, "site.granted", granted);
+    expect((await world.library()).sites[0]?.typeId).toBeNull();
+  });
+
   test("a second click closes the panel and the question", async () => {
     await setLibrary([makeWork()]);
     const tabId = world.addTab(page.url, { analysis: { ...page, key: "/other" } });
@@ -218,6 +239,19 @@ describe("following a work", () => {
     expect((await world.library()).works).toEqual({});
     expect(await world.state(tabId)).toMatchObject({ workId: null, toast: null });
     expect(await world.fromFrame(tabId, "library.undo", { undo })).toBe(false);
+  });
+
+  test("gives the type of the site, unless another one is chosen", async () => {
+    const follow = async (typeId?: string | null) => {
+      await setLibrary([], { sites: [makeSite({ typeId: "webtoon" })] });
+      const { tabId } = await openTab();
+      const data = typeId === undefined ? given : { ...given, typeId };
+      const { workId } = (await world.fromFrame(tabId, "work.follow", data)) as { workId: string };
+      return (await workOf(workId))?.typeId;
+    };
+    expect(await follow()).toBe("webtoon");
+    expect(await follow("novel")).toBe("novel");
+    expect(await follow(null)).toBeNull();
   });
 
   test("is not offered again just after being undone", async () => {
@@ -455,6 +489,15 @@ describe("navigation", () => {
     await world.fromFrame(tabId, "nav.back", {});
     expect(world.get(tabId).url).toBe("https://news.test/");
     expect((await world.state(tabId)).back).toBeNull();
+  });
+
+  test("the way back is forgotten when the user stays", async () => {
+    await setLibrary([makeWork({ readThrough: 7, position, lastReadAt: 1 })]);
+    const tabId = world.addTab("https://news.test/", { title: "News" });
+    await world.fromFrame(tabId, "nav.openWork", { workId: "work", newTab: false });
+    await world.fromFrame(tabId, "nav.stay", {});
+    expect((await world.state(tabId)).back).toBeNull();
+    expect(world.get(tabId).url).toBe("https://a.test/w/8");
   });
 
   test("a new tab has no way back", async () => {

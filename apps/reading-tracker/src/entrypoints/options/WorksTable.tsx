@@ -1,6 +1,5 @@
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { Progress } from "@repo/ui/components/progress";
 import {
   Table,
   TableBody,
@@ -9,386 +8,353 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/components/table";
-import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { memo, useCallback, useMemo, useRef } from "react";
+import { cn } from "@repo/ui/lib/utils";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { ratingNumber, StarRating, useRatingDraft } from "@/components/StarRating";
 import { WorkCover } from "@/components/WorkCover";
-import { progressPercent, reachPercent } from "@/components/work-text";
-import { openProps } from "@/entrypoints/toast/open-props";
-import { getLanguage, plural, t } from "@/lib/i18n";
+import { groupLabel } from "@/components/work-text";
+import { t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
-import { countRead, groupOf, maxRead, rereadOf, resumeTarget } from "@/lib/progress";
-import { openWork, runCommand } from "./actions";
-import { groupLabel } from "./LibraryFilters";
-import { readShare, relativeDay, type Sort, type SortKey, sitesOf } from "./library-view";
+import { groupOf } from "@/lib/progress";
+import type { GroupBy } from "@/lib/storage";
+import { runCommand } from "./actions";
+import { type HeadProps, LibraryHead } from "./LibraryHead";
+import { PAGE_SIZE, sitesOf, toggle } from "./library-view";
+import { SectionResume, SectionToggle, sectionTitle } from "./SectionHead";
 import { TriStateCheckbox } from "./TriStateCheckbox";
-import { useGrowing } from "./use-growing";
-
-const SHOWN_TAGS = 2;
-
-interface Names {
-  sites: ReadonlyMap<string, string>;
-  sagas: ReadonlyMap<string, string>;
-  tags: ReadonlyMap<string, string>;
-}
+import { WorkDetails } from "./WorkDetails";
+import {
+  DetailLine,
+  isOwnClick,
+  LastRead,
+  type Names,
+  namesOf,
+  ProgressBar,
+  progressText,
+  Rating,
+  ResumeButton,
+  RowTags,
+} from "./work-cells";
+import { type Page, type Place, type Section, worksOfPage } from "./work-sections";
 
 interface RowActions {
-  toggle: (id: string, on: boolean) => void;
-  editTags: (id: string) => void;
-  filterTag: (tag: string) => void;
+  select: (id: string) => void;
+  expand: (id: string, section: string) => void;
 }
 
+/** Checkbox, seven columns and the buttons; one more with the types. */
+const COLUMNS = 9;
+
+/** One page of the library, with a band above each saga or author when they are grouped. The headers stay when nothing matches: the filters are there. */
 export function WorksTable({
-  works,
-  library,
-  sort,
-  onSort,
+  total,
+  page,
+  pageNumber,
+  groupBy,
+  folded,
+  onFold,
+  openAt,
+  onOpen,
   selected,
   onSelect,
-  onEditTags,
-  onFilterTag,
-}: {
-  works: readonly Work[];
-  library: Library;
-  sort: Sort;
-  onSort: (by: SortKey) => void;
-  /** Selected works, among the displayed ones. */
+  ...head
+}: HeadProps & {
+  /** Number of works that match, on all the pages. */
+  total: number;
+  page: Page;
+  pageNumber: number;
+  groupBy: GroupBy;
+  /** Sections whose works are hidden. */
+  folded: readonly string[];
+  onFold: (key: string) => void;
+  /** The expanded work. */
+  openAt: Place | null;
+  onOpen: (place: Place | null) => void;
+  /** Selected works, among the ones that match. */
   selected: readonly string[];
   onSelect: (selection: ReadonlySet<string>) => void;
-  onEditTags: (ids: readonly string[]) => void;
-  onFilterTag: (tag: string) => void;
 }) {
-  const names = useMemo<Names>(
-    () => ({
-      sites: new Map(library.sites.map((site) => [site.id, site.name])),
-      sagas: new Map(library.sagas.map((saga) => [saga.id, saga.title])),
-      tags: new Map(library.tags.map((tag) => [tag.value, tag.label])),
-    }),
-    [library],
-  );
+  const { library, showType } = head;
+  const names = useMemo(() => namesOf(library), [library]);
   const chosen = useMemo(() => new Set(selected), [selected]);
-  const { count, end } = useGrowing(works.length, `${sort.by} ${sort.direction}`);
 
   // Always the last callbacks, in an object that never changes: rows are only drawn when needed.
-  const latest = useRef({ chosen, onSelect, onEditTags, onFilterTag });
-  latest.current = { chosen, onSelect, onEditTags, onFilterTag };
-  const toggle = useCallback<RowActions["toggle"]>((id, on) => {
-    const next = new Set(latest.current.chosen);
-    if (on) {
-      next.add(id);
-    } else {
-      next.delete(id);
-    }
-    latest.current.onSelect(next);
-  }, []);
+  const latest = useRef({ selected, onSelect, openAt, onOpen });
+  latest.current = { selected, onSelect, openAt, onOpen };
   const actions = useMemo<RowActions>(
     () => ({
-      toggle,
-      editTags: (id) => latest.current.onEditTags([id]),
-      filterTag: (tag) => latest.current.onFilterTag(tag),
+      select: (id) => latest.current.onSelect(new Set(toggle(latest.current.selected, id))),
+      expand: (id, key) => {
+        const { openAt: at, onOpen: show } = latest.current;
+        show(at?.id === id && at.key === key ? null : { id, key });
+      },
     }),
-    [toggle],
+    [],
   );
 
-  if (works.length === 0) {
-    return null;
-  }
-  const allSelected = selected.length === works.length;
-  const header = { sort, onSort };
+  const scroller = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page is read from its top
+  useEffect(() => {
+    scroller.current?.firstElementChild?.scrollTo?.({ top: 0 });
+  }, [pageNumber]);
+
+  const grouped = groupBy !== "none";
+  const start = pageNumber * PAGE_SIZE + 2;
+  const shown = worksOfPage(page);
+  const selection = { chosen, onSelect };
   return (
-    <>
+    <div
+      ref={scroller}
+      className="min-h-0 [&>[data-slot=table-container]]:h-full [&>[data-slot=table-container]]:overflow-y-auto [&_*]:[scrollbar-color:var(--input)_transparent] [&_*]:[scrollbar-width:thin]"
+    >
       <Table
         aria-label={t("optLibrary")}
-        aria-rowcount={works.length + 1}
-        className="min-w-[74rem] table-fixed"
+        aria-rowcount={grouped ? undefined : total + 1}
+        className={cn("table-fixed", head.showType ? "min-w-[70rem]" : "min-w-[65rem]")}
       >
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <TableRow className="hover:bg-transparent">
             <TableHead className="w-10">
-              <TriStateCheckbox
-                className="block"
-                aria-label={t("optSelectAll")}
-                checked={allSelected || (selected.length > 0 && "indeterminate")}
-                onCheckedChange={() =>
-                  onSelect(new Set(allSelected ? [] : works.map((work) => work.id)))
-                }
-              />
+              <SelectAll label={t("optSelectPage")} works={shown} {...selection} />
             </TableHead>
-            <SortableHead by="title" {...header}>
-              {t("optColWork")}
-            </SortableHead>
-            <TableHead className="w-24">{t("optColState")}</TableHead>
-            <SortableHead by="progress" className="w-36" {...header}>
-              {t("optColProgress")}
-            </SortableHead>
-            <SortableHead by="rating" className="w-36" {...header}>
-              {t("rating")}
-            </SortableHead>
-            <TableHead className="w-48">{t("optColTags")}</TableHead>
-            <TableHead className="w-32">{t("optColSites")}</TableHead>
-            <SortableHead by="lastRead" className="w-36" {...header}>
-              {t("optColLast")}
-            </SortableHead>
-            <TableHead className="w-14">
-              <span className="sr-only">{t("optColResume")}</span>
+            <LibraryHead {...head} />
+            <TableHead className="w-12">
+              <span className="sr-only">{t("optColActions")}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {works.slice(0, count).map((work, index) => (
-            <WorkRow
-              key={work.id}
-              work={work}
-              rowIndex={index + 2}
-              names={names}
-              selected={chosen.has(work.id)}
-              actions={actions}
-            />
-          ))}
-        </TableBody>
+        {page.map((section) => {
+          const { key } = section;
+          const open = !grouped || !folded.includes(key);
+          return (
+            <TableBody key={key}>
+              {grouped && (
+                <SectionBand
+                  section={section}
+                  by={groupBy}
+                  open={open}
+                  onToggle={() => onFold(key)}
+                  columns={COLUMNS + Number(showType)}
+                  {...selection}
+                />
+              )}
+              {open &&
+                section.works.map((work, index) => (
+                  <WorkRow
+                    key={work.id}
+                    work={work}
+                    rowIndex={grouped ? undefined : start + index}
+                    section={key}
+                    inSaga={groupBy === "saga" && key !== ""}
+                    names={names}
+                    showType={showType}
+                    selected={chosen.has(work.id)}
+                    library={work.id === openAt?.id && key === openAt.key ? library : null}
+                    actions={actions}
+                  />
+                ))}
+            </TableBody>
+          );
+        })}
       </Table>
-      <div ref={end} />
-    </>
+    </div>
   );
 }
 
-function SortableHead({
-  by,
-  sort,
-  onSort,
-  className,
-  children,
-}: {
-  by: SortKey;
-  sort: Sort;
-  onSort: (by: SortKey) => void;
-  className?: string;
-  children: string;
-}) {
-  const active = sort.by === by;
-  const Icon = sort.direction === "ascending" ? ChevronUpIcon : ChevronDownIcon;
+interface Selection {
+  chosen: ReadonlySet<string>;
+  onSelect: (selection: ReadonlySet<string>) => void;
+}
+
+/** Selects all of these works, or none of them. */
+function SelectAll({
+  label,
+  works,
+  chosen,
+  onSelect,
+}: Selection & { label: string; works: readonly Work[] }) {
+  const count = works.filter((work) => chosen.has(work.id)).length;
+  const all = count > 0 && count === works.length;
   return (
-    <TableHead aria-sort={active ? sort.direction : "none"} className={className}>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={active ? "-ml-2.5 px-2.5 text-foreground" : "-ml-2.5 px-2.5"}
-        onClick={() => onSort(by)}
-      >
-        {children}
-        {active && <Icon aria-hidden="true" />}
-      </Button>
-    </TableHead>
+    <TriStateCheckbox
+      className="block"
+      aria-label={label}
+      checked={all || (count > 0 && "indeterminate")}
+      disabled={works.length === 0}
+      onCheckedChange={() => {
+        const ids = new Set(works.map((work) => work.id));
+        const others = [...chosen].filter((id) => !ids.has(id));
+        onSelect(new Set(all ? others : [...others, ...ids]));
+      }}
+    />
+  );
+}
+
+/** Stays under the headers while the works are scrolled; one pixel less, or rows show between. */
+function SectionBand({
+  columns,
+  chosen,
+  onSelect,
+  ...head
+}: Selection & {
+  section: Section;
+  by: GroupBy;
+  open: boolean;
+  onToggle: () => void;
+  /** Of the whole table. */
+  columns: number;
+}) {
+  const { section, by } = head;
+  return (
+    <TableRow className="sticky top-[39px] z-5 bg-muted hover:bg-muted">
+      <TableCell className="py-1">
+        <SelectAll
+          label={t("optSelectSection", sectionTitle(section, by))}
+          works={section.works}
+          chosen={chosen}
+          onSelect={onSelect}
+        />
+      </TableCell>
+      <th scope="rowgroup" colSpan={columns - 1} className="px-1 py-1 text-left font-normal">
+        <div className="flex items-center justify-between gap-3">
+          <SectionToggle {...head} />
+          <SectionResume section={section} variant="ghost" />
+        </div>
+      </th>
+    </TableRow>
   );
 }
 
 const WorkRow = memo(function WorkRow({
   work,
   rowIndex,
+  section,
+  inSaga,
   names,
+  showType,
   selected,
+  library,
   actions,
 }: {
   work: Work;
-  rowIndex: number;
+  /** Not given when the works are grouped: the bands are rows too. */
+  rowIndex: number | undefined;
+  /** Key of the section that shows the row. */
+  section: string;
+  inSaga: boolean;
   names: Names;
+  showType: boolean;
   selected: boolean;
+  /** Only given to the expanded row: the others do not depend on it. */
+  library: Library | null;
   actions: RowActions;
 }) {
-  const target = resumeTarget(work);
-  const open = openProps((newTab) => void openWork(work.id, newTab));
+  const open = library !== null;
   return (
-    <TableRow
-      aria-rowindex={rowIndex}
-      aria-selected={selected}
-      data-state={selected ? "selected" : undefined}
-      className="data-[state=selected]:bg-muted/50"
-    >
-      <TableCell>
-        <Checkbox
-          className="block"
-          aria-label={t("optSelectOne", work.title)}
-          checked={selected}
-          onCheckedChange={(value) => actions.toggle(work.id, value === true)}
-        />
-      </TableCell>
-      <TableCell>
-        <div className="flex min-w-0 items-center gap-2">
-          <FavoriteButton
-            work={work}
-            onChange={(favorite) =>
-              void runCommand({ type: "editWork", id: work.id, patch: { favorite } })
-            }
+    <>
+      <TableRow
+        aria-rowindex={rowIndex}
+        aria-selected={selected}
+        data-state={selected ? "selected" : undefined}
+        className={cn(
+          "cursor-pointer data-[state=selected]:bg-muted/50 [&>td]:py-1",
+          open && "border-b-0 bg-muted/40",
+        )}
+        onClick={(event) => {
+          if (!isOwnClick(event)) {
+            actions.expand(work.id, section);
+          }
+        }}
+      >
+        <TableCell data-control="" className="cursor-default">
+          <Checkbox
+            className="block"
+            aria-label={t("optSelectOne", work.title)}
+            checked={selected}
+            onCheckedChange={() => actions.select(work.id)}
           />
-          <WorkCover title={work.title} cover={work.cover} className="h-[42px] w-[30px]" />
-          <div className="min-w-0">
-            {target ? (
-              <a
-                href={target.url}
-                title={work.title}
-                className="block truncate rounded-sm font-semibold outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                {...open}
-              >
-                {work.title}
-              </a>
-            ) : (
+        </TableCell>
+        <TableCell className="group/resume relative [@media(hover:none)]:pr-12">
+          <div className="flex min-w-0 items-center gap-2">
+            <FavoriteButton
+              work={work}
+              onChange={(favorite) =>
+                void runCommand({ type: "editWork", id: work.id, patch: { favorite } })
+              }
+            />
+            <WorkCover title={work.title} cover={work.cover} className="h-9 w-[26px]" />
+            <div className="min-w-0">
               <span title={work.title} className="block truncate font-semibold">
                 {work.title}
               </span>
-            )}
-            <DetailLine work={work} sagas={names.sagas} />
+              <DetailLine work={work} names={names} inSaga={inSaga} />
+            </div>
           </div>
-        </div>
-      </TableCell>
-      <TableCell>{groupLabel(groupOf(work))}</TableCell>
-      <TableCell>
-        <WorkProgress work={work} />
-      </TableCell>
-      <TableCell>
-        <Rating work={work} />
-      </TableCell>
-      <TableCell>
-        <RowTags work={work} labels={names.tags} actions={actions} />
-      </TableCell>
-      <TableCell className="break-words text-muted-foreground text-xs">
-        {sitesOf(work, names.sites).join(", ")}
-      </TableCell>
-      <TableCell className="text-muted-foreground text-xs">
-        <LastRead at={work.lastReadAt} />
-      </TableCell>
-      <TableCell>
-        {target && (
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            aria-label={t("optResume", work.title)}
-            title={t("optColResume")}
-            {...open}
-          >
-            <PlayIcon />
-          </Button>
+          <ResumeButton work={work} className="top-1/2 right-2 -translate-y-1/2" />
+        </TableCell>
+        {showType && (
+          <TableCell className="truncate" title={names.types.get(work.typeId)}>
+            {names.types.get(work.typeId) ?? (
+              <span className="text-muted-foreground">{t("typeNone")}</span>
+            )}
+          </TableCell>
         )}
-      </TableCell>
-    </TableRow>
+        <TableCell>{groupLabel(groupOf(work))}</TableCell>
+        <TableCell>
+          <div className="flex w-28 flex-col gap-1.5">
+            <span className="text-[13px]">{progressText(work)}</span>
+            <ProgressBar work={work} />
+          </div>
+        </TableCell>
+        <TableCell>
+          <Rating work={work} />
+        </TableCell>
+        <TableCell>
+          <RowTags work={work} labels={names.tags} />
+        </TableCell>
+        <TableCell className="break-words text-muted-foreground text-xs">
+          {sitesOf(work, names.sites).join(", ")}
+        </TableCell>
+        <TableCell className="text-muted-foreground text-xs">
+          <LastRead at={work.lastReadAt} />
+        </TableCell>
+        <TableCell>
+          <ExpandButton work={work} open={open} onExpand={() => actions.expand(work.id, section)} />
+        </TableCell>
+      </TableRow>
+      {library && (
+        <TableRow className="bg-muted/40 hover:bg-muted/40">
+          <TableCell colSpan={COLUMNS + Number(showType)} className="px-5 pt-3 pb-3.5">
+            <WorkDetails work={work} library={library} />
+          </TableCell>
+        </TableRow>
+      )}
+    </>
   );
 });
 
-function sagaText({ saga }: Work, sagas: Names["sagas"]): string | null {
-  const title = saga && sagas.get(saga.id);
-  if (!saga || !title) {
-    return null;
-  }
-  return saga.volume === null ? title : t("optSagaVolume", [title, String(saga.volume)]);
-}
-
-function Rating({ work }: { work: Work }) {
-  const slider = useRatingDraft(work.rating, (rating) =>
-    runCommand({ type: "editWork", id: work.id, patch: { rating } }),
-  );
-  return (
-    <div className="flex items-center gap-1.5">
-      <StarRating {...slider} size="sm" label={t("ratingOf", work.title)} />
-      <span aria-hidden="true" className="font-semibold tabular-nums">
-        {slider.rating !== null && ratingNumber(slider.rating)}
-      </span>
-    </div>
-  );
-}
-
-/** Authors and saga, on one line. */
-function DetailLine({ work, sagas }: { work: Work; sagas: Names["sagas"] }) {
-  const line = [work.authors?.join(", "), sagaText(work, sagas)].filter(Boolean).join(" · ");
-  return line ? (
-    <span title={line} className="block truncate text-muted-foreground text-xs">
-      {line}
-    </span>
-  ) : null;
-}
-
-function WorkProgress({ work }: { work: Work }) {
-  const read = countRead(work);
-  const share = readShare(work);
-  const again = rereadOf(work);
-  const counted =
-    work.total === null
-      ? plural(read, t("optProgressOne", String(read)), t("optProgressMany", String(read)))
-      : t("optProgress", [String(read), String(work.total)]);
-  const text = again
-    ? t("optProgressAgain", [String(again.chapter), String(maxRead(work))])
-    : counted;
-  const percent = again ? progressPercent(work) : share && share * 100;
-  return (
-    <div className="flex w-32 flex-col gap-1.5">
-      <span className="text-[13px]">{text}</span>
-      {percent !== null && (
-        <Progress
-          aria-hidden="true"
-          value={percent}
-          reach={again ? (reachPercent(work) ?? percent) : percent}
-          tone={percent === 100 ? "success" : "default"}
-        />
-      )}
-    </div>
-  );
-}
-
-function LastRead({ at }: { at: number | null }) {
-  if (at === null) {
-    return t("optNever");
-  }
-  const language = getLanguage();
-  const date = new Date(at);
-  return (
-    <time dateTime={date.toISOString()} title={date.toLocaleString(language)}>
-      {relativeDay(at, Date.now(), language)}
-    </time>
-  );
-}
-
-function RowTags({
+function ExpandButton({
   work,
-  labels,
-  actions,
+  open,
+  onExpand,
 }: {
   work: Work;
-  labels: Names["tags"];
-  actions: RowActions;
+  open: boolean;
+  onExpand: () => void;
 }) {
-  const labelOf = (tag: string) => labels.get(tag) ?? tag;
-  const more = work.tags.slice(SHOWN_TAGS).map(labelOf);
+  const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
+  const label = t(open ? "optCollapse" : "optExpand", work.title);
   return (
-    <div className="flex items-center gap-1">
-      {work.tags.slice(0, SHOWN_TAGS).map((tag) => (
-        <Button
-          key={tag}
-          variant="secondary"
-          size="xs"
-          className="min-w-0 max-w-24 shrink rounded-full font-normal"
-          aria-label={t("optTagFilter", labelOf(tag))}
-          title={labelOf(tag)}
-          onClick={() => actions.filterTag(tag)}
-        >
-          <span className="truncate">{labelOf(tag)}</span>
-        </Button>
-      ))}
-      {more.length > 0 && (
-        <span title={more.join(", ")} className="text-muted-foreground text-xs">
-          <span aria-hidden="true">+{more.length}</span>
-          <span className="sr-only">
-            {t("optMoreTags", [String(more.length), more.join(", ")])}
-          </span>
-        </span>
-      )}
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t("optTagsOfRow", work.title)}
-        title={t("optEditTags")}
-        onClick={() => actions.editTags(work.id)}
-      >
-        <PlusIcon />
-      </Button>
-    </div>
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-expanded={open}
+      aria-label={label}
+      title={label}
+      onClick={onExpand}
+    >
+      <Chevron />
+    </Button>
   );
 }
