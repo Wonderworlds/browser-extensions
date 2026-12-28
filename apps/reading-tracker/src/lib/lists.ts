@@ -2,6 +2,7 @@ import { defineValidatedItem, type ValidatedStorageItem } from "@repo/extension-
 import { z } from "@/lib/zod";
 import { t } from "./i18n";
 import type { Library, Site } from "./model";
+import { passwordDigestSchema } from "./password";
 import { defineLibraryItem, libraryItem } from "./storage";
 
 /**
@@ -19,13 +20,16 @@ export const readingListSchema = z.object({
   id: z.string().min(1).max(100),
   /** null: never renamed (default list only). */
   name: listNameSchema.nullable(),
+  /** Asked in each window that opens the list. Never on the default list. */
+  password: passwordDigestSchema.optional(),
 });
 export type ReadingList = z.infer<typeof readingListSchema>;
 
 export const listsSchema = z
   .array(readingListSchema)
   .max(MAX_LISTS)
-  .refine((lists) => lists[0]?.id === MAIN_LIST, "The default list comes first");
+  .refine((lists) => lists[0]?.id === MAIN_LIST, "The default list comes first")
+  .refine((lists) => !lists[0]?.password, "The default list has no password");
 
 /** READ ONLY outside the background. The default list is always the first one. */
 export const listsItem = defineValidatedItem("local:lists", {
@@ -59,6 +63,9 @@ export function libraryItemOf(listId: string): ValidatedStorageItem<Library> {
   }
   return item;
 }
+
+export const isProtected = ({ password }: Pick<ReadingList, "password">): boolean =>
+  password !== undefined;
 
 export const listName = ({ name }: Pick<ReadingList, "name">): string => name ?? t("panelTitle");
 

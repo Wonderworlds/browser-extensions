@@ -433,3 +433,70 @@ test("shows the list of the window, and lets another one be chosen", async () =>
   expect(chosen).toEqual([{ tabId: 1, listId: "evening" }]);
   await listsItem.setValue([{ id: "main", name: null }]);
 });
+
+test("asks for the password of a protected list, and locks it again", async () => {
+  const digest = { salt: "s", hash: "h", iterations: 1 };
+  await listsItem.setValue([
+    { id: "main", name: null },
+    { id: "evening", name: "Soirée", password: digest },
+  ]);
+  const night = makeWork({ id: "night", title: "Nuit d’ambre", lastReadAt: 1 });
+  await libraryItemOf("evening").setValue({ ...EMPTY_LIBRARY, works: { night } });
+  let current = "main";
+  let password = "moon";
+  spyOn(messaging, "sendMessage").mockImplementation((async (type: string, data: unknown) => {
+    const given = data as { listId: string; password?: string };
+    if (type === "list.current") {
+      return current;
+    }
+    if (type === "list.protect") {
+      password = given.password ?? "";
+      return true;
+    }
+    if (type !== "list.choose") {
+      return answer(type, data);
+    }
+    if (given.listId === "evening" && given.password !== password) {
+      return false;
+    }
+    current = given.listId;
+    await windowListsItem.setValue({ windows: { "1": current }, moves: 0 });
+    return true;
+  }) as typeof messaging.sendMessage);
+  await show();
+  await screen.findByText("Brume de fer");
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const choose = async () => {
+    const menu = screen.getByRole("button", { name: "Changer de liste, Ma lecture" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Soirée/ }));
+    await screen.findByText("Ouvrir « Soirée »");
+  };
+  await choose();
+  expect(screen.queryByText("Brume de fer")).toBeNull();
+  click("Ouvrir");
+  await screen.findByText("Saisissez le mot de passe.");
+  type("Mot de passe", "sun");
+  click("Ouvrir");
+  await screen.findByText("Mot de passe incorrect.");
+  type("Mot de passe", "moon");
+  click("Ouvrir");
+  await screen.findByText("Nuit d’ambre");
+  click("Verrouiller");
+  await screen.findByText("Brume de fer");
+  expect(screen.queryByText("Nuit d’ambre")).toBeNull();
+
+  await choose();
+  click("Mot de passe oublié ?");
+  type("Nouveau mot de passe", "star");
+  type("Répéter le mot de passe", "stat");
+  click("Remplacer et ouvrir");
+  await screen.findByText("Les deux mots de passe sont différents.");
+  type("Répéter le mot de passe", "star");
+  click("Remplacer et ouvrir");
+  await screen.findByText("Nuit d’ambre");
+  expect(password).toBe("star");
+  await listsItem.setValue([{ id: "main", name: null }]);
+});

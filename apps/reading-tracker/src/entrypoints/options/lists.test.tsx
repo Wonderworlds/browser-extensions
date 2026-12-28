@@ -8,13 +8,21 @@ import { LibraryPage } from "./LibraryPage";
 import { ListsSection } from "./ListsSection";
 import { ListContext } from "./list-context";
 
+/** Password "moon" is the right one. */
+const reply = (type: string, data: unknown) => {
+  const { password, current } = data as { password?: string; current?: string };
+  if (type === "list.protect") {
+    return current === undefined || current === "moon";
+  }
+  return { undo: "u", listId: "new", refused: password !== undefined && password !== "moon" };
+};
 let sent: [type: string, data: unknown][] = [];
 let send: ReturnType<typeof spyOn>;
 beforeEach(async () => {
   sent = [];
   send = spyOn(messaging, "sendMessage").mockImplementation(((type: string, data: unknown) => {
     sent.push([type, data]);
-    return Promise.resolve({ undo: "u", listId: "new" });
+    return Promise.resolve(reply(type, data));
   }) as typeof messaging.sendMessage);
   await listsItem.setValue([
     { id: MAIN_LIST, name: null },
@@ -77,4 +85,44 @@ test("moves the selected works, after telling what happens to the sites", async 
   await waitFor(() =>
     expect(sent).toEqual([["list.move", { from: MAIN_LIST, to: "evening", workIds: ["b"] }]]),
   );
+});
+
+test("protects a list, then changes or removes its password", async () => {
+  render(<ListsSection />);
+  fireEvent.click(await screen.findByRole("button", { name: "Protéger « Soirée »" }));
+  expect(screen.queryByRole("button", { name: "Protéger « Ma lecture »" })).toBeNull();
+  const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.click(button("Protéger"));
+  expect(screen.getByRole("alert").textContent).toBe("Choisissez un mot de passe.");
+  type("Nouveau mot de passe", "moon");
+  type("Répéter le mot de passe", "moo");
+  fireEvent.click(button("Protéger"));
+  expect(screen.getByRole("alert").textContent).toBe("Les deux mots de passe sont différents.");
+  type("Répéter le mot de passe", "moon");
+  fireEvent.click(button("Protéger"));
+  await waitFor(() =>
+    expect(sent).toEqual([
+      ["list.protect", { listId: "evening", password: "moon", forgotten: false }],
+    ]),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  sent = [];
+  const password = { salt: "s", hash: "h", iterations: 1 };
+  await listsItem.setValue([
+    { id: MAIN_LIST, name: null },
+    { id: "evening", name: "Soirée", password },
+  ]);
+  fireEvent.click(await screen.findByRole("button", { name: "Mot de passe de « Soirée »" }));
+  type("Mot de passe actuel", "sun");
+  fireEvent.click(button("Enregistrer"));
+  await screen.findByText("Mot de passe incorrect.");
+  type("Mot de passe actuel", "moon");
+  fireEvent.click(button("Enregistrer"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent.at(-1)).toEqual([
+    "list.protect",
+    { listId: "evening", password: null, current: "moon" },
+  ]);
 });

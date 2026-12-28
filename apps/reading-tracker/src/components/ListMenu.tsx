@@ -10,9 +10,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, LockIcon } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { listName, listsItem, MAIN_LIST } from "@/lib/lists";
+import { isProtected, listName, listsItem, MAIN_LIST, type ReadingList } from "@/lib/lists";
+
+function detailOf(list: ReadingList, isOpen: boolean): string | null {
+  if (list.id === MAIN_LIST) {
+    return t("listDefault");
+  }
+  if (!isProtected(list)) {
+    return null;
+  }
+  return t(isOpen ? "listOpenHere" : "listLocked");
+}
 
 /** Name of the list shown by the window, which opens the choice of another one. */
 export function ListMenu({
@@ -21,7 +31,8 @@ export function ListMenu({
   onManage,
 }: {
   listId: string;
-  onChoose: (listId: string) => void;
+  /** Another list than the current one. A protected one is not open yet. */
+  onChoose: (list: ReadingList) => void;
   onManage: () => void;
 }) {
   const [lists] = useStorageItem(listsItem);
@@ -45,17 +56,27 @@ export function ListMenu({
         <DropdownMenuLabel className="text-muted-foreground text-xs">
           {t("listOfWindow")}
         </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={listId} onValueChange={onChoose}>
-          {lists.map((list) => (
-            <DropdownMenuRadioItem key={list.id} value={list.id}>
-              <span className="min-w-0">
-                <span className="block truncate">{listName(list)}</span>
-                {list.id === MAIN_LIST && (
-                  <span className="block text-muted-foreground text-xs">{t("listDefault")}</span>
-                )}
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
+        <DropdownMenuRadioGroup
+          value={listId}
+          onValueChange={(chosen) => {
+            const list = lists.find((item) => item.id === chosen);
+            if (list && chosen !== listId) {
+              onChoose(list);
+            }
+          }}
+        >
+          {lists.map((list) => {
+            const detail = detailOf(list, list.id === listId);
+            return (
+              <DropdownMenuRadioItem key={list.id} value={list.id}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{listName(list)}</span>
+                  {detail && <span className="block text-muted-foreground text-xs">{detail}</span>}
+                </span>
+                {isProtected(list) && list.id !== listId && <LockIcon aria-hidden="true" />}
+              </DropdownMenuRadioItem>
+            );
+          })}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onManage}>{t("listManage")}</DropdownMenuItem>

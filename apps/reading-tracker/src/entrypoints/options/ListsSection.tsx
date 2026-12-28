@@ -10,11 +10,12 @@ import {
 } from "@repo/ui/components/dialog";
 import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
-import { PlusIcon } from "lucide-react";
+import { LockIcon, PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { t } from "@/lib/i18n";
 import {
   isNameTaken,
+  isProtected,
   libraryItemOf,
   listName,
   listNameSchema,
@@ -25,10 +26,18 @@ import {
 } from "@/lib/lists";
 import { messaging } from "@/lib/protocol";
 import { announce, attempt } from "./actions";
+import { NewPassword, PasswordDialog } from "./PasswordDialog";
 import { Box, Line, Section } from "./Section";
 import { releaseSites } from "./use-permissions";
 
-type Asked = { kind: "create" } | { kind: "rename" | "remove"; list: ReadingList };
+type Asked = { kind: "create" } | { kind: "rename" | "protect" | "remove"; list: ReadingList };
+
+function detailOf(list: ReadingList): string {
+  if (list.id === MAIN_LIST) {
+    return t("listDefaultText");
+  }
+  return t(isProtected(list) ? "listLocked" : "listNoPassword");
+}
 
 async function removeList(list: ReadingList): Promise<void> {
   const { sites } = await libraryItemOf(list.id).getValue();
@@ -48,30 +57,41 @@ export function ListsSection() {
         {lists.map((list) => {
           const name = listName(list);
           return (
-            <Line
-              key={list.id}
-              title={name}
-              text={list.id === MAIN_LIST ? t("listDefaultText") : undefined}
-            >
-              <Button
-                size="sm"
-                variant="outline"
-                aria-label={t("listRenameOne", name)}
-                onClick={() => setAsked({ kind: "rename", list })}
-              >
-                {t("listRename")}
-              </Button>
-              {list.id !== MAIN_LIST && (
+            <Line key={list.id} title={name} text={detailOf(list)}>
+              <div className="flex flex-wrap items-center gap-2">
+                {isProtected(list) && (
+                  <LockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                )}
                 <Button
                   size="sm"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  aria-label={t("listRemoveOne", name)}
-                  onClick={() => setAsked({ kind: "remove", list })}
+                  variant="outline"
+                  aria-label={t("listRenameOne", name)}
+                  onClick={() => setAsked({ kind: "rename", list })}
                 >
-                  {t("listRemove")}
+                  {t("listRename")}
                 </Button>
-              )}
+                {list.id !== MAIN_LIST && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label={t(isProtected(list) ? "passwordOf" : "listProtectOne", name)}
+                    onClick={() => setAsked({ kind: "protect", list })}
+                  >
+                    {t(isProtected(list) ? "password" : "listProtect")}
+                  </Button>
+                )}
+                {list.id !== MAIN_LIST && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    aria-label={t("listRemoveOne", name)}
+                    onClick={() => setAsked({ kind: "remove", list })}
+                  >
+                    {t("listRemove")}
+                  </Button>
+                )}
+              </div>
             </Line>
           );
         })}
@@ -85,6 +105,7 @@ export function ListsSection() {
         <PlusIcon />
         {t("listNew")}
       </Button>
+      {asked?.kind === "protect" && <PasswordDialog list={asked.list} onClose={close} />}
       {asked?.kind === "remove" && <RemoveDialog list={asked.list} onClose={close} />}
       {(asked?.kind === "create" || asked?.kind === "rename") && (
         <NameDialog
@@ -111,6 +132,9 @@ function NameDialog({
   const [text, setText] = useState(list ? listName(list) : "");
   const [error, setError] = useState<string | null>(null);
 
+  const [password, setPassword] = useState({ password: "", again: "" });
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
   const submit = async () => {
     const name = listNameSchema.safeParse(text);
     if (!name.success) {
@@ -121,11 +145,18 @@ function NameDialog({
       setError(t("listNameTaken"));
       return;
     }
+    if (password.password !== password.again) {
+      setPasswordError(t("passwordDifferent"));
+      return;
+    }
     const done = await attempt(async () => {
       if (list) {
         await messaging.sendMessage("list.rename", { listId: list.id, name: name.data });
       } else {
-        await messaging.sendMessage("list.create", { name: name.data });
+        await messaging.sendMessage("list.create", {
+          name: name.data,
+          ...(password.password ? { password: password.password } : {}),
+        });
       }
       return true;
     });
@@ -168,6 +199,17 @@ function NameDialog({
               </p>
             )}
           </div>
+          {!list && (
+            <NewPassword
+              label={t("passwordOptional")}
+              {...password}
+              error={passwordError}
+              onChange={(next) => {
+                setPassword(next);
+                setPasswordError(null);
+              }}
+            />
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t("cancel")}

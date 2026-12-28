@@ -49,8 +49,10 @@ export interface PanelActions {
   /** Tags given by the site to the work of the page, or to the one at `url`. */
   siteTags: (url?: string) => Promise<string[] | null>;
   setPeek: (peek: boolean) => Promise<void>;
-  /** Shows another list in this window. */
-  chooseList: (listId: string) => Promise<void>;
+  /** Shows another list in this window. false: wrong password. undefined: it failed. */
+  chooseList: (listId: string, password?: string) => Promise<boolean | undefined>;
+  /** Replaces a forgotten password. */
+  resetPassword: (listId: string, password: string) => Promise<boolean | undefined>;
 }
 
 export interface Panel {
@@ -174,8 +176,24 @@ function createActions(tabId: number | null, listId: string, framed: boolean): P
         ? null
         : messaging.sendMessage("page.tags", { tabId, ...(url === undefined ? {} : { url }) }),
     setPeek: (peek) => send(() => messaging.sendMessage("reading.peek", { ...tab, peek })),
-    chooseList: (chosen) =>
-      send(() => messaging.sendMessage("list.choose", { ...tab, listId: chosen })),
+    chooseList: (chosen, password) => {
+      toast.dismiss(); // A message may name a work of the list left.
+      return attempt<boolean | undefined>(
+        () =>
+          messaging.sendMessage("list.choose", {
+            ...tab,
+            listId: chosen,
+            ...(password === undefined ? {} : { password }),
+          }),
+        undefined,
+      );
+    },
+    resetPassword: (forgotten, password) =>
+      attempt<boolean | undefined>(
+        () =>
+          messaging.sendMessage("list.protect", { listId: forgotten, password, forgotten: true }),
+        undefined,
+      ),
   };
 }
 

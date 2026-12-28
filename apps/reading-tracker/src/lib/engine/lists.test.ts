@@ -148,6 +148,87 @@ describe("a list per window", () => {
   });
 });
 
+describe("a protected list", () => {
+  const protect = (tabId: number, change: object) =>
+    world.fromFrame(tabId, "list.protect", { listId: evening, ...change });
+  const choose = (tabId: number, listId: string, password?: string) =>
+    world.fromFrame(tabId, "list.choose", { listId, ...(password ? { password } : {}) });
+
+  test("is asked its password in each window, until it is locked", async () => {
+    const [first, second] = [await openTab(1), await openTab(2)];
+    expect(await protect(second, { password: "moon" })).toBe(true);
+    // Open where it was, and closed elsewhere.
+    expect((await world.state(second)).workId).toBe("hers");
+    expect(await choose(first, evening)).toBe(false);
+    expect(await choose(first, evening, "sun")).toBe(false);
+    expect((await world.state(first)).workId).toBe("mine");
+    expect(await choose(first, evening, "moon")).toBe(true);
+    expect((await world.state(first)).workId).toBe("hers");
+
+    await choose(first, "main");
+    expect((await world.state(first)).workId).toBe("mine");
+    expect(await choose(first, evening)).toBe(false);
+  });
+
+  test("leaves nothing in the tabs of a window once locked", async () => {
+    const tabId = await openTab(2);
+    await protect(tabId, { password: "moon" });
+    await world.fromFrame(tabId, "nav.openWork", { workId: "hers", newTab: false });
+    await choose(tabId, "main");
+    const state = await world.state(tabId);
+    expect(state.back).toBeNull();
+    expect(JSON.stringify(state)).not.toContain("hers");
+  });
+
+  test("a window that is closed locks it", async () => {
+    const tabId = await openTab(2);
+    await protect(tabId, { password: "moon" });
+    world.events.windowRemoved.emit(2);
+    await settled();
+    expect(await world.fromFrame(tabId, "list.current", {})).toBe("main");
+    expect(await choose(tabId, evening)).toBe(false);
+  });
+
+  test("its password is changed with the current one, or replaced when forgotten", async () => {
+    const tabId = await openTab(1);
+    await protect(tabId, { password: "moon" });
+    expect(await protect(tabId, { password: null })).toBe(false);
+    expect(await protect(tabId, { password: "sun", current: "star" })).toBe(false);
+    expect(await protect(tabId, { password: "sun", current: "moon" })).toBe(true);
+    expect(await choose(tabId, evening, "moon")).toBe(false);
+    expect(await protect(tabId, { password: "star", forgotten: true })).toBe(true);
+    expect(await choose(tabId, evening, "star")).toBe(true);
+    expect((await eveningLibrary()).works["hers"]).toBeDefined();
+    expect(await protect(tabId, { password: null, current: "star" })).toBe(true);
+    expect((await listsItem.getValue())[1]).toEqual({ id: evening, name: "Soirée" });
+  });
+
+  test("receives works only with its password; its name can change", async () => {
+    const tabId = await openTab(1);
+    await protect(tabId, { password: "moon" });
+    const move = { from: "main", to: evening, workIds: ["mine"] };
+    expect(await world.fromFrame(tabId, "list.move", move)).toEqual({ undo: null, refused: true });
+    expect((await libraryItem.getValue()).works["mine"]).toBeDefined();
+    await world.fromFrame(tabId, "list.move", { ...move, password: "moon" });
+    expect((await libraryItem.getValue()).works).toEqual({});
+    await world.fromFrame(tabId, "list.rename", { listId: evening, name: "Nuit" });
+    expect(await choose(tabId, evening)).toBe(false);
+  });
+
+  test("can be created protected; the default list never is", async () => {
+    const tabId = await openTab(1);
+    const made = await world.fromFrame(tabId, "list.create", { name: "Secret", password: "moon" });
+    const { listId } = made as { listId: string };
+    expect(await choose(tabId, listId)).toBe(false);
+    expect(JSON.stringify(await listsItem.getValue())).not.toContain("moon");
+    const change = { listId: "main", password: "moon" };
+    await expect(world.fromFrame(tabId, "list.protect", change)).rejects.toThrow("default");
+    await expect(
+      world.fromPage(tabId, "list.choose", { listId: evening, password: "moon" }),
+    ).rejects.toThrow("refused");
+  });
+});
+
 describe("managing the lists", () => {
   test("names are unique, and the default list can only be renamed", async () => {
     const tabId = await openTab(1);

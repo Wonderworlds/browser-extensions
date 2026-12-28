@@ -3,6 +3,7 @@ import { z } from "@/lib/zod";
 import { commandSchema } from "./commands";
 import { listNameSchema } from "./lists";
 import { analysisSchema, chapterNumber, originSchema, scannedListSchema, webUrl } from "./model";
+import { passwordSchema } from "./password";
 import { pickedSchema, pickTargetSchema, toastSchema } from "./tab-state";
 
 const id = z.string().min(1).max(100);
@@ -48,16 +49,43 @@ export const messaging = defineMessaging({
 
   /** List shown by the window of the tab. */
   "list.current": { input: tab, output: id },
-  /** Shows a list in the window of the tab. */
-  "list.choose": { input: tab.extend({ listId: id }), output: done },
-  "list.create": { input: z.object({ name: listNameSchema }), output: z.object({ listId: id }) },
+  /**
+   * Shows a list in the window of the tab. A protected one stays open there until another one is
+   * chosen or the window is closed. false: wrong password.
+   */
+  "list.choose": {
+    input: tab.extend({ listId: id, password: passwordSchema.optional() }),
+    output: z.boolean(),
+  },
+  "list.create": {
+    input: z.object({ name: listNameSchema, password: passwordSchema.optional() }),
+    output: z.object({ listId: id }),
+  },
+  /**
+   * Sets, changes or removes (null) the password of a list. `current` is needed when it has one,
+   * unless `forgotten`. false: wrong current password.
+   */
+  "list.protect": {
+    input: z.object({
+      listId: id,
+      password: passwordSchema.nullable(),
+      current: passwordSchema.optional(),
+      forgotten: z.boolean().optional(),
+    }),
+    output: z.boolean(),
+  },
   "list.rename": { input: z.object({ listId: id, name: listNameSchema }), output: done },
   /** For good, with its works. */
   "list.remove": { input: z.object({ listId: id }), output: done },
-  /** Moves works. `undo` as above. */
+  /** Moves works. `undo` as above. `refused`: wrong password of the list `to`. */
   "list.move": {
-    input: z.object({ from: id, to: id, workIds: z.array(id).min(1) }),
-    output: z.object({ undo: z.string().nullable() }),
+    input: z.object({
+      from: id,
+      to: id,
+      workIds: z.array(id).min(1),
+      password: passwordSchema.optional(),
+    }),
+    output: z.object({ undo: z.string().nullable(), refused: z.boolean() }),
   },
 
   /** Opens what `resumeTarget` says, in the current tab unless `newTab` (ctrl+click). */

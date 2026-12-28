@@ -5,11 +5,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, LockIcon } from "lucide-react";
 import { useState } from "react";
 import { STATE_KEYS } from "@/components/work-text";
 import { plural, t } from "@/lib/i18n";
-import { listName, type ReadingList } from "@/lib/lists";
+import { isProtected, listName, type ReadingList } from "@/lib/lists";
 import type { Library, WorkState } from "@/lib/model";
 import { runCommand } from "./actions";
 import { useOpenList } from "./list-context";
@@ -87,7 +87,8 @@ export function SelectionBar({
           <DropdownMenuContent align="start" className="max-w-72">
             {others.map((list) => (
               <DropdownMenuItem key={list.id} onSelect={() => setTarget(list)}>
-                <span className="truncate">{listName(list)}</span>
+                <span className="min-w-0 flex-1 truncate">{listName(list)}</span>
+                {isProtected(list) && <LockIcon aria-label={t("listLocked")} />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

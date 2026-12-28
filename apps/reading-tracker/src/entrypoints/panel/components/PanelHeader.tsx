@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { ListMenu } from "@/components/ListMenu";
 import { t } from "@/lib/i18n";
+import { isProtected, type ReadingList } from "@/lib/lists";
 import { usePanel, type View } from "../lib/use-panel";
 
 const TITLES = {
@@ -15,7 +16,16 @@ const TITLES = {
   add: "panelAddTitle",
 } as const satisfies Record<Exclude<View["kind"], "library">, string>;
 
-export function PanelHeader({ view, docked }: { view: View["kind"]; docked: boolean }) {
+export function PanelHeader({
+  view,
+  docked,
+  onAsk,
+}: {
+  view: View["kind"];
+  docked: boolean;
+  /** The password of this list is needed; null when another list was chosen instead. */
+  onAsk: (list: ReadingList | null) => void;
+}) {
   const { actions, go, tabId, listId } = usePanel();
   return (
     <header className="flex h-13 shrink-0 items-center gap-1 border-b px-3">
@@ -34,7 +44,12 @@ export function PanelHeader({ view, docked }: { view: View["kind"]; docked: bool
         {view === "library" ? (
           <ListMenu
             listId={listId}
-            onChoose={(chosen) => void actions.chooseList(chosen)}
+            onChoose={(list) => {
+              onAsk(isProtected(list) ? list : null);
+              if (!isProtected(list)) {
+                void actions.chooseList(list.id);
+              }
+            }}
             onManage={() => void actions.options("settings")}
           />
         ) : (

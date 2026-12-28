@@ -64,6 +64,13 @@ from its name at the top of the panel or of the options; a new window always ope
 and a dot on the icon tells that another one is open. Works selected in the table can be moved to
 another list, with their progress. An export contains the open list only.
 
+A list other than the default one can have a password. It is asked in each window that opens the
+list, which stays open there until _Lock_, another choice, or the end of the window. The password
+hides the list and does not encrypt it: only its digest is kept, but the library stays readable in
+the files of the browser, and in a file exported. An extension cannot check who is there (no access
+to the password of the computer), so "Forgotten password" simply replaces it, until lists can be
+tied to an account.
+
 A transaction of the background always names its list, most often the one of the window of a tab:
 nothing falls back to the default list when it cannot be known. The permission of a site is shared
 by the lists, and given back when none of them follows it.

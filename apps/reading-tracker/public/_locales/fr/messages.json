@@ -2555,7 +2555,7 @@
     "message": "Par défaut"
   },
   "listDefaultText": {
-    "message": "Liste par défaut, ouverte dans chaque nouvelle fenêtre"
+    "message": "Liste par défaut, toujours ouverte sans mot de passe"
   },
   "listManage": {
     "message": "Créer ou gérer les listes"
@@ -2578,7 +2578,7 @@
     "message": "Nom"
   },
   "listNameText": {
-    "message": "Ce nom est visible dans le choix des listes."
+    "message": "Ce nom reste visible dans le choix des listes, même si la liste est protégée."
   },
   "listNameEmpty": {
     "message": "Donnez un nom à la liste."
@@ -2722,6 +2722,118 @@
     }
   },
   "optBackupList": {
-    "message": "Le fichier contient cette liste seulement."
+    "message": "Le fichier contient cette liste seulement. Il n’est pas protégé : toute personne qui l’ouvre peut la lire."
+  },
+  "password": {
+    "message": "Mot de passe"
+  },
+  "passwordOf": {
+    "message": "Mot de passe de « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "passwordCurrent": {
+    "message": "Mot de passe actuel"
+  },
+  "passwordNew": {
+    "message": "Nouveau mot de passe"
+  },
+  "passwordAgain": {
+    "message": "Répéter le mot de passe"
+  },
+  "passwordOptional": {
+    "message": "Mot de passe (facultatif)"
+  },
+  "passwordEmpty": {
+    "message": "Saisissez le mot de passe."
+  },
+  "passwordChoose": {
+    "message": "Choisissez un mot de passe."
+  },
+  "passwordWrong": {
+    "message": "Mot de passe incorrect."
+  },
+  "passwordDifferent": {
+    "message": "Les deux mots de passe sont différents."
+  },
+  "passwordForgotten": {
+    "message": "Mot de passe oublié ?"
+  },
+  "passwordForgottenTitle": {
+    "message": "Mot de passe oublié"
+  },
+  "passwordForgottenText": {
+    "message": "Choisissez-en un nouveau. Les œuvres de la liste sont conservées."
+  },
+  "passwordReplace": {
+    "message": "Remplacer et ouvrir"
+  },
+  "passwordChangeText": {
+    "message": "Laissez le nouveau mot de passe vide pour retirer la protection."
+  },
+  "passwordLimits": {
+    "message": "Il évite les regards indiscrets, sans chiffrer les données : une personne qui utilise ce navigateur peut le remplacer avec « Mot de passe oublié »."
+  },
+  "listProtect": {
+    "message": "Protéger"
+  },
+  "listProtectOne": {
+    "message": "Protéger « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listProtectText": {
+    "message": "Il sera demandé dans chaque fenêtre où vous ouvrez cette liste."
+  },
+  "listProtected": {
+    "message": "Liste « $P1$ » protégée",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listUnprotected": {
+    "message": "Mot de passe de « $P1$ » retiré",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listLocked": {
+    "message": "Protégée"
+  },
+  "listOpenHere": {
+    "message": "Protégée, ouverte ici"
+  },
+  "listNoPassword": {
+    "message": "Sans mot de passe"
+  },
+  "listLock": {
+    "message": "Verrouiller"
+  },
+  "listOpenBar": {
+    "message": "Ouverte dans cette fenêtre"
+  },
+  "listOpen": {
+    "message": "Ouvrir"
+  },
+  "listOpenAsk": {
+    "message": "Ouvrir « $P1$ »",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listOpenText": {
+    "message": "Elle s’ouvrira dans cette fenêtre seulement, jusqu’à sa fermeture."
   }
 }

@@ -1,12 +1,10 @@
 import { cn } from "@repo/ui/lib/utils";
 import { useEffect, useSyncExternalStore } from "react";
-import { ListMenu } from "@/components/ListMenu";
 import { useLibrary, useListId } from "@/lib/hooks";
 import { t } from "@/lib/i18n";
-import { messaging } from "@/lib/protocol";
 import { useTheme } from "@/lib/use-theme";
-import { attempt } from "./actions";
 import { LibraryPage } from "./LibraryPage";
+import { ListChoice } from "./ListChoice";
 import { ListContext } from "./list-context";
 import { SettingsPage } from "./SettingsPage";
 
@@ -41,19 +39,7 @@ export function App() {
           <NavLink href="#settings" current={section === "settings"}>
             {t("optSettings")}
           </NavLink>
-          {listId !== null && (
-            <div className="ml-auto min-w-0">
-              <ListMenu
-                listId={listId}
-                onChoose={(chosen) =>
-                  void attempt(() => messaging.sendMessage("list.choose", { listId: chosen }))
-                }
-                onManage={() => {
-                  location.hash = "settings";
-                }}
-              />
-            </div>
-          )}
+          {listId !== null && <ListChoice listId={listId} />}
         </nav>
       </header>
       {loaded && listId !== null && (

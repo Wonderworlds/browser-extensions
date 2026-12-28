@@ -5,7 +5,15 @@ import { settings, tabStates } from "../storage";
 import { EMPTY_TAB, type TabState } from "../tab-state";
 import { onSiteGranted, onSiteMoved, openPermissionWindow } from "./follow-site";
 import { learnWork, siteTags } from "./learning";
-import { chooseList, createList, currentList, moveToList, removeList, renameList } from "./lists";
+import {
+  chooseList,
+  createList,
+  currentList,
+  moveToList,
+  protectList,
+  removeList,
+  renameList,
+} from "./lists";
 import { activeTab, goBack, openIn, openOptions } from "./nav";
 import { originOf } from "./origins";
 import { closePanel, dockPanel, showPanel } from "./panel";
@@ -113,17 +121,21 @@ export function registerHandlers(): void {
   );
   onMessage(
     "list.choose",
-    trusted(async ({ tabId, listId }, sender) => {
+    trusted(async ({ tabId, listId, password }, sender) => {
       const place = await placeOf(sender, tabId);
       if (place === null) {
         throw new Error("No window given");
       }
-      return nothing(chooseList(place, listId));
+      return chooseList(place, listId, password);
     }),
   );
   onMessage(
     "list.create",
-    trusted(({ name }) => createList(name)),
+    trusted(({ name, password }) => createList(name, password)),
+  );
+  onMessage(
+    "list.protect",
+    trusted(({ listId, ...change }) => protectList(listId, change)),
   );
   onMessage(
     "list.rename",
@@ -135,7 +147,7 @@ export function registerHandlers(): void {
   );
   onMessage(
     "list.move",
-    trusted(({ from, to, workIds }) => moveToList(from, to, workIds)),
+    trusted(({ from, to, workIds, password }) => moveToList(from, to, workIds, password)),
   );
 
   onMessage(

@@ -10,6 +10,7 @@ import {
   windowListsItem,
 } from "../lists";
 import { moveWorks } from "../move";
+import { digestPassword, isPassword } from "../password";
 import { markTabs } from "./badge";
 import { flushPositions } from "./reading";
 import { syncSites } from "./sites";
@@ -49,13 +50,33 @@ async function readAgain(tabIds: readonly number[]): Promise<void> {
 export const currentList = (tabId: number | null): Promise<string> =>
   transact(tabId, (transaction) => transaction.listId());
 
-/** Shows a list in the window of the tab. The other windows keep theirs. */
-export async function chooseList(tabId: number, listId: string): Promise<void> {
+/** true when the list has no password. */
+async function accepts(
+  lists: readonly ReadingList[],
+  listId: string,
+  password: string | undefined,
+): Promise<boolean> {
+  const digest = lists.find((list) => list.id === listId)?.password;
+  return !digest || (password !== undefined && (await isPassword(digest, password)));
+}
+
+/**
+ * Shows a list in the window of the tab. The other windows keep theirs. false: wrong password. A
+ * protected list is open in the windows that show it: nothing else says so.
+ */
+export async function chooseList(
+  tabId: number,
+  listId: string,
+  password?: string,
+): Promise<boolean> {
   await flushPositions();
   const tabIds = await transact({ listId }, async (transaction) => {
     await transaction.listId(); // It must exist.
     if ((await transaction.listOf(tabId)) === listId) {
       return [];
+    }
+    if (!(await accepts(await transaction.lists(), listId, password))) {
+      return null;
     }
     const { windowId } = await browser.tabs.get(tabId);
     const { windows, moves } = await windowListsItem.getValue();
@@ -68,7 +89,8 @@ export async function chooseList(tabId: number, listId: string): Promise<void> {
     await resetTabs(transaction, found);
     return found;
   });
-  await readAgain(tabIds);
+  await readAgain(tabIds ?? []);
+  return tabIds !== null;
 }
 
 function checkName(lists: readonly ReadingList[], name: string, exceptId?: string): void {
@@ -77,7 +99,7 @@ function checkName(lists: readonly ReadingList[], name: string, exceptId?: strin
   }
 }
 
-export function createList(name: string): Promise<{ listId: string }> {
+export function createList(name: string, password?: string): Promise<{ listId: string }> {
   return transact(null, async (transaction) => {
     const lists = await transaction.lists();
     checkName(lists, name);
@@ -85,7 +107,8 @@ export function createList(name: string): Promise<{ listId: string }> {
       throw new Error("Too many lists");
     }
     const id = crypto.randomUUID();
-    await listsItem.setValue([...lists, { id, name }]);
+    const digest = password === undefined ? {} : { password: await digestPassword(password) };
+    await listsItem.setValue([...lists, { id, name, ...digest }]);
     return { listId: id };
   });
 }
@@ -96,6 +119,41 @@ export function renameList(listId: string, name: string): Promise<void> {
     const lists = await transaction.lists();
     checkName(lists, name, listId);
     await listsItem.setValue(lists.map((list) => (list.id === listId ? { ...list, name } : list)));
+  });
+}
+
+interface PasswordChange {
+  /** null: no password any more. */
+  password: string | null;
+  current?: string | undefined;
+  /**
+   * An extension cannot ask for the password of the computer, and there is no account yet: a
+   * forgotten password is simply replaced.
+   */
+  forgotten?: boolean | undefined;
+}
+
+/** false: wrong current password. The windows where the list is open keep it open. */
+export function protectList(
+  listId: string,
+  { password, current, forgotten = false }: PasswordChange,
+): Promise<boolean> {
+  return transact({ listId }, async (transaction) => {
+    await transaction.listId();
+    if (listId === MAIN_LIST) {
+      throw new Error("The default list cannot be protected");
+    }
+    const lists = await transaction.lists();
+    if (!forgotten && !(await accepts(lists, listId, current))) {
+      return false;
+    }
+    const digest = password === null ? {} : { password: await digestPassword(password) };
+    await listsItem.setValue(
+      lists.map((list) =>
+        list.id === listId ? { id: list.id, name: list.name, ...digest } : list,
+      ),
+    );
+    return true;
   });
 }
 
@@ -128,7 +186,8 @@ export async function moveToList(
   from: string,
   to: string,
   workIds: readonly string[],
-): Promise<{ undo: string | null }> {
+  password?: string,
+): Promise<{ undo: string | null; refused: boolean }> {
   await flushPositions();
   return transact({ listId: from }, async (transaction) => {
     await transaction.listId();
@@ -136,11 +195,14 @@ export async function moveToList(
     if (from === to || !lists.some((list) => list.id === to)) {
       throw new Error("Unknown list");
     }
+    if (!(await accepts(lists, to, password))) {
+      return { undo: null, refused: true };
+    }
     const source = await transaction.library(from);
     const target = await transaction.library(to);
     const moved = moveWorks(source, target, workIds, transaction.now);
     if (!moved) {
-      return { undo: null };
+      return { undo: null, refused: false };
     }
     await transaction.setLibrary(moved.from, from);
     await transaction.setLibrary(moved.to, to);
@@ -148,7 +210,7 @@ export async function moveToList(
       { listId: from, undo: undoOf(source, moved.from) },
       { listId: to, undo: undoOf(target, moved.to) },
     ]);
-    return { undo };
+    return { undo, refused: false };
   });
 }
 

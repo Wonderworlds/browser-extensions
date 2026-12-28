@@ -71,7 +71,7 @@ export interface Transaction {
   tab(tabId: number): Promise<TabState>;
   setTab(tabId: number, state: TabState): Promise<void>;
   removeTab(tabId: number): Promise<void>;
-  /** The tab shows another list: only the way back and the panel are kept. */
+  /** The tab shows another list: nothing of the previous one is kept, not even the way back. */
   resetTab(tabId: number): Promise<void>;
   memory(tabId: number): Promise<Memory>;
   dismiss(tabId: number, token: string): Promise<void>;
@@ -240,8 +240,8 @@ function createTransaction(scope: Scope) {
       }
     },
     async resetTab(tabId) {
-      const { back, panelOpen } = await transaction.tab(tabId);
-      await transaction.setTab(tabId, { ...EMPTY_TAB, back, panelOpen });
+      const { panelOpen } = await transaction.tab(tabId);
+      await transaction.setTab(tabId, { ...EMPTY_TAB, panelOpen });
       const { [String(tabId)]: _tokens, ...others } = await dismissedItem.getValue();
       await dismissedItem.setValue(others);
     },
