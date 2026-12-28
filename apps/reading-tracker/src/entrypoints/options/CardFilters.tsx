@@ -7,8 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/select";
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { Fold } from "@/components/Fold";
 import { groupLabel } from "@/components/work-text";
 import { type MessageKey, t } from "@/lib/i18n";
 import { FILTER_SECTIONS, type FilterSection, type LibraryView } from "@/lib/storage";
@@ -156,76 +157,19 @@ export function CardFilters({
       {FILTER_SECTIONS.map((name) => {
         const { title, chosen, none, content } = sections[name];
         return (
-          <FoldedFilter
+          <Fold
             key={name}
             title={title}
-            chosen={chosen}
+            summary={chosen.join(", ")}
+            highlight
             open={view.openFilters.includes(name)}
             onToggle={() => onView({ openFilters: toggle(view.openFilters, name) })}
-            onClear={() => onFilter({ ...filters, ...none })}
+            onClear={chosen.length > 0 ? () => onFilter({ ...filters, ...none }) : undefined}
           >
             {content}
-          </FoldedFilter>
+          </Fold>
         );
       })}
     </aside>
-  );
-}
-
-function FoldedFilter({
-  title,
-  chosen,
-  open,
-  onToggle,
-  onClear,
-  children,
-}: {
-  title: string;
-  chosen: readonly string[];
-  open: boolean;
-  onToggle: () => void;
-  onClear: () => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
-  const summary = chosen.join(", ");
-  return (
-    <section aria-labelledby={id} className="border-t">
-      <div className="flex min-h-11 items-center">
-        <h3 className="min-w-0 flex-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={open}
-            className="w-full justify-start gap-2 px-1 has-[>svg]:px-1"
-            onClick={onToggle}
-          >
-            <Chevron aria-hidden="true" />
-            <span id={id}>{title}</span>
-            {summary && (
-              <span
-                title={summary}
-                className="ml-auto min-w-0 truncate pl-2 font-normal text-rating text-xs"
-              >
-                {summary}
-              </span>
-            )}
-          </Button>
-        </h3>
-        {summary && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("optFilterClear", title)}
-            title={t("optFilterClear", title)}
-            onClick={onClear}
-          >
-            <XIcon />
-          </Button>
-        )}
-      </div>
-      {open && <div className="-mx-2 px-1 pb-3">{children}</div>}
-    </section>
   );
 }

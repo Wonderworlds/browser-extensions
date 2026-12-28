@@ -61,5 +61,8 @@ export async function until<T>(
 }
 
 /** Expression finding a control by its visible text or accessible name. */
-export const byText = (text: string, selector = "button, a, [role=option], label, summary") =>
+export const byText = (
+  text: string,
+  selector = "button, a, [role=option], label, summary, [role=menuitem]",
+) =>
   `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => ((e.getAttribute("aria-label") || e.textContent || "").replace(/\\s+/g, " ").trim()).startsWith(${JSON.stringify(text)}) && e.getClientRects().length > 0)`;

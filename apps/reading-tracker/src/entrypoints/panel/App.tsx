@@ -114,7 +114,12 @@ function Panel({
   return (
     <PanelContext value={panel}>
       <main className="flex h-dvh min-w-70 flex-col overflow-hidden">
-        <PanelHeader view={asked ? "library" : kind} docked={docked} onAsk={setAsked} />
+        <PanelHeader
+          view={asked ? "library" : kind}
+          work={asked ? undefined : work}
+          docked={docked}
+          onAsk={setAsked}
+        />
         {asked ? (
           <Unlock key={asked.id} list={asked} actions={actions} onCancel={() => setAsked(null)} />
         ) : (

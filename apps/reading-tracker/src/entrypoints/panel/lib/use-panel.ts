@@ -31,7 +31,7 @@ export interface PanelActions {
     options: { newTab: boolean; chapter?: number; siteId?: string },
   ) => Promise<void>;
   back: () => Promise<void>;
-  options: (section: "library" | "settings") => Promise<void>;
+  options: (section: "library" | "settings" | "tags") => Promise<void>;
   dock: () => Promise<void>;
   undock: () => Promise<void>;
   close: () => Promise<void>;

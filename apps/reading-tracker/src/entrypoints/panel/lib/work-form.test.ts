@@ -1,13 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { applyCommand } from "@/lib/commands";
 import { EMPTY_LIBRARY, type Library } from "@/lib/model";
-import { makeAnalysis, makeSite, makeWork } from "@/lib/test-utils";
+import { makeAnalysis, makeSite } from "@/lib/test-utils";
 import {
   commandsToAdd,
-  commandsToEdit,
   EMPTY_FORM,
   formOfPage,
-  formOfWork,
   NEW_SAGA,
   NO_TYPE,
   parseNumber,
@@ -73,28 +71,19 @@ describe("adding", () => {
 });
 
 test("creates a new saga once", () => {
-  const work = makeWork();
-  const form = { ...formOfWork(work), saga: NEW_SAGA, sagaTitle: "Cycle des Marées", volume: "2" };
-  expect(commandsToEdit(form, work, library, () => "tides")).toMatchObject([
+  const form = { ...formOfPage(makeAnalysis()), saga: NEW_SAGA, sagaTitle: "Cycle des Marées" };
+  const add = (given: Library) =>
+    commandsToAdd({ ...form, volume: "2" }, given, null, null, [], () => "tides").commands;
+  expect(add(library)).toMatchObject([
     { type: "addSaga", id: "tides", title: "Cycle des Marées" },
-    { type: "editWork", patch: { saga: { id: "tides", volume: 2 } } },
+    { type: "addWorks", works: [{ saga: { id: "tides", volume: 2 } }] },
   ]);
-  const known = { ...library, sagas: [{ id: "old", title: "cycle des marees" }] };
-  expect(commandsToEdit(form, work, known)).toMatchObject([
-    { type: "editWork", patch: { saga: { id: "old", volume: 2 } } },
+  expect(add({ ...library, sagas: [{ id: "old", title: "cycle des marees" }] })).toMatchObject([
+    { type: "addWorks", works: [{ saga: { id: "old", volume: 2 } }] },
   ]);
 });
 
-test("authors: untouched, typed or emptied", () => {
-  const work = makeWork();
-  const patchOf = (authors: string[] | null) => {
-    const [command] = commandsToEdit({ ...formOfWork(work), authors }, work, library);
-    return command?.type === "editWork" ? command.patch.authors : null;
-  };
-  expect(formOfWork(work).authors).toBeNull();
-  expect(patchOf(null)).toBeUndefined();
-  expect(patchOf(["Mara Voss"])).toEqual(["Mara Voss"]);
-  expect(patchOf([])).toEqual([]);
+test("authors of the page are proposed", () => {
   expect(formOfPage(makeAnalysis({ authors: ["Mara Voss"] })).authors).toEqual(["Mara Voss"]);
 });
 

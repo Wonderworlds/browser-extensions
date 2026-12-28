@@ -1,4 +1,5 @@
 import { Button } from "@repo/ui/components/button";
+import { XIcon } from "lucide-react";
 import { useId } from "react";
 import { ratingText, StarRating, useRatingDraft } from "@/components/StarRating";
 import { t } from "@/lib/i18n";
@@ -12,23 +13,26 @@ export function RatingField({ work }: { work: Work }) {
     actions.run({ type: "editWork", id: work.id, patch: { rating } });
   const slider = useRatingDraft(work.rating, rate);
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-2">
-        <span id={id} className="font-medium text-sm">
-          {t("rating")}
-        </span>
-        <span role="status" className="text-muted-foreground text-xs">
-          {ratingText(slider.rating)}
-        </span>
-      </div>
-      <div className="flex min-h-9 items-center justify-between gap-2">
-        <StarRating {...slider} labelledBy={id} />
-        {work.rating !== null && (
-          <Button variant="ghost" size="sm" onClick={() => void rate(null)}>
-            {t("ratingClear")}
-          </Button>
-        )}
-      </div>
+    <div className="my-2 flex min-h-11 items-center gap-2">
+      <span id={id} className="font-medium text-sm">
+        {t("rating")}
+      </span>
+      <span role="status" className="ml-auto text-muted-foreground text-xs">
+        {ratingText(slider.rating)}
+      </span>
+      <StarRating {...slider} labelledBy={id} size="sheet" />
+      {work.rating !== null && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="-mr-2 text-muted-foreground"
+          aria-label={t("ratingClear")}
+          title={t("ratingClear")}
+          onClick={() => void rate(null)}
+        >
+          <XIcon />
+        </Button>
+      )}
     </div>
   );
 }

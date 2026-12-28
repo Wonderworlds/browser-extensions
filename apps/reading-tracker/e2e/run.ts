@@ -159,13 +159,14 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the position is saved and the panel resumes it, then goes back",
-    async ({ driver, sites, press, sees, openPanel, shot }) => {
+    async ({ driver, sites, press, sees, text, openPanel, shot }) => {
       await driver.goto(sites.scanUrl("iron-mist", 10));
       await Bun.sleep(1_500);
       await driver.page("(document.querySelector('#reader').scrollTop = 2750, true)");
       await Bun.sleep(3_500);
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
+      await until("no work being read", async () => !(await text("panel")).includes("Vous lisez"));
       await sees("panel", "Iron Mist");
       await shot("03-panel");
       await press("panel", "Reprendre");
@@ -274,10 +275,12 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await sees("toast", "Note enregistrée");
       await press("toast", "Fermer");
       await openPanel();
-      await press("panel", "Favoris");
-      await sees("panel", "Aucun favori");
-      await press("panel", "Favoris");
-      await press("panel", "Terminées");
+      await press("panel", "Filtres");
+      await press("panel", "Favoris seulement");
+      await sees("panel", "Aucune œuvre ici.");
+      await press("panel", "Favoris seulement");
+      await press("panel", "État");
+      await press("panel", "Terminée");
       await press("panel", "Voir la fiche de Iron Mist");
       await sees("panel", "4,5 sur 5");
       await press("panel", "Ajouter aux favoris");
@@ -286,11 +289,13 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       );
       await shot("18-sheet-rated");
       await press("panel", "Retour");
-      await press("panel", "Favoris");
-      await sees("panel", "Favoris, tous les états");
+      await press("panel", "Filtres");
+      await press("panel", "Effacer les filtres");
+      await press("panel", "Favoris seulement");
+      await sees("panel", "Iron Mist");
       equal("list", (await text("panel")).includes("Iron Mist"), true);
       await shot("19-favorites");
-      await press("panel", "Favoris");
+      await press("panel", "Effacer les filtres");
       const { state, readThrough, rating, note, favorite } = await work("Iron Mist");
       equal("state", [state, readThrough], ["done", 12]);
       equal("opinion", [rating, note, favorite], [4.5, "Belle fin", true]);
@@ -321,7 +326,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     async ({ driver, sites, sees, press, text, openPanel }) => {
       await driver.goto(sites.scanUrl("kitsune-404", 3));
       await openPanel();
-      await sees("panel", "Page ouverte");
+      await sees("panel", "Kitsune 404");
       await press("panel", "Suivre");
       await sees("toast", "Kitsune 404");
       // The frame grows when they arrive: the driver, unlike a mouse, aims inside the frame.
@@ -340,6 +345,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
     async ({ driver, sites, sees, press, stored, openPanel, shot }) => {
       await driver.goto(`${sites.scan}/user?tab=followed`);
       await openPanel();
+      await press("panel", "Plus d’actions");
       await press("panel", "Ajouter ou importer");
       await until("import tab", () =>
         driver.clickIn("panel", byText("Importer une liste", "button, [role=tab]")),
@@ -592,9 +598,10 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
       await press("panel", "Voir la fiche de The Lantern Keeper’s Son");
-      await sees("panel", "Commentaire");
       await sees("panel", "Élise Marchand");
+      await press("panel", "Commentaire");
       await fill("panel", "textarea", "Relire le chapitre 3");
+      await press("panel", "Infos");
       await press("panel", "Choisir des tags");
       for (const tag of ["Été à lire", "Seinen", "Voyage"]) {
         await fill("panel", "[aria-label='Chercher ou créer un tag']", tag);
@@ -626,6 +633,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       await openPanel();
       const width = () => driver.page<number>("document.body.getBoundingClientRect().width");
       const before = await width();
+      await press("panel", "Plus d’actions");
       await press("panel", "Ancrer");
       await until("docked", async () =>
         driver.name === "chrome" ? driver.hasSidePanel() : (await width()) < before - 200,
@@ -640,7 +648,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "docked, a new site is followed with the icon or with the panel",
-    async ({ driver, sites, sees, press, text, stored }) => {
+    async ({ driver, sites, sees, press, text, stored, openPanel }) => {
       if (driver.name === "firefox") {
         return; // The docked panel belongs to the page: the icon already works the same way.
       }
@@ -656,7 +664,8 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       };
       await forget();
       await driver.goto(`${sites.scan}/news/server-update-2026`);
-      await driver.icon();
+      await openPanel();
+      await press("panel", "Plus d’actions");
       await press("panel", "Ancrer");
       await until("docked", () => driver.hasSidePanel());
 
@@ -989,7 +998,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
       equal("page", await driver.page("document.documentElement.lang"), "en");
       await driver.goto(`${sites.scan}/news/server-update-2026`);
       await openPanel();
-      await sees("panel", "See the whole library");
+      await sees("panel", "Open the library");
       await driver.openOptions("#settings");
       await choose("fr");
       await shows("Sites suivis");

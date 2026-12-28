@@ -100,7 +100,7 @@ function AddWork({ library, tab }: { library: Library; tab: TabState }) {
               </Button>
             </div>
           )}
-          <WorkFields form={form} tab={tab} sagas={library.sagas} types={library.types} reading />
+          <WorkFields form={form} tab={tab} sagas={library.sagas} types={library.types} />
           <SiteTagList choice={siteTags} loading={siteTags.loading} />
           {source && page && Object.keys(library.works).length > 0 && (
             <LinkPage library={library} page={page} />

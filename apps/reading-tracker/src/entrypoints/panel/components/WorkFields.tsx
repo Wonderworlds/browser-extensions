@@ -22,7 +22,7 @@ import { NEW_SAGA, NO_SAGA, NO_TYPE, type WorkFormValues } from "../lib/work-for
 import { AuthorsField } from "./AuthorsField";
 
 type FormApi = UseFormReturn<WorkFormValues>;
-type PickableField = "title" | "cover" | "total";
+export type PickableField = "title" | "cover" | "total";
 
 const PICK_LABELS = {
   title: "formPickTitle",
@@ -31,7 +31,7 @@ const PICK_LABELS = {
 } as const satisfies Record<PickableField, string>;
 
 /** Value for a field of the form; null when the element targeted has nothing for it. */
-function pickedValue(picked: Picked): { field: PickableField; value: string | null } | null {
+export function pickedValue(picked: Picked): { field: PickableField; value: string | null } | null {
   switch (picked.target) {
     case "title":
       return { field: "title", value: picked.text.trim() || null };
@@ -61,7 +61,7 @@ function usePickedElement(form: FormApi, picked: Picked | null): void {
   }, [form, picked]);
 }
 
-function PickButton({ target, tab }: { target: PickableField; tab: TabState }) {
+export function PickButton({ target, tab }: { target: PickableField; tab: TabState }) {
   const { actions } = usePanel();
   const picking = tab.picking === target;
   if (!tab.analysis) {
@@ -154,23 +154,17 @@ function SelectField({
   );
 }
 
-/**
- * Fields of a work. `reading`: also the state and the last chapter read, when the work is added
- * (its sheet has its own controls for them).
- */
+/** Fields of the work to add. */
 export function WorkFields({
   form,
   tab,
   sagas,
-  types = [],
-  reading,
+  types,
 }: {
   form: FormApi;
   tab: TabState;
   sagas: readonly Saga[];
-  /** Given when the work is added. */
-  types?: readonly WorkType[];
-  reading: boolean;
+  types: readonly WorkType[];
 }) {
   usePickedElement(form, tab.picked);
   const [title, cover, saga] = useWatch({
@@ -218,35 +212,29 @@ export function WorkFields({
       <TextField form={form} name="title" label={t("formTitle")} pick={tab} maxLength={500} />
       <AuthorsField form={form} />
       <div className="grid grid-cols-2 gap-3">
-        {reading && (
-          <TextField
-            form={form}
-            name="chapter"
-            label={t("formChapter")}
-            inputMode="decimal"
-            placeholder="0"
-          />
-        )}
+        <TextField
+          form={form}
+          name="chapter"
+          label={t("formChapter")}
+          inputMode="decimal"
+          placeholder="0"
+        />
         {totalField}
-        {reading && (
-          <SelectField
-            form={form}
-            name="state"
-            label={t("formState")}
-            options={WORK_STATES.map((state) => [state, t(STATE_KEYS[state])] as const)}
-          />
-        )}
-        {types.length > 0 && (
-          <SelectField
-            form={form}
-            name="type"
-            label={t("type")}
-            options={[
-              ...types.map((type) => [type.id, type.name] as const),
-              [NO_TYPE, t("typeNone")],
-            ]}
-          />
-        )}
+        <SelectField
+          form={form}
+          name="state"
+          label={t("formState")}
+          options={WORK_STATES.map((state) => [state, t(STATE_KEYS[state])] as const)}
+        />
+        <SelectField
+          form={form}
+          name="type"
+          label={t("type")}
+          options={[
+            ...types.map((type) => [type.id, type.name] as const),
+            [NO_TYPE, t("typeNone")],
+          ]}
+        />
         {sagaField}
       </div>
       {saga !== NO_SAGA && (

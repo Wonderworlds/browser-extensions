@@ -224,11 +224,12 @@ export async function launchChrome(extension: string, language = "en"): Promise<
       until("undock", async () => {
         const panel = await sidePanel();
         const button = byText("Détacher");
+        const menu = byText("Plus d’actions");
         return (
           panel &&
           evaluate(
             await attach(panel.targetId),
-            `(() => { const e = ${button}; if (!e || e.disabled) return false; e.click(); return true; })()`,
+            `(() => { const e = ${button}; if (!e) { ${menu}?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })); return false; } setTimeout(() => e.click()); return true; })()`,
           )
         );
       }),

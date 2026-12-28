@@ -26,8 +26,10 @@ export function TagsField({ work, tags }: { work: Work; tags: readonly Tag[] }) 
     <div
       className="flex flex-col gap-2"
       onBlur={(event) => {
-        // Without a new target the window itself lost the focus, or a label was clicked.
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+        // Without a new target the window itself lost the focus. A click on a label gives it to
+        // what is around, such as the tab that holds this field.
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next) && !next.contains(event.currentTarget)) {
           setOpen(false);
         }
       }}

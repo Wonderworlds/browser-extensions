@@ -236,7 +236,14 @@ export async function launchFirefox(archive: string): Promise<Driver> {
     tabCount: async () => (await cmd<string[]>("GET", "/window/handles")).length,
     hasSidePanel: async () => false,
     clickInSidePanel: async () => false,
-    undock: () => until("undock", () => withFrame("panel", () => click(byText("Détacher"), false))),
+    undock: () =>
+      until("undock", async () => {
+        const item = byText("Détacher");
+        if (!(await withFrame("panel", () => run(`return Boolean(${item})`)))) {
+          await withFrame("panel", () => click(byText("Plus d’actions"), false));
+        }
+        return withFrame("panel", () => click(item, false));
+      }),
     closeOthers: async () => {
       const main = await cmd<string>("GET", "/window");
       for (const handle of await cmd<string[]>("GET", "/window/handles")) {

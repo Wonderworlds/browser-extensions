@@ -101,19 +101,6 @@ export function formOfPage(
   };
 }
 
-export function formOfWork(work: Work): WorkFormValues {
-  return {
-    ...EMPTY_FORM,
-    title: work.title,
-    authors: work.authors,
-    cover: work.cover ?? "",
-    total: numberText(work.total),
-    state: work.state,
-    saga: work.saga?.id ?? NO_SAGA,
-    volume: numberText(work.saga?.volume ?? null),
-  };
-}
-
 /** The saga chosen, and the command that creates it when it is new. */
 function sagaOf(
   form: WorkFormValues,
@@ -198,26 +185,4 @@ export function commandsToAdd(
     ],
   };
   return { id, commands: create ? [create, add] : [add] };
-}
-
-export function commandsToEdit(
-  form: WorkFormValues,
-  work: Work,
-  library: Library,
-  newId: () => string = () => crypto.randomUUID(),
-): Command[] {
-  const { saga, create } = sagaOf(form, library.sagas, newId);
-  const edit: Command = {
-    type: "editWork",
-    id: work.id,
-    patch: {
-      title: form.title,
-      // Untouched: the site may have named them since the form was opened.
-      ...(form.authors ? { authors: form.authors } : {}),
-      cover: form.cover || null,
-      total: parseNumber(form.total),
-      saga,
-    },
-  };
-  return create ? [create, edit] : [edit];
 }

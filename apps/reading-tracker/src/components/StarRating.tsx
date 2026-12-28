@@ -24,6 +24,7 @@ function ratingAt(x: number, { left, width }: DOMRect): number | null {
 
 const SIZES = {
   md: { slider: "-ml-1 h-9", star: "size-9 p-1" },
+  sheet: { slider: "h-9", star: "size-7 p-0.5" },
   sm: { slider: "h-7", star: "size-5 p-px" },
 } as const;
 

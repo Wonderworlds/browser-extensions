@@ -9,9 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/select";
-import { Textarea } from "@repo/ui/components/textarea";
 import { XIcon } from "lucide-react";
-import { type ComponentProps, useId, useState } from "react";
+import { useId, useState } from "react";
+import { FieldError, SagaFields, TextField } from "@/components/edit-fields";
+import { useDraft } from "@/components/use-draft";
 import { WorkCover } from "@/components/WorkCover";
 import { STATE_KEYS } from "@/components/work-text";
 import { parseNumber } from "@/entrypoints/panel/lib/work-form";
@@ -23,7 +24,6 @@ import { maxRead } from "@/lib/progress";
 import { tagValue } from "@/lib/text";
 import { runCommand } from "./actions";
 import { parseAuthors, relativeDay, sortTags } from "./library-view";
-import { useDraft } from "./use-draft";
 
 const change = (command: Command) => runCommand(command, t("optSaved"));
 
@@ -55,7 +55,7 @@ export function WorkDetails({ work, library }: { work: Work; library: Library })
             <StateField work={work} />
             <ProgressFields work={work} />
           </div>
-          <SagaFields work={work} library={library} />
+          <SagaFields work={work} library={library} change={change} />
           <TagsField work={work} library={library} />
           <TextField
             label={t("sheetNote")}
@@ -84,49 +84,6 @@ export function WorkDetails({ work, library }: { work: Work; library: Library })
     </section>
   );
 }
-
-type Draft = Parameters<typeof useDraft>[0];
-
-function TextField({
-  label,
-  multiline = false,
-  saved,
-  check,
-  save,
-  ...props
-}: Draft & {
-  label: string;
-  multiline?: boolean;
-  maxLength?: number;
-  placeholder?: string;
-  list?: string;
-}) {
-  const id = useId();
-  const { field, error } = useDraft({ saved, check, save });
-  const common = {
-    id,
-    autoComplete: "off",
-    "aria-invalid": error !== null,
-    "aria-describedby": `${id}-error`,
-    ...props,
-    ...field,
-  };
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {multiline ? (
-        <Textarea {...common} className="min-h-15 text-sm" />
-      ) : (
-        <Input {...common} className="text-sm" />
-      )}
-      <FieldError id={`${id}-error`}>{error}</FieldError>
-    </div>
-  );
-}
-
-const FieldError = (props: ComponentProps<"p">) => (
-  <p role="alert" className="text-destructive text-xs empty:hidden" {...props} />
-);
 
 function StateField({ work }: { work: Work }) {
   const id = useId();
@@ -203,46 +160,6 @@ function ProgressFields({ work }: { work: Work }) {
         />
       </div>
       <FieldError id={`${id}-error`}>{error}</FieldError>
-    </div>
-  );
-}
-
-/** Name of the saga, among the known ones or a new one, and volume of the work in it. */
-function SagaFields({ work, library }: { work: Work; library: Library }) {
-  const id = useId();
-  const title = library.sagas.find((saga) => saga.id === work.saga?.id)?.title ?? "";
-  const volume = work.saga?.volume ?? null;
-  const save = (next: { title: string; volume: number | null }) =>
-    change({ type: "setSaga", id: work.id, newId: crypto.randomUUID(), ...next });
-  return (
-    <div className="flex gap-3.5">
-      <div className="min-w-0 flex-1">
-        <TextField
-          label={t("formSaga")}
-          saved={title}
-          maxLength={500}
-          placeholder={t("formSagaNone")}
-          list={`${id}-sagas`}
-          save={(text) => save({ title: text, volume })}
-        />
-        <datalist id={`${id}-sagas`}>
-          {library.sagas.map((saga) => (
-            <option key={saga.id} value={saga.title} />
-          ))}
-        </datalist>
-      </div>
-      {title && (
-        <div className="w-20">
-          <TextField
-            label={t("formVolume")}
-            saved={volume === null ? "" : String(volume)}
-            check={(text) =>
-              text.trim() && parseNumber(text) === null ? t("formNumberInvalid") : null
-            }
-            save={(text) => save({ title, volume: parseNumber(text) })}
-          />
-        </div>
-      )}
     </div>
   );
 }

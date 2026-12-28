@@ -2,6 +2,7 @@ import { defineValidatedItem } from "@repo/extension-kit/storage";
 import { THEME_PREFERENCES } from "@repo/ui/lib/theme";
 import { z } from "@/lib/zod";
 import { EMPTY_LIBRARY, librarySchema } from "./model";
+import { GROUPS } from "./progress";
 import { tabStatesSchema } from "./tab-state";
 
 export const LANGUAGES = ["fr", "en"] as const;
@@ -50,6 +51,27 @@ export type LibraryView = z.infer<typeof libraryViewSchema>;
 export const libraryView = defineValidatedItem("local:libraryView", {
   schema: libraryViewSchema,
   fallback: { layout: "table", columns: 3, bySaga: false, openFilters: [] },
+  version: 1,
+});
+
+/** Choices of the panel, kept from a page to another. Tags and types belong to one list. */
+export const panelViewSchema = z.object({
+  listId: z.string(),
+  /** Id of a type, or of a tab of the library. */
+  tab: z.string(),
+  bySaga: z.boolean(),
+  favorites: z.boolean(),
+  groups: z.array(z.enum(GROUPS)),
+  tags: z.array(z.string()),
+  excluded: z.array(z.string()),
+  anyTag: z.boolean(),
+});
+export type PanelView = z.infer<typeof panelViewSchema>;
+
+/** Written directly by the panel. */
+export const panelView = defineValidatedItem("local:panelView", {
+  schema: panelViewSchema.nullable(),
+  fallback: null,
   version: 1,
 });
 

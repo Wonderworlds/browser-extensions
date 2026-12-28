@@ -1699,9 +1699,6 @@
   "panelTitle": {
     "message": "Ma lecture"
   },
-  "panelWorkTitle": {
-    "message": "Œuvre"
-  },
   "panelAddTitle": {
     "message": "Ajouter"
   },
@@ -1740,27 +1737,8 @@
   "panelNow": {
     "message": "Vous lisez"
   },
-  "panelLast": {
-    "message": "Dernière lecture"
-  },
-  "panelLastWhen": {
-    "message": "Dernière lecture, $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "panelMissing": {
     "message": "Chapitre introuvable sur $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelMissingKept": {
-    "message": "Votre avancement est gardé : $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1778,22 +1756,11 @@
   "panelRetry": {
     "message": "Réessayer"
   },
-  "panelPageOpen": {
-    "message": "Page ouverte : $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "panelFollow": {
     "message": "Suivre"
   },
   "panelSiteTitle": {
     "message": "Site ouvert"
-  },
-  "panelSiteNew": {
-    "message": "Ce site n’est pas encore suivi."
   },
   "panelSiteFollow": {
     "message": "Suivre ce site"
@@ -1810,39 +1777,11 @@
   "panelSiteAllowRefused": {
     "message": "Refusé. Vous pouvez toujours ajouter le site avec l’icône de l’extension."
   },
-  "panelFilter": {
-    "message": "Filtrer la bibliothèque"
-  },
-  "panelFilterGoing": {
-    "message": "En cours $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelFilterDone": {
-    "message": "Terminées $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "panelSearch": {
     "message": "Rechercher une œuvre"
   },
   "panelAdd": {
     "message": "Ajouter ou importer"
-  },
-  "panelResults": {
-    "message": "Résultats"
-  },
-  "panelGroupReading": {
-    "message": "À continuer"
-  },
-  "panelGroupUpToDate": {
-    "message": "À jour, en attente d’un nouveau chapitre"
   },
   "panelNothing": {
     "message": "Aucune œuvre ici."
@@ -1854,59 +1793,13 @@
     "message": "Ouvrez un chapitre sur un site de lecture, puis cliquez sur l’icône de l’extension."
   },
   "panelAll": {
-    "message": "Voir toute la bibliothèque"
-  },
-  "panelSites": {
-    "message": "$P1$ sites",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
+    "message": "Ouvrir la bibliothèque"
   },
   "panelShowWork": {
     "message": "Voir la fiche de $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
-      }
-    }
-  },
-  "panelSagaOpen": {
-    "message": "Déplier $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelSagaClose": {
-    "message": "Replier $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "panelSagaCountOne": {
-    "message": "$P1$ tomes, $P2$ lu",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "panelSagaCountOther": {
-    "message": "$P1$ tomes, $P2$ lus",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
       }
     }
   },
@@ -2191,17 +2084,6 @@
       }
     }
   },
-  "sheetVolumeOf": {
-    "message": "$P1$, tome $P2$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
   "sheetNoSite": {
     "message": "Aucun site où la lire. Ouvrez-la sur un site suivi, puis associez la page."
   },
@@ -2343,12 +2225,6 @@
   },
   "sheetFixed": {
     "message": "Avancement corrigé"
-  },
-  "sheetEdit": {
-    "message": "Modifier la fiche"
-  },
-  "sheetEdited": {
-    "message": "Fiche enregistrée"
   },
   "sheetRemove": {
     "message": "Retirer de ma liste"
@@ -2599,12 +2475,6 @@
       }
     }
   },
-  "panelFavorites": {
-    "message": "Favoris, tous les états"
-  },
-  "panelNoFavorite": {
-    "message": "Aucun favori. Touchez le cœur d’une fiche pour en ajouter."
-  },
   "optional": {
     "message": "(facultatif)"
   },
@@ -2632,9 +2502,6 @@
         "content": "$1"
       }
     }
-  },
-  "ratingClear": {
-    "message": "Effacer la note"
   },
   "rateFinishedText": {
     "message": "« $P1$ » est complète, et vous avez tout lu.",
@@ -3372,5 +3239,37 @@
   },
   "optNoSaga": {
     "message": "Hors saga"
+  },
+  "panelMore": {
+    "message": "Plus d’actions"
+  },
+  "panelBack": {
+    "message": "Retour"
+  },
+  "panelSearchShort": {
+    "message": "Chercher"
+  },
+  "panelSearchAll": {
+    "message": "Chercher dans tous les types"
+  },
+  "panelStatesDefault": {
+    "message": "Sauf en pause et terminées"
+  },
+  "sheetTabReading": {
+    "message": "Lecture"
+  },
+  "sheetTabInfo": {
+    "message": "Infos"
+  },
+  "sheetPercent": {
+    "message": "$P1$ %",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "ratingClear": {
+    "message": "Effacer la note"
   }
 }
