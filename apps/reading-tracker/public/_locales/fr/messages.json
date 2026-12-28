@@ -837,34 +837,222 @@
   "optSearchHint": {
     "message": "Titre, saga ou auteur"
   },
-  "optByState": {
-    "message": "Filtrer par état"
+  "optNoTag": {
+    "message": "Sans tag"
   },
-  "optAllStates": {
-    "message": "Tous les états"
+  "optClear": {
+    "message": "Effacer les filtres"
   },
-  "optBySite": {
-    "message": "Filtrer par site"
+  "optHeadHint": {
+    "message": "Tri et filtres dans l’en-tête de chaque colonne"
   },
-  "optAllSites": {
-    "message": "Tous les sites"
-  },
-  "optByTag": {
-    "message": "Filtrer par tag"
-  },
-  "optTagFilter": {
-    "message": "Filtrer par $P1$",
+  "optHeadMenu": {
+    "message": "Trier et filtrer : $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
       }
     }
   },
-  "optNoTag": {
-    "message": "Sans tag"
+  "optHeadFiltered": {
+    "message": "filtrée"
   },
-  "optClear": {
-    "message": "Effacer les filtres"
+  "optSortTitleUp": {
+    "message": "De A à Z"
+  },
+  "optSortTitleDown": {
+    "message": "De Z à A"
+  },
+  "optSortStateUp": {
+    "message": "À commencer d’abord"
+  },
+  "optSortStateDown": {
+    "message": "Terminées d’abord"
+  },
+  "optSortProgressUp": {
+    "message": "Moins avancées d’abord"
+  },
+  "optSortProgressDown": {
+    "message": "Plus avancées d’abord"
+  },
+  "optSortRatingUp": {
+    "message": "Notes basses d’abord"
+  },
+  "optSortRatingDown": {
+    "message": "Notes hautes d’abord"
+  },
+  "optSortLastUp": {
+    "message": "Plus anciennes d’abord"
+  },
+  "optSortLastDown": {
+    "message": "Plus récentes d’abord"
+  },
+  "optFavoritesOnly": {
+    "message": "Favoris seulement"
+  },
+  "optCombineTags": {
+    "message": "Combiner les tags"
+  },
+  "optTagsAll": {
+    "message": "Tous"
+  },
+  "optTagsAny": {
+    "message": "Au moins un"
+  },
+  "optTagCycle": {
+    "message": "Un clic inclut, deux excluent"
+  },
+  "optTagIncluded": {
+    "message": "inclus"
+  },
+  "optTagExcluded": {
+    "message": "exclu"
+  },
+  "optTagNoMatch": {
+    "message": "Aucun tag ne correspond."
+  },
+  "optChipExcluded": {
+    "message": "Tag exclu"
+  },
+  "optTagSearch": {
+    "message": "Chercher un tag"
+  },
+  "optRatingFrom": {
+    "message": "$P1$ et plus",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRatingTo": {
+    "message": "$P1$ et moins",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRatingNone": {
+    "message": "Sans note"
+  },
+  "optFilters": {
+    "message": "Filtres actifs"
+  },
+  "optFilterRemove": {
+    "message": "Retirer le filtre $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSelectPage": {
+    "message": "Sélectionner la page"
+  },
+  "optSelectEvery": {
+    "message": "Sélectionner les $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRange": {
+    "message": "$P1$ à $P2$ sur $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "optPages": {
+    "message": "Pages"
+  },
+  "optPage": {
+    "message": "Page $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optPagePrevious": {
+    "message": "Page précédente"
+  },
+  "optPageNext": {
+    "message": "Page suivante"
+  },
+  "optExpand": {
+    "message": "Déplier $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optCollapse": {
+    "message": "Replier $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optColActions": {
+    "message": "Reprendre et déplier"
+  },
+  "optDetails": {
+    "message": "Fiche de $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTitleMissing": {
+    "message": "Saisissez un titre."
+  },
+  "optAuthorsHint": {
+    "message": "Séparés par des virgules"
+  },
+  "optReadUpTo": {
+    "message": "Lu jusqu’au chapitre"
+  },
+  "optReadOutOf": {
+    "message": "sur"
+  },
+  "optLastChapter": {
+    "message": "Dernier chapitre paru"
+  },
+  "optTagAdd": {
+    "message": "Ajouter un tag"
+  },
+  "optSaved": {
+    "message": "Modification enregistrée"
+  },
+  "optAutoSaved": {
+    "message": "Chaque modification est enregistrée aussitôt."
+  },
+  "optRemoveWork": {
+    "message": "Retirer de la bibliothèque"
+  },
+  "optSiteVisit": {
+    "message": "Page de $P1$ sur $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
   },
   "optManageTags": {
     "message": "Gérer les tags"
@@ -896,9 +1084,6 @@
   },
   "optUnselect": {
     "message": "Désélectionner"
-  },
-  "optSelectAll": {
-    "message": "Tout sélectionner"
   },
   "optSelectOne": {
     "message": "Sélectionner $P1$",
@@ -975,14 +1160,6 @@
       },
       "p2": {
         "content": "$2"
-      }
-    }
-  },
-  "optTagsOfRow": {
-    "message": "Modifier les tags de $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
       }
     }
   },
@@ -1203,9 +1380,6 @@
   },
   "optSiteBlocked": {
     "message": "accès à autoriser"
-  },
-  "optDetails": {
-    "message": "Détails"
   },
   "optHide": {
     "message": "Masquer"

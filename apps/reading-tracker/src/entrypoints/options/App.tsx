@@ -31,7 +31,7 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b px-6 md:px-12">
+      <header className="border-b px-6 md:px-10">
         <nav aria-label={t("optNav")} className="flex h-13 items-center gap-1">
           <NavLink href="#library" current={section !== "settings"}>
             {t("optLibrary")}

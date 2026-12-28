@@ -42,25 +42,65 @@ const library: Library = {
   sites: [makeSite()],
 };
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+/** Also behind an open menu, where they are hidden from screen readers. */
 const titles = () =>
   screen
-    .getAllByRole("row")
-    .slice(1)
-    .map((row) => row.querySelector("a[title], span[title]")?.textContent);
+    .getAllByRole("row", { hidden: true })
+    .flatMap((row) => row.querySelector("span[title]")?.textContent ?? []);
+/** Opens the menu of a column. */
+const column = (name: string) => {
+  fireEvent.click(button(new RegExp(`^${name}`)));
+  return within(screen.getByRole("dialog", { name: `Trier et filtrer : ${name}` }));
+};
+const closeMenu = () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 const show = (managingTags = false) =>
   render(<LibraryPage library={library} managingTags={managingTags} />);
 
 describe("library", () => {
-  test("requires every chosen tag, and clears the filters", () => {
+  test("requires every chosen tag, or one of them, and clears the filters", () => {
     show();
     expect(titles()).toEqual(["Alpha", "Beta", "Gamma"]);
-    fireEvent.click(button("Roman 2"));
+    const tags = column("Tags");
+    fireEvent.click(tags.getByRole("button", { name: "Roman 2" }));
     expect(titles()).toEqual(["Alpha", "Beta"]);
-    fireEvent.click(button("Soir 1"));
+    fireEvent.click(tags.getByRole("button", { name: "Soir 1" }));
     expect(titles()).toEqual(["Alpha"]);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 sur 3 œuvres");
+    fireEvent.click(tags.getByRole("button", { name: "Au moins un" }));
+    expect(titles()).toEqual(["Alpha", "Beta"]);
+    closeMenu();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2 sur 3 œuvres");
+    fireEvent.click(button("Retirer le filtre Tags Roman"));
+    expect(titles()).toEqual(["Alpha"]);
     fireEvent.click(button("Effacer les filtres"));
     expect(titles()).toHaveLength(3);
+  });
+
+  test("a second click on a tag excludes it, a third one forgets it", () => {
+    show();
+    const tags = column("Tags");
+    fireEvent.click(tags.getByRole("button", { name: "Soir 1" }));
+    expect(titles()).toEqual(["Alpha"]);
+    fireEvent.click(tags.getByRole("button", { name: "Soir inclus 1" }));
+    expect(titles()).toEqual(["Beta", "Gamma"]);
+    fireEvent.click(tags.getByRole("button", { name: "Soir exclu 1" }));
+    expect(titles()).toHaveLength(3);
+    fireEvent.click(tags.getByRole("button", { name: "Roman 2" }));
+    fireEvent.click(tags.getByRole("button", { name: "Roman inclus 2" }));
+    closeMenu();
+    expect(titles()).toEqual(["Gamma"]);
+    fireEvent.click(button("Retirer le filtre Tag exclu Roman"));
+    expect(titles()).toHaveLength(3);
+  });
+
+  test("searches the tags of the menu, without accents or case", () => {
+    show();
+    const tags = column("Tags");
+    const search = tags.getByRole("searchbox", { name: "Chercher un tag" });
+    fireEvent.change(search, { target: { value: " RÔM" } });
+    expect(tags.getByRole("button", { name: "Roman 2" })).toBeTruthy();
+    expect(tags.queryByRole("button", { name: "Soir 1" })).toBeNull();
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(tags.getByText("Aucun tag ne correspond.")).toBeTruthy();
   });
 
   test("adds a favorite, and shows only the favorites", async () => {
@@ -69,9 +109,27 @@ describe("library", () => {
     await waitFor(() =>
       expect(commands()).toEqual([{ type: "editWork", id: "b", patch: { favorite: true } }]),
     );
-    fireEvent.click(button("Favoris"));
-    expect(button("Favoris").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(column("Œuvre").getByRole("checkbox", { name: "Favoris seulement" }));
+    closeMenu();
     expect(screen.getByText("Aucune œuvre ne correspond à ces filtres.")).toBeTruthy();
+    // The headers stay, to change the filters.
+    expect(button("Œuvre filtrée")).toBeTruthy();
+  });
+
+  test("the menus of the state, the rating and the sites count the works", () => {
+    show();
+    const state = column("État");
+    expect(state.getByRole("checkbox", { name: "En cours 3" })).toBeTruthy();
+    fireEvent.click(state.getByRole("checkbox", { name: "Terminée 0" }));
+    closeMenu();
+    expect(titles()).toEqual([]);
+    fireEvent.click(button("Retirer le filtre État Terminée"));
+    fireEvent.click(column("Ma note").getByRole("button", { name: "Sans note 3" }));
+    closeMenu();
+    expect(button("Retirer le filtre Ma note Sans note")).toBeTruthy();
+    fireEvent.click(column("Sites").getByRole("checkbox", { name: "a.test 2" }));
+    closeMenu();
+    expect(titles()).toEqual(["Alpha", "Beta"]);
   });
 
   test("rates a work from its row, once released", async () => {
@@ -87,20 +145,24 @@ describe("library", () => {
     );
   });
 
-  test("tells the sorted column", () => {
+  test("sorts from the header, by last read at first", () => {
     show();
-    const head = () => screen.getByRole("columnheader", { name: "Œuvre" });
-    expect(head().getAttribute("aria-sort")).toBe("none");
-    fireEvent.click(button("Œuvre"));
-    fireEvent.click(button("Œuvre"));
-    expect(head().getAttribute("aria-sort")).toBe("descending");
+    const sorted = (name: string) =>
+      screen.getByRole("columnheader", { name }).getAttribute("aria-sort");
+    expect(sorted("Dernière lecture")).toBe("descending");
+    expect(sorted("Tags")).toBeNull();
+    fireEvent.click(column("Œuvre").getByRole("button", { name: "De Z à A" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sorted("Œuvre")).toBe("descending");
+    expect(sorted("Dernière lecture")).toBe("none");
     expect(titles()).toEqual(["Gamma", "Beta", "Alpha"]);
   });
 
-  test("removes only the selected works that are displayed", async () => {
+  test("removes only the selected works that match", async () => {
     show();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Tout sélectionner" }));
-    fireEvent.click(button("Roman 2"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner la page" }));
+    fireEvent.click(column("Tags").getByRole("button", { name: "Roman 2" }));
+    closeMenu();
     expect(screen.getByText("2 œuvres sélectionnées")).toBeTruthy();
     fireEvent.click(button("Retirer"));
     await waitFor(() => expect(commands()).toEqual([{ type: "removeWorks", ids: ["a", "b"] }]));
@@ -108,7 +170,7 @@ describe("library", () => {
 
   test("a partly checked tag is added to all the works", async () => {
     show();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Tout sélectionner" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner la page" }));
     fireEvent.click(button("Modifier les tags"));
     const pane = within(screen.getByRole("complementary", { name: "Tags de 3 œuvres" }));
     const roman = pane.getByRole("checkbox", { name: /^Roman/ });
@@ -122,7 +184,8 @@ describe("library", () => {
 
   test("does not offer to create a tag that exists under the same value", () => {
     show();
-    fireEvent.click(button("Modifier les tags de Beta"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Beta" }));
+    fireEvent.click(button("Modifier les tags"));
     const field = screen.getByLabelText("Chercher ou créer un tag");
     fireEvent.change(field, { target: { value: " SOIR " } });
     expect(screen.queryByRole("button", { name: /^Créer/ })).toBeNull();
@@ -142,18 +205,127 @@ describe("library", () => {
 
   test("ctrl+click resumes in a new tab; a work without address cannot be resumed", async () => {
     show();
-    fireEvent.click(screen.getByRole("link", { name: "Alpha" }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole("link", { name: "Reprendre Alpha" }), { ctrlKey: true });
     await waitFor(() => expect(sent).toEqual([["nav.openWork", { workId: "a", newTab: true }]]));
-    expect(screen.queryByRole("button", { name: "Reprendre Gamma" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Reprendre Gamma" })).toBeNull();
   });
 
-  test("renders a large library in steps", () => {
+  test("shows 25 works per page, and selects one page or all of them", () => {
     const works = Object.fromEntries(
-      Array.from({ length: 2000 }, (_, n) => [`w${n}`, makeWork({ id: `w${n}`, title: `W ${n}` })]),
+      Array.from({ length: 60 }, (_, n) => [
+        `w${n}`,
+        makeWork({ id: `w${n}`, title: `W ${n}`, lastReadAt: 100 - n }),
+      ]),
     );
     render(<LibraryPage library={{ ...library, works }} managingTags={false} />);
-    expect(screen.getAllByRole("row").length).toBeLessThan(200);
-    expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("2001");
+    expect(titles()).toHaveLength(25);
+    expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("61");
+    fireEvent.click(button("Page 3"));
+    expect(screen.getByText("51 à 60 sur 60")).toBeTruthy();
+    expect(titles()[0]).toBe("W 50");
+    expect(button("Page suivante").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner la page" }));
+    expect(screen.getByText("10 œuvres sélectionnées")).toBeTruthy();
+    fireEvent.click(button("Sélectionner les 60"));
+    expect(screen.getByText("60 œuvres sélectionnées")).toBeTruthy();
+    fireEvent.click(column("Œuvre").getByRole("button", { name: "De A à Z" }));
+    expect(screen.getByText("1 à 25 sur 60")).toBeTruthy();
+  });
+});
+
+describe("expanded row", () => {
+  const field = (name: string) =>
+    within(screen.getByRole("region")).getByLabelText<HTMLInputElement>(name);
+  const type = (name: string, value: string) => {
+    fireEvent.change(field(name), { target: { value } });
+    fireEvent.blur(field(name));
+  };
+  const expand = (over: Partial<Library["works"][string]> = {}) => {
+    const works = { ...library.works, a: { ...makeWork(library.works["a"]), ...over } };
+    const page = (value: Library) => <LibraryPage library={value} managingTags={false} />;
+    const { rerender } = render(page({ ...library, works }));
+    fireEvent.click(screen.getByText("Alpha"));
+    return (next: Library["works"]) => rerender(page({ ...library, works: next }));
+  };
+
+  test("a click on the row opens it, not a click on its controls", () => {
+    show();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Alpha" }));
+    fireEvent.click(button("Ajouter aux favoris : Alpha"));
+    expect(screen.queryByRole("region", { name: /^Fiche/ })).toBeNull();
+    fireEvent.click(screen.getByText("Alpha"));
+    expect(screen.getByRole("region", { name: "Fiche de Alpha" })).toBeTruthy();
+    fireEvent.click(button("Déplier Beta"));
+    expect(screen.getAllByRole("region", { name: /^Fiche/ })).toHaveLength(1);
+    fireEvent.click(button("Replier Beta"));
+    expect(screen.queryByRole("region", { name: /^Fiche/ })).toBeNull();
+  });
+
+  test("saves each field when it is left, only when it changed", async () => {
+    expand({ authors: ["Mara Voss"], total: 12, readThrough: 3 });
+    fireEvent.blur(field("Titre"));
+    type("Titre", " Alpha 2 ");
+    type("Auteurs", "Mara Voss, Rui Senda");
+    type("Lu jusqu’au chapitre", "5");
+    type("Dernier chapitre paru", "");
+    type("Commentaire", "Bien");
+    await waitFor(() =>
+      expect(commands()).toEqual([
+        { type: "editWork", id: "a", patch: { title: "Alpha 2" } },
+        { type: "editWork", id: "a", patch: { authors: ["Mara Voss", "Rui Senda"] } },
+        { type: "setReadThrough", id: "a", chapter: 5 },
+        { type: "editWork", id: "a", patch: { total: null } },
+        { type: "editWork", id: "a", patch: { note: "Bien" } },
+      ]),
+    );
+  });
+
+  test("refuses an empty title and chapters that contradict each other", () => {
+    expand({ total: 12, readThrough: 3 });
+    type("Titre", " ");
+    expect(screen.getByText("Saisissez un titre.")).toBeTruthy();
+    fireEvent.keyDown(field("Titre"), { key: "Escape" });
+    expect(field("Titre").value).toBe("Alpha");
+    type("Lu jusqu’au chapitre", "13");
+    expect(screen.getByText("Saisissez un nombre de 0 à 12.")).toBeTruthy();
+    fireEvent.keyDown(field("Lu jusqu’au chapitre"), { key: "Escape" });
+    type("Dernier chapitre paru", "2");
+    expect(screen.getByText("Le total est plus petit que le chapitre lu.")).toBeTruthy();
+    expect(commands()).toEqual([]);
+  });
+
+  test("adds and removes a tag", async () => {
+    expand();
+    fireEvent.change(field("Tags"), { target: { value: "Voyage" } });
+    fireEvent.keyDown(field("Tags"), { key: "Enter" });
+    fireEvent.click(button("Retirer le tag Soir"));
+    await waitFor(() =>
+      expect(commands()).toEqual([
+        { type: "tagWorks", ids: ["a"], add: ["Voyage"], remove: [] },
+        { type: "tagWorks", ids: ["a"], add: [], remove: ["soir"] },
+      ]),
+    );
+  });
+
+  test("links to the page of the work on each site, the last read first", () => {
+    const other = { siteId: "gone", url: "https://b.test/alpha", lastReadAt: 5 };
+    expand({ sources: [makeSource(), makeSource(other)] });
+    const links = within(screen.getByRole("region")).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["b.test", "https://b.test/alpha"],
+      ["a.test", "https://a.test/w"],
+    ]);
+  });
+
+  test("the rows keep their places while they are edited", () => {
+    const update = expand();
+    const works = library.works;
+    update({ ...works, c: { ...makeWork(works["c"]), lastReadAt: 99 } });
+    expect(titles()).toEqual(["Alpha", "Beta", "Gamma"]);
+    fireEvent.click(button("Replier Alpha"));
+    expect(titles()).toEqual(["Alpha", "Beta", "Gamma"]);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(titles()).toEqual(["Gamma", "Alpha", "Beta"]);
   });
 });
 

@@ -28,11 +28,16 @@ const counted = (count: number, [one, many]: CountKeys): string =>
 export function SelectionBar({
   library,
   ids,
+  total,
+  onSelectAll,
   onEditTags,
   onClear,
 }: {
   library: Library;
   ids: string[];
+  /** Works that match, on all the pages. */
+  total: number;
+  onSelectAll: () => void;
   onEditTags: () => void;
   onClear: () => void;
 }) {
@@ -53,11 +58,16 @@ export function SelectionBar({
   return (
     <section
       aria-label={t("optSelection")}
-      className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-muted py-1.5 pr-2 pl-3.5"
+      className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted py-1.5 pr-2 pl-3.5"
     >
       <p role="status" className="mr-2 font-medium text-sm">
         {counted(ids.length, ["optSelectedOne", "optSelectedMany"])}
       </p>
+      {ids.length < total && (
+        <Button variant="link" size="sm" className="px-1" onClick={onSelectAll}>
+          {t("optSelectEvery", String(total))}
+        </Button>
+      )}
       <Button size="sm" onClick={onEditTags}>
         {t("optEditTags")}
       </Button>

@@ -395,12 +395,71 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   ],
   [
     "the library page lists, filters and tags the works",
-    async ({ driver, stored, shot }) => {
+    async ({ driver, stored, shot, work }) => {
       await driver.openOptions("#library");
       const body = () => driver.page<string>("document.body.innerText");
       await until("table", async () => (await body()).includes("The Lantern Keeper’s Son"));
       equal("authors in the table", (await body()).includes("Élise Marchand"), true);
       await shot("07-library");
+
+      // The menus of the headers, then a row edited in place. With the mouse.
+      const pressIn = (label: string, selector?: string) =>
+        until(`click ${label}`, () => driver.clickIn("page", byText(label, selector)));
+      const title = "The Lantern Keeper’s Son";
+      const rows = () => driver.page<number>("document.querySelectorAll('tbody tr').length");
+      const total = await rows();
+      await pressIn("État");
+      await pressIn("Terminée", "[role=dialog] label");
+      await until("filtered", async () => (await rows()) < total);
+      await shot("30-head-menu");
+      // This click only closes the menu.
+      await driver.drag("document.querySelector('tbody tr td:nth-child(8)')", 0.5, 0.5);
+      await until("menu closed", () => driver.page("!document.querySelector('[role=dialog]')"));
+      equal("no row expanded", await driver.page("!document.querySelector('tbody section')"), true);
+      await pressIn("Effacer les filtres");
+      await until("all", async () => (await rows()) === total);
+      await pressIn("Tags", "th button");
+      const tagged = await rows();
+      await pressIn("Steampunk", "[role=dialog] button");
+      await until("tag included", async () => !(await body()).includes(title));
+      await pressIn("Steampunkinclus", "[role=dialog] button");
+      await until("tag excluded", async () => (await body()).includes(title));
+      equal("hidden", (await rows()) < tagged, true);
+      await shot("32-excluded-tag");
+      await pressIn("Steampunkexclu", "[role=dialog] button");
+      await until("tag forgotten", async () => (await rows()) === tagged);
+      await pressIn("Gérer les tags", "[role=dialog] button");
+      await Bun.sleep(500); // The menu leaves: it must not take the focus back.
+      const focus = "Boolean(document.activeElement?.closest('aside'))";
+      equal("focus in the pane", await driver.page(focus), true);
+      await pressIn("Fermer les tags");
+
+      const open = `[...document.querySelectorAll("tbody tr")].find((e) => e.textContent.includes(${JSON.stringify(title)}))?.children[2]`;
+      await until("row", () => driver.clickIn("page", open));
+      await until("expanded", () =>
+        driver.page("Boolean(document.querySelector('tbody section'))"),
+      );
+      const links = await driver.page<string[]>(
+        "[...document.querySelectorAll('tbody section li a')].map((a) => a.href)",
+      );
+      equal("links", links.length > 0 && links.every((url) => url.startsWith("http")), true);
+      await shot("31-expanded");
+      const field = (name: string) =>
+        `[...document.querySelectorAll("tbody section label")].find((e) => e.textContent === ${JSON.stringify(name)})?.control`;
+      const typeIn = (name: string, value: string) =>
+        driver.page(
+          `(() => { const e = ${field(name)}; e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+        );
+      await typeIn("Titre", "Lantern");
+      await pressIn("Auteurs", "label"); // Leaves the field.
+      await until("saved", async () => (await body()).includes("Modification enregistrée"));
+      equal("title", Boolean(await work("Lantern")), true);
+      await driver.openOptions("#library");
+      await pressIn("Déplier Lantern");
+      await typeIn("Titre", title);
+      await pressIn("Auteurs", "label");
+      await until("saved", async () => (await body()).includes("Modification enregistrée"));
+      equal("title back", Boolean(await work(title)), true);
       await driver.openOptions("#settings");
       await until("settings", async () => (await body()).includes("Exporter"));
       await shot("08-settings");

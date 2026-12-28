@@ -9,21 +9,22 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/components/table";
-import { ChevronDownIcon, ChevronUpIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { memo, useCallback, useMemo, useRef } from "react";
+import { cn } from "@repo/ui/lib/utils";
+import { ChevronDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
+import { type MouseEvent, memo, useEffect, useMemo, useRef } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { ratingNumber, StarRating, useRatingDraft } from "@/components/StarRating";
 import { WorkCover } from "@/components/WorkCover";
-import { progressPercent, reachPercent } from "@/components/work-text";
+import { groupLabel, progressPercent, reachPercent } from "@/components/work-text";
 import { openProps } from "@/entrypoints/toast/open-props";
 import { getLanguage, plural, t } from "@/lib/i18n";
 import type { Library, Work } from "@/lib/model";
 import { countRead, groupOf, maxRead, rereadOf, resumeTarget } from "@/lib/progress";
 import { openWork, runCommand } from "./actions";
-import { groupLabel } from "./LibraryFilters";
-import { readShare, relativeDay, type Sort, type SortKey, sitesOf } from "./library-view";
+import { type HeadProps, LibraryHead } from "./LibraryHead";
+import { PAGE_SIZE, readShare, relativeDay, sitesOf, toggle } from "./library-view";
 import { TriStateCheckbox } from "./TriStateCheckbox";
-import { useGrowing } from "./use-growing";
+import { WorkDetails } from "./WorkDetails";
 
 const SHOWN_TAGS = 2;
 
@@ -34,31 +35,34 @@ interface Names {
 }
 
 interface RowActions {
-  toggle: (id: string, on: boolean) => void;
-  editTags: (id: string) => void;
-  filterTag: (tag: string) => void;
+  select: (id: string) => void;
+  expand: (id: string) => void;
 }
 
+/** Checkbox, seven columns and the buttons. */
+const COLUMNS = 9;
+
+/** One page of the library. The headers stay when nothing matches: the filters are there. */
 export function WorksTable({
   works,
-  library,
-  sort,
-  onSort,
+  page,
+  openId,
+  onOpen,
   selected,
   onSelect,
-  onEditTags,
-  onFilterTag,
-}: {
+  ...head
+}: HeadProps & {
+  /** All the works that match, in order. */
   works: readonly Work[];
-  library: Library;
-  sort: Sort;
-  onSort: (by: SortKey) => void;
-  /** Selected works, among the displayed ones. */
+  page: number;
+  /** The expanded work. */
+  openId: string | null;
+  onOpen: (id: string | null) => void;
+  /** Selected works, among the ones that match. */
   selected: readonly string[];
   onSelect: (selection: ReadonlySet<string>) => void;
-  onEditTags: (ids: readonly string[]) => void;
-  onFilterTag: (tag: string) => void;
 }) {
+  const { library } = head;
   const names = useMemo<Names>(
     () => ({
       sites: new Map(library.sites.map((site) => [site.id, site.name])),
@@ -68,119 +72,88 @@ export function WorksTable({
     [library],
   );
   const chosen = useMemo(() => new Set(selected), [selected]);
-  const { count, end } = useGrowing(works.length, `${sort.by} ${sort.direction}`);
 
   // Always the last callbacks, in an object that never changes: rows are only drawn when needed.
-  const latest = useRef({ chosen, onSelect, onEditTags, onFilterTag });
-  latest.current = { chosen, onSelect, onEditTags, onFilterTag };
-  const toggle = useCallback<RowActions["toggle"]>((id, on) => {
-    const next = new Set(latest.current.chosen);
-    if (on) {
-      next.add(id);
-    } else {
-      next.delete(id);
-    }
-    latest.current.onSelect(next);
-  }, []);
+  const latest = useRef({ selected, onSelect, openId, onOpen });
+  latest.current = { selected, onSelect, openId, onOpen };
   const actions = useMemo<RowActions>(
     () => ({
-      toggle,
-      editTags: (id) => latest.current.onEditTags([id]),
-      filterTag: (tag) => latest.current.onFilterTag(tag),
+      select: (id) => latest.current.onSelect(new Set(toggle(latest.current.selected, id))),
+      expand: (id) => latest.current.onOpen(latest.current.openId === id ? null : id),
     }),
-    [toggle],
+    [],
   );
 
-  if (works.length === 0) {
-    return null;
-  }
-  const allSelected = selected.length === works.length;
-  const header = { sort, onSort };
+  const scroller = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page is read from its top
+  useEffect(() => {
+    scroller.current?.firstElementChild?.scrollTo?.({ top: 0 });
+  }, [page]);
+
+  const start = page * PAGE_SIZE;
+  const shown = works.slice(start, start + PAGE_SIZE);
+  const here = shown.filter((work) => chosen.has(work.id)).length;
+  const all = here > 0 && here === shown.length;
+  const selectPage = () => {
+    const next = new Set(selected);
+    for (const { id } of shown) {
+      if (all) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+    }
+    onSelect(next);
+  };
   return (
-    <>
+    <div
+      ref={scroller}
+      className="min-h-0 [&>[data-slot=table-container]]:h-full [&>[data-slot=table-container]]:overflow-y-auto [&_*]:[scrollbar-color:var(--input)_transparent] [&_*]:[scrollbar-width:thin]"
+    >
       <Table
         aria-label={t("optLibrary")}
         aria-rowcount={works.length + 1}
-        className="min-w-[74rem] table-fixed"
+        className="min-w-[72rem] table-fixed"
       >
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
           <TableRow className="hover:bg-transparent">
             <TableHead className="w-10">
               <TriStateCheckbox
                 className="block"
-                aria-label={t("optSelectAll")}
-                checked={allSelected || (selected.length > 0 && "indeterminate")}
-                onCheckedChange={() =>
-                  onSelect(new Set(allSelected ? [] : works.map((work) => work.id)))
-                }
+                aria-label={t("optSelectPage")}
+                checked={all || (here > 0 && "indeterminate")}
+                disabled={shown.length === 0}
+                onCheckedChange={selectPage}
               />
             </TableHead>
-            <SortableHead by="title" {...header}>
-              {t("optColWork")}
-            </SortableHead>
-            <TableHead className="w-24">{t("optColState")}</TableHead>
-            <SortableHead by="progress" className="w-36" {...header}>
-              {t("optColProgress")}
-            </SortableHead>
-            <SortableHead by="rating" className="w-36" {...header}>
-              {t("rating")}
-            </SortableHead>
-            <TableHead className="w-48">{t("optColTags")}</TableHead>
-            <TableHead className="w-32">{t("optColSites")}</TableHead>
-            <SortableHead by="lastRead" className="w-36" {...header}>
-              {t("optColLast")}
-            </SortableHead>
-            <TableHead className="w-14">
-              <span className="sr-only">{t("optColResume")}</span>
+            <LibraryHead {...head} />
+            <TableHead className="w-22">
+              <span className="sr-only">{t("optColActions")}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {works.slice(0, count).map((work, index) => (
+          {shown.map((work, index) => (
             <WorkRow
               key={work.id}
               work={work}
-              rowIndex={index + 2}
+              rowIndex={start + index + 2}
               names={names}
               selected={chosen.has(work.id)}
+              library={work.id === openId ? library : null}
               actions={actions}
             />
           ))}
         </TableBody>
       </Table>
-      <div ref={end} />
-    </>
+    </div>
   );
 }
 
-function SortableHead({
-  by,
-  sort,
-  onSort,
-  className,
-  children,
-}: {
-  by: SortKey;
-  sort: Sort;
-  onSort: (by: SortKey) => void;
-  className?: string;
-  children: string;
-}) {
-  const active = sort.by === by;
-  const Icon = sort.direction === "ascending" ? ChevronUpIcon : ChevronDownIcon;
-  return (
-    <TableHead aria-sort={active ? sort.direction : "none"} className={className}>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={active ? "-ml-2.5 px-2.5 text-foreground" : "-ml-2.5 px-2.5"}
-        onClick={() => onSort(by)}
-      >
-        {children}
-        {active && <Icon aria-hidden="true" />}
-      </Button>
-    </TableHead>
-  );
+/** Clicks on the controls of a row, or that end the selection of a text, do not expand it. */
+function isOwnClick({ target }: MouseEvent): boolean {
+  const control = target instanceof Element && target.closest("button, a, input, [data-control]");
+  return Boolean(control) || getSelection()?.type === "Range";
 }
 
 const WorkRow = memo(function WorkRow({
@@ -188,91 +161,121 @@ const WorkRow = memo(function WorkRow({
   rowIndex,
   names,
   selected,
+  library,
   actions,
 }: {
   work: Work;
   rowIndex: number;
   names: Names;
   selected: boolean;
+  /** Only given to the expanded row: the others do not depend on it. */
+  library: Library | null;
   actions: RowActions;
 }) {
-  const target = resumeTarget(work);
-  const open = openProps((newTab) => void openWork(work.id, newTab));
+  const open = library !== null;
   return (
-    <TableRow
-      aria-rowindex={rowIndex}
-      aria-selected={selected}
-      data-state={selected ? "selected" : undefined}
-      className="data-[state=selected]:bg-muted/50"
-    >
-      <TableCell>
-        <Checkbox
-          className="block"
-          aria-label={t("optSelectOne", work.title)}
-          checked={selected}
-          onCheckedChange={(value) => actions.toggle(work.id, value === true)}
-        />
-      </TableCell>
-      <TableCell>
-        <div className="flex min-w-0 items-center gap-2">
-          <FavoriteButton
-            work={work}
-            onChange={(favorite) =>
-              void runCommand({ type: "editWork", id: work.id, patch: { favorite } })
-            }
+    <>
+      <TableRow
+        aria-rowindex={rowIndex}
+        aria-selected={selected}
+        data-state={selected ? "selected" : undefined}
+        className={cn(
+          "cursor-pointer data-[state=selected]:bg-muted/50",
+          open && "border-b-0 bg-muted/40",
+        )}
+        onClick={(event) => {
+          if (!isOwnClick(event)) {
+            actions.expand(work.id);
+          }
+        }}
+      >
+        <TableCell data-control="" className="cursor-default">
+          <Checkbox
+            className="block"
+            aria-label={t("optSelectOne", work.title)}
+            checked={selected}
+            onCheckedChange={() => actions.select(work.id)}
           />
-          <WorkCover title={work.title} cover={work.cover} className="h-[42px] w-[30px]" />
-          <div className="min-w-0">
-            {target ? (
-              <a
-                href={target.url}
-                title={work.title}
-                className="block truncate rounded-sm font-semibold outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                {...open}
-              >
-                {work.title}
-              </a>
-            ) : (
+        </TableCell>
+        <TableCell>
+          <div className="flex min-w-0 items-center gap-2">
+            <FavoriteButton
+              work={work}
+              onChange={(favorite) =>
+                void runCommand({ type: "editWork", id: work.id, patch: { favorite } })
+              }
+            />
+            <WorkCover title={work.title} cover={work.cover} className="h-[42px] w-[30px]" />
+            <div className="min-w-0">
               <span title={work.title} className="block truncate font-semibold">
                 {work.title}
               </span>
-            )}
-            <DetailLine work={work} sagas={names.sagas} />
+              <DetailLine work={work} sagas={names.sagas} />
+            </div>
           </div>
-        </div>
-      </TableCell>
-      <TableCell>{groupLabel(groupOf(work))}</TableCell>
-      <TableCell>
-        <WorkProgress work={work} />
-      </TableCell>
-      <TableCell>
-        <Rating work={work} />
-      </TableCell>
-      <TableCell>
-        <RowTags work={work} labels={names.tags} actions={actions} />
-      </TableCell>
-      <TableCell className="break-words text-muted-foreground text-xs">
-        {sitesOf(work, names.sites).join(", ")}
-      </TableCell>
-      <TableCell className="text-muted-foreground text-xs">
-        <LastRead at={work.lastReadAt} />
-      </TableCell>
-      <TableCell>
-        {target && (
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            aria-label={t("optResume", work.title)}
-            title={t("optColResume")}
-            {...open}
-          >
-            <PlayIcon />
-          </Button>
-        )}
-      </TableCell>
-    </TableRow>
+        </TableCell>
+        <TableCell>{groupLabel(groupOf(work))}</TableCell>
+        <TableCell>
+          <WorkProgress work={work} />
+        </TableCell>
+        <TableCell>
+          <Rating work={work} />
+        </TableCell>
+        <TableCell>
+          <RowTags work={work} labels={names.tags} />
+        </TableCell>
+        <TableCell className="break-words text-muted-foreground text-xs">
+          {sitesOf(work, names.sites).join(", ")}
+        </TableCell>
+        <TableCell className="text-muted-foreground text-xs">
+          <LastRead at={work.lastReadAt} />
+        </TableCell>
+        <TableCell>
+          <RowButtons work={work} open={open} onExpand={() => actions.expand(work.id)} />
+        </TableCell>
+      </TableRow>
+      {library && (
+        <TableRow className="bg-muted/40 hover:bg-muted/40">
+          <TableCell colSpan={COLUMNS} className="px-5 pt-3 pb-3.5">
+            <WorkDetails work={work} library={library} />
+          </TableCell>
+        </TableRow>
+      )}
+    </>
   );
 });
+
+function RowButtons({ work, open, onExpand }: { work: Work; open: boolean; onExpand: () => void }) {
+  const target = resumeTarget(work);
+  const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
+  const label = t(open ? "optCollapse" : "optExpand", work.title);
+  return (
+    <div className="flex justify-end gap-1">
+      {target && (
+        <Button asChild variant="secondary" size="icon-sm">
+          <a
+            href={target.url}
+            aria-label={t("optResume", work.title)}
+            title={t("optColResume")}
+            {...openProps((newTab) => void openWork(work.id, newTab))}
+          >
+            <PlayIcon />
+          </a>
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={onExpand}
+      >
+        <Chevron />
+      </Button>
+    </div>
+  );
+}
 
 function sagaText({ saga }: Work, sagas: Names["sagas"]): string | null {
   const title = saga && sagas.get(saga.id);
@@ -287,7 +290,7 @@ function Rating({ work }: { work: Work }) {
     runCommand({ type: "editWork", id: work.id, patch: { rating } }),
   );
   return (
-    <div className="flex items-center gap-1.5">
+    <div data-control="" className="flex w-fit cursor-default items-center gap-1.5">
       <StarRating {...slider} size="sm" label={t("ratingOf", work.title)} />
       <span aria-hidden="true" className="font-semibold tabular-nums">
         {slider.rating !== null && ratingNumber(slider.rating)}
@@ -319,7 +322,7 @@ function WorkProgress({ work }: { work: Work }) {
     : counted;
   const percent = again ? progressPercent(work) : share && share * 100;
   return (
-    <div className="flex w-32 flex-col gap-1.5">
+    <div className="flex w-28 flex-col gap-1.5">
       <span className="text-[13px]">{text}</span>
       {percent !== null && (
         <Progress
@@ -346,49 +349,20 @@ function LastRead({ at }: { at: number | null }) {
   );
 }
 
-function RowTags({
-  work,
-  labels,
-  actions,
-}: {
-  work: Work;
-  labels: Names["tags"];
-  actions: RowActions;
-}) {
-  const labelOf = (tag: string) => labels.get(tag) ?? tag;
-  const more = work.tags.slice(SHOWN_TAGS).map(labelOf);
+function RowTags({ work, labels }: { work: Work; labels: Names["tags"] }) {
+  const names = work.tags.map((tag) => labels.get(tag) ?? tag);
+  const more = names.slice(SHOWN_TAGS);
   return (
-    <div className="flex items-center gap-1">
-      {work.tags.slice(0, SHOWN_TAGS).map((tag) => (
-        <Button
-          key={tag}
-          variant="secondary"
-          size="xs"
-          className="min-w-0 max-w-24 shrink rounded-full font-normal"
-          aria-label={t("optTagFilter", labelOf(tag))}
-          title={labelOf(tag)}
-          onClick={() => actions.filterTag(tag)}
-        >
-          <span className="truncate">{labelOf(tag)}</span>
-        </Button>
-      ))}
+    <span title={names.join(", ")} className="line-clamp-2 break-words text-xs">
+      {names.slice(0, SHOWN_TAGS).join(", ")}
       {more.length > 0 && (
-        <span title={more.join(", ")} className="text-muted-foreground text-xs">
-          <span aria-hidden="true">+{more.length}</span>
+        <span className="text-muted-foreground">
+          <span aria-hidden="true"> +{more.length}</span>
           <span className="sr-only">
             {t("optMoreTags", [String(more.length), more.join(", ")])}
           </span>
         </span>
       )}
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t("optTagsOfRow", work.title)}
-        title={t("optEditTags")}
-        onClick={() => actions.editTags(work.id)}
-      >
-        <PlusIcon />
-      </Button>
-    </div>
+    </span>
   );
 }

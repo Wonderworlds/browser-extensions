@@ -3,18 +3,27 @@ import { EMPTY_LIBRARY, type Library, type Work } from "@/lib/model";
 import { makeSite, makeSource, makeWork } from "@/lib/test-utils";
 import { proposeUrl } from "./feedback";
 import {
-  ALL,
+  combineTags,
+  countChoices,
+  countTagChoices,
   countTags,
+  cycleTag,
   type Filters,
   filterWorks,
+  hasFilters,
+  keepOrder,
+  lastPage,
   NO_FILTERS,
   NO_TAG,
-  nextSort,
+  PAGE_SIZE,
+  pageItems,
+  parseAuthors,
   relativeDay,
+  renameFilterTag,
   sitesOf,
   sortWorks,
+  tagChoice,
   tagState,
-  toggleTag,
   validFilters,
 } from "./library-view";
 import { parseAddress } from "./sites";
@@ -67,12 +76,12 @@ describe("filterWorks", () => {
   });
 
   test("filters by state, where up to date is not reading", () => {
-    expect(found({ group: "reading" })).toEqual(["brume"]);
-    expect(found({ group: "upToDate" })).toEqual(["kitsune"]);
+    expect(found({ groups: ["reading"] })).toEqual(["brume"]);
+    expect(found({ groups: ["upToDate"] })).toEqual(["kitsune"]);
   });
 
   test("filters by site, and by all the chosen tags", () => {
-    expect(found({ siteId: "other" })).toEqual(["kitsune"]);
+    expect(found({ siteIds: ["other"] })).toEqual(["kitsune"]);
     expect(found({ tags: ["lesoir"] })).toEqual(["brume", "kitsune"]);
     expect(found({ tags: ["lesoir", "steampunk"] })).toEqual(["brume"]);
     expect(found({ tags: [NO_TAG] })).toEqual(["etale"]);
@@ -87,16 +96,104 @@ test("favorites are filtered with the search", () => {
   expect(shown("kitsune")).toEqual([]);
 });
 
-test("toggleTag: no tag and the tags exclude each other", () => {
-  expect(toggleTag(["a"], "b")).toEqual(["a", "b"]);
-  expect(toggleTag(["a", "b"], "a")).toEqual(["b"]);
-  expect(toggleTag(["a", "b"], NO_TAG)).toEqual([NO_TAG]);
-  expect(toggleTag([NO_TAG], "a")).toEqual(["a"]);
+test("filters by several states or sites, one of them is enough", () => {
+  expect(found({ groups: ["upToDate", "todo"] })).toEqual(["etale", "kitsune"]);
+  expect(found({ siteIds: ["other", "site"] })).toHaveLength(3);
+});
+
+test("one of the tags is enough when asked", () => {
+  expect(found({ tags: ["steampunk", NO_TAG], anyTag: true })).toEqual(["brume", "etale"]);
+  expect(found({ tags: [], anyTag: true })).toHaveLength(3);
+});
+
+test("filters by rating, both ends included", () => {
+  const rate = (rating: number | null, id: string) => makeWork({ id, rating });
+  const rated = { a: rate(4, "a"), b: rate(4.5, "b"), c: rate(2.5, "c"), d: rate(null, "d") };
+  const shown = (rating: Filters["rating"]) =>
+    idsOf(filterWorks({ ...library, works: rated }, { ...NO_FILTERS, rating }));
+  expect(shown("high")).toEqual(["a", "b"]);
+  expect(shown("top")).toEqual(["b"]);
+  expect(shown("low")).toEqual(["c"]);
+  expect(shown("none")).toEqual(["d"]);
+  expect(shown(null)).toHaveLength(4);
+});
+
+test("hasFilters ignores how the tags are combined", () => {
+  expect(hasFilters({ ...NO_FILTERS, query: " ", anyTag: true })).toBe(false);
+  expect(hasFilters({ ...NO_FILTERS, rating: "none" })).toBe(true);
+});
+
+describe("countChoices", () => {
+  const count = (facet: Parameters<typeof countChoices>[2], over: Partial<Filters> = {}) =>
+    Object.fromEntries(countChoices(library, { ...NO_FILTERS, ...over }, facet));
+
+  test("ignores the filter itself, not the others", () => {
+    expect(count("groups", { groups: ["todo"] })).toEqual({ reading: 1, upToDate: 1, todo: 1 });
+    expect(count("groups", { siteIds: ["other"] })).toEqual({ upToDate: 1 });
+    expect(count("rating")).toEqual({ none: 3 });
+  });
+
+  test("a tag counts what is left once included, or what it hides", () => {
+    const tags = (over: Partial<Filters>) =>
+      Object.fromEntries(countTagChoices(library, { ...NO_FILTERS, ...over }));
+    expect(tags({ tags: ["steampunk"] })).toEqual({ steampunk: 1, lesoir: 1 });
+    expect(tags({ tags: ["steampunk"], anyTag: true })).toEqual({
+      steampunk: 1,
+      lesoir: 2,
+      [NO_TAG]: 1,
+    });
+    expect(tags({ excluded: ["steampunk"] })).toEqual({ steampunk: 1, lesoir: 1, [NO_TAG]: 1 });
+  });
+});
+
+test("excludes the works that have one of the tags", () => {
+  expect(found({ excluded: ["steampunk"] })).toEqual(["etale", "kitsune"]);
+  expect(found({ excluded: ["steampunk"], tags: ["lesoir"] })).toEqual(["kitsune"]);
+  expect(found({ excluded: ["steampunk"], tags: ["lesoir"], anyTag: true })).toEqual(["kitsune"]);
+  expect(found({ excluded: [NO_TAG] })).toEqual(["brume", "kitsune"]);
+  expect(hasFilters({ ...NO_FILTERS, excluded: ["steampunk"] })).toBe(true);
+});
+
+test("cycleTag includes, excludes, then forgets", () => {
+  const once = cycleTag(NO_FILTERS, "a");
+  expect([once.tags, once.excluded, tagChoice(once, "a")]).toEqual([["a"], [], "included"]);
+  const twice = cycleTag(once, "a");
+  expect([twice.tags, twice.excluded, tagChoice(twice, "a")]).toEqual([[], ["a"], "excluded"]);
+  expect(cycleTag(twice, "a")).toEqual(NO_FILTERS);
+});
+
+test("cycleTag: no tag and the tags exclude each other, unless one is enough", () => {
+  const next = (tags: string[], value: string, anyTag = false) =>
+    cycleTag({ ...NO_FILTERS, tags, anyTag }, value).tags;
+  expect(next(["a"], "b")).toEqual(["a", "b"]);
+  expect(next(["a", "b"], NO_TAG)).toEqual([NO_TAG]);
+  expect(next([NO_TAG], "a")).toEqual(["a"]);
+  expect(next([NO_TAG], "a", true)).toEqual([NO_TAG, "a"]);
+});
+
+test("renameFilterTag follows a merge, without both including and excluding", () => {
+  const filters = { ...NO_FILTERS, tags: ["a"], excluded: ["b", "c"] };
+  expect(renameFilterTag(filters, "b", "a")).toMatchObject({ tags: ["a"], excluded: ["c"] });
+});
+
+test("combineTags forgets no tag when it cannot be kept", () => {
+  const any = { ...NO_FILTERS, tags: ["a", NO_TAG], anyTag: true };
+  expect(combineTags(any, false)).toMatchObject({ tags: ["a"], anyTag: false });
+  expect(combineTags({ ...any, tags: [NO_TAG] }, false).tags).toEqual([NO_TAG]);
 });
 
 test("validFilters forgets a removed tag or site", () => {
-  const filters = { ...NO_FILTERS, tags: ["lesoir", "gone", NO_TAG], siteId: "gone" };
-  expect(validFilters(filters, library)).toMatchObject({ tags: ["lesoir", NO_TAG], siteId: ALL });
+  const filters = {
+    ...NO_FILTERS,
+    tags: ["lesoir", "gone", NO_TAG],
+    excluded: ["gone", "steampunk"],
+    siteIds: ["gone", "other"],
+  };
+  expect(validFilters(filters, library)).toMatchObject({
+    tags: ["lesoir", NO_TAG],
+    excluded: ["steampunk"],
+    siteIds: ["other"],
+  });
 });
 
 describe("sortWorks", () => {
@@ -130,10 +227,12 @@ describe("sortWorks", () => {
     expect(sorted("ascending")).toEqual(["brume", "etale", "kitsune"]);
   });
 
-  test("nextSort reverses the same column", () => {
-    const first = nextSort({ by: "title", direction: "ascending" }, "progress");
-    expect(first).toEqual({ by: "progress", direction: "descending" });
-    expect(nextSort(first, "progress").direction).toBe("ascending");
+  test("states go from not started to finished", () => {
+    expect(idsOf(sortWorks(works, { by: "state", direction: "ascending" }))).toEqual([
+      "etale",
+      "brume",
+      "kitsune",
+    ]);
   });
 });
 
@@ -196,4 +295,21 @@ test("proposeUrl only carries the version and the browser", () => {
   expect(proposeUrl("0.1.0", "Firefox")).toBe(
     "https://github.com/Wonderworlds/browser-extensions/issues/new?template=reading-tracker.yml&version=0.1.0&browser=Firefox",
   );
+});
+
+test("pages of 25, with the ends and the neighbours", () => {
+  expect([0, 1, PAGE_SIZE, PAGE_SIZE + 1].map(lastPage)).toEqual([0, 0, 0, 1]);
+  expect(pageItems(0, 0)).toEqual([0]);
+  expect(pageItems(2, 4)).toEqual([0, 1, 2, 3, 4]);
+  expect(pageItems(5, 9)).toEqual([0, null, 4, 5, 6, null, 9]);
+  expect(pageItems(3, 9)).toEqual([0, 1, 2, 3, 4, null, 9]);
+});
+
+test("keepOrder follows the given order, without the removed works", () => {
+  expect(idsOf(keepOrder(library, ["kitsune", "gone", "brume"]))).toEqual(["kitsune", "brume"]);
+});
+
+test("parseAuthors separates the names, without duplicates", () => {
+  expect(parseAuthors(" Mara  Voss, élise,Elise, ,")).toEqual(["Mara Voss", "élise"]);
+  expect(parseAuthors(" ")).toEqual([]);
 });

@@ -2,6 +2,7 @@ import { plural, t } from "@/lib/i18n";
 import type { Work } from "@/lib/model";
 import {
   countRead,
+  type Group,
   groupOf,
   isUpToDate,
   maxRead,
@@ -19,6 +20,9 @@ export const STATE_KEYS = {
   paused: "statePaused",
   done: "stateDone",
 } as const;
+
+export const groupLabel = (group: Group): string =>
+  t(group === "upToDate" ? "stateUpToDate" : STATE_KEYS[group]);
 
 export function chapterLine(chapter: number, page: number, pages: number): string {
   return pages > 0
