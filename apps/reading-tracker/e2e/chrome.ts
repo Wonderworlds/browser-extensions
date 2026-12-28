@@ -20,8 +20,15 @@ interface CdpMessage {
   params?: Record<string, unknown>;
 }
 
-/** Chrome DevTools Protocol over a pipe: the only way to load an unpacked extension headless. */
-export async function launchChrome(extension: string, language = "en"): Promise<Driver> {
+/**
+ * Chrome DevTools Protocol over a pipe: the only way to load an unpacked extension headless.
+ * `opera`: the build for Opera, in the same Chromium, where it has no `chrome.sidePanel` either.
+ */
+export async function launchChrome(
+  extension: string,
+  name: "chrome" | "opera" = "chrome",
+  language = "en",
+): Promise<Driver> {
   const profile = await mkdtemp(join(tmpdir(), "reading-tracker-"));
   const child = spawn(
     process.env["CHROME"] ?? "google-chrome",
@@ -156,7 +163,7 @@ export async function launchChrome(extension: string, language = "en"): Promise<
   };
 
   return {
-    name: "chrome",
+    name,
     goto,
     url: () => evaluate(page, "location.href"),
     page: (expression) => evaluate(page, expression),
@@ -222,6 +229,12 @@ export async function launchChrome(extension: string, language = "en"): Promise<
     },
     undock: () =>
       until("undock", async () => {
+        if (name === "opera") {
+          return inFrame<boolean>(
+            "panel",
+            `(() => { const e = ${byText("Détacher")}; e?.click(); return Boolean(e); })()`,
+          );
+        }
         const panel = await sidePanel();
         const button = byText("Détacher");
         return (

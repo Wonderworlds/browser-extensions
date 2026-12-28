@@ -1,10 +1,9 @@
 import { type Browser, browser } from "wxt/browser";
 import { settingsSchema } from "../storage";
+import { BROWSER_NAME, DOCKS_IN_PAGE } from "../target";
 import { log } from "./log";
 
 export type Tab = Browser.tabs.Tab;
-
-export const IS_FIREFOX = import.meta.env.FIREFOX === true;
 
 /** Firefox only, absent from the types. */
 interface SidebarAction {
@@ -15,16 +14,18 @@ const sidebarAction = (): SidebarAction | undefined =>
 
 /**
  * Opens the browser's own panel, for pages where nothing can be displayed. Browsers require a
- * user gesture: never call it after an `await`.
+ * user gesture: never call it after an `await`. Opera has none that an extension can open.
  */
 export function openNativePanel(tabId: number): Promise<void> {
-  const opened = IS_FIREFOX ? sidebarAction()?.open() : browser.sidePanel.open({ tabId });
-  return opened ?? Promise.resolve();
+  if (!DOCKS_IN_PAGE) {
+    return browser.sidePanel.open({ tabId });
+  }
+  return (BROWSER_NAME === "Firefox" && sidebarAction()?.open()) || Promise.resolve();
 }
 
 /** Chrome: is the side panel displayed in the window of this tab? */
 export async function hasNativePanel(tabId: number): Promise<boolean> {
-  if (IS_FIREFOX) {
+  if (DOCKS_IN_PAGE) {
     return false;
   }
   try {
@@ -38,7 +39,7 @@ export async function hasNativePanel(tabId: number): Promise<boolean> {
 
 /** Before Chrome 141 the panel can only close itself. */
 export async function closeNativePanel(tabId: number): Promise<void> {
-  if (IS_FIREFOX || typeof browser.sidePanel.close !== "function") {
+  if (DOCKS_IN_PAGE || typeof browser.sidePanel.close !== "function") {
     return;
   }
   try {
@@ -54,7 +55,7 @@ export async function closeNativePanel(tabId: number): Promise<void> {
  * click would not be received and would not give access to the page: a new site could not be added.
  */
 export async function ownIconClicks(): Promise<void> {
-  if (!IS_FIREFOX) {
+  if (!DOCKS_IN_PAGE) {
     await browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   }
 }

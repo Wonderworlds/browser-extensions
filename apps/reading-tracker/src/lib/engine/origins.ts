@@ -6,6 +6,7 @@ const FORBIDDEN = [
   /^https:\/\/chrome\.google\.com\/webstore/,
   /^https:\/\/microsoftedge\.microsoft\.com\/addons/,
   /^https:\/\/addons\.mozilla\.org\//,
+  /^https:\/\/addons\.opera\.com\//,
 ];
 
 export function originOf(url: string | undefined): string | null {

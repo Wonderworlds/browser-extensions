@@ -8,6 +8,8 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
+    "clean": "bun ../../scripts/clean.ts",
+    "fclean": "bun ../../scripts/clean.ts --installs",
     "typecheck": "wxt prepare && tsc --noEmit",
     "postinstall": "wxt prepare"
   },

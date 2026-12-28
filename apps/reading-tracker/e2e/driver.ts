@@ -3,7 +3,7 @@
 export type FrameName = "panel" | "toast";
 
 export interface Driver {
-  readonly name: "chrome" | "firefox";
+  readonly name: "chrome" | "firefox" | "opera";
   /** Loads an address in the current tab. */
   goto(url: string): Promise<void>;
   url(): Promise<string>;
@@ -22,7 +22,7 @@ export interface Driver {
   /** Opens a page of the extension in the current tab. */
   openOptions(hash: string): Promise<void>;
   tabCount(): Promise<number>;
-  /** The browser's own side panel shows the extension (never in Firefox: the page is narrowed). */
+  /** The browser's own side panel shows the extension (only in Chrome: elsewhere the page is narrowed). */
   hasSidePanel(): Promise<boolean>;
   /** Chrome only: clicks a button of the side panel. false when it is not there. */
   clickInSidePanel(label: string): Promise<boolean>;

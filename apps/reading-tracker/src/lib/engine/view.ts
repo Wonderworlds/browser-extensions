@@ -3,8 +3,8 @@ import type { PageAnalysis } from "../model";
 import { messaging, type PageView } from "../protocol";
 import { settings } from "../storage";
 import type { TabState } from "../tab-state";
+import { DOCKS_IN_PAGE } from "../target";
 import { log } from "./log";
-import { IS_FIREFOX } from "./platform";
 import { CARRIED } from "./questions";
 
 /** Exchanges with the content script of a tab. Every call fails when the tab has none. */
@@ -13,14 +13,14 @@ export const PAGE_SCRIPT = "/content-scripts/page.js";
 
 /**
  * Frames to display. In Chrome a docked panel is the browser's side panel, so a panel open "in the
- * page" always floats; Firefox narrows the page instead.
+ * page" always floats; Firefox and Opera narrow the page instead.
  */
 export function pageView(
   tab: Pick<TabState, "panelOpen" | "toast" | "url" | "analysis">,
   docked: boolean,
-  firefox = IS_FIREFOX,
+  docksInPage = DOCKS_IN_PAGE,
 ): PageView {
-  const open = docked && firefox ? "docked" : "floating";
+  const open = docked && docksInPage ? "docked" : "floating";
   // A page that was never read has no address here: its question is about the site.
   const isAbout = tab.toast !== null && !CARRIED.includes(tab.toast.kind) && tab.analysis !== null;
   return {

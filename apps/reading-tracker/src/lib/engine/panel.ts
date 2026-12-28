@@ -2,13 +2,14 @@ import { type Browser, browser } from "wxt/browser";
 import { setLanguage, t } from "../i18n";
 import { settings, tabStates } from "../storage";
 import type { TabState } from "../tab-state";
+import { BROWSER_NAME, DOCKS_IN_PAGE } from "../target";
 import { askSite } from "./follow-site";
 import { log } from "./log";
+import { openOptions } from "./nav";
 import { isScriptable, originOf } from "./origins";
 import {
   closeNativePanel,
   hasNativePanel,
-  IS_FIREFOX,
   openIfDocked,
   openNativePanel,
   type Tab,
@@ -54,10 +55,11 @@ export async function onIconClicked(tab: Tab): Promise<void> {
   }
   const origin = originOf(url);
   if (!isScriptable(url) || origin === null) {
-    await openNativePanel(id);
+    // Opera cannot open its sidebar for an extension: the library opens in a tab instead.
+    await (BROWSER_NAME === "Opera" ? openOptions("library", id) : openNativePanel(id));
     return;
   }
-  if (IS_FIREFOX) {
+  if (DOCKS_IN_PAGE) {
     await toggle(id, origin);
     return;
   }
@@ -97,7 +99,7 @@ export async function showPanel(tabId: number, workId?: string): Promise<void> {
     await patchTab(tabId, { panelWork: { workId, at: Date.now() } });
   }
   const { docked } = await settings.getValue();
-  if (docked && !IS_FIREFOX) {
+  if (docked && !DOCKS_IN_PAGE) {
     if (await hasNativePanel(tabId)) {
       return;
     }
@@ -129,7 +131,7 @@ async function refreshViews(): Promise<void> {
 
 export async function dockPanel(tabId: number, docked: boolean): Promise<void> {
   await settings.setValue({ ...(await settings.getValue()), docked });
-  if (IS_FIREFOX) {
+  if (DOCKS_IN_PAGE) {
     await patchTab(tabId, { panelOpen: true });
     await refreshViews();
     return;

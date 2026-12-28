@@ -1,7 +1,7 @@
 /**
  * End-to-end journeys in real, headless browsers, on the fake sites of scripts/fixture-site.ts.
  *
- *   bun run e2e            # builds, then Chrome and Firefox
+ *   bun run e2e            # builds, then Chrome, Firefox and the Opera build
  *   bun e2e/run.ts chrome  # one browser, on an existing build
  */
 import { mkdir } from "node:fs/promises";
@@ -711,7 +711,7 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
   [
     "docked, a new site is followed with the icon or with the panel",
     async ({ driver, sites, sees, press, text, stored, openPanel }) => {
-      if (driver.name === "firefox") {
+      if (driver.name !== "chrome") {
         return; // The docked panel belongs to the page: the icon already works the same way.
       }
       const novel = `${sites.novel}/roman/brume-de-fer/chapitre-9`;
@@ -1123,9 +1123,11 @@ const JOURNEY: [name: string, run: (t: Tools) => Promise<void>][] = [
 async function runBrowser(name: string): Promise<boolean> {
   const sites = startFixtures();
   const driver =
-    name === "chrome"
-      ? await launchChrome(join(ROOT, ".output/e2e/chrome-mv3"))
-      : await launchFirefox(join(ROOT, ".output/e2e/firefox.zip"));
+    name === "firefox"
+      ? await launchFirefox(join(ROOT, ".output/e2e/firefox.zip"))
+      : name === "opera"
+        ? await launchChrome(join(ROOT, ".output/e2e/opera-mv3"), "opera")
+        : await launchChrome(join(ROOT, ".output/e2e/chrome-mv3"));
   const t = tools(driver, sites);
   let ok = true;
   try {
@@ -1159,6 +1161,6 @@ async function runBrowser(name: string): Promise<boolean> {
 await mkdir(SHOTS, { recursive: true });
 const wanted = process.argv.slice(2);
 const results = await Promise.all(
-  (wanted.length > 0 ? wanted : ["chrome", "firefox"]).map((name) => runBrowser(name)),
+  (wanted.length > 0 ? wanted : ["chrome", "firefox", "opera"]).map((name) => runBrowser(name)),
 );
 process.exit(results.every(Boolean) ? 0 : 1);

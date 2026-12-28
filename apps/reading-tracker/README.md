@@ -3,21 +3,23 @@
 > One reading list for manga, comics and novels, across all your sites.
 
 Read as usual on the sites you follow: the extension notes the chapter and the page, marks
-chapters as read and keeps one library, whatever the site. Chrome 120+ and Firefox 140+.
+chapters as read and keeps one library, whatever the site. Chrome 120+, Firefox 140+ and
+Opera 106+.
 
 ## Commands
 
 ```bash
-bun --filter @apps/reading-tracker dev             # Chrome with hot reload (dev:firefox for Firefox)
+bun --filter @apps/reading-tracker dev             # Chrome with hot reload (or dev:firefox, dev:opera)
 bun --filter @apps/reading-tracker build           # .output/chrome-mv3
 bun --filter @apps/reading-tracker build:firefox   # .output/firefox-mv3
-bun --filter @apps/reading-tracker zip             # store-ready zip (zip:firefox: + sources)
-bun --filter @apps/reading-tracker e2e             # journeys in real Chrome and Firefox, headless
+bun --filter @apps/reading-tracker build:opera     # .output/opera-mv3
+bun --filter @apps/reading-tracker zip             # store-ready zip (zip:firefox, zip:opera: + sources)
+bun --filter @apps/reading-tracker e2e             # journeys in real Chrome and Firefox, headless, and the Opera build in Chrome
 bun apps/reading-tracker/scripts/fixture-site.ts   # fake reading sites for manual tests
 ```
 
 Unit tests live next to the code and run from the repository root with `bun test`.
-The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chrome` or `firefox` to
+The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chrome`, `firefox` or `opera` to
 `bun e2e/run.ts` to run a single browser on the last test build. Screenshots: `.output/e2e/shots`.
 
 ### Install a build
@@ -26,21 +28,23 @@ The journeys need `google-chrome` (or `CHROME=…`) and `geckodriver`; add `chro
 - **Firefox**: `about:debugging#/runtime/this-firefox` → _Load Temporary Add-on_ →
   `.output/firefox-mv3/manifest.json`. Firefox removes it when it closes, **with its data**: export
   the library first. A permanent installation needs a file signed by addons.mozilla.org.
+- **Opera**: `opera://extensions` → developer mode → _Load unpacked_ → `.output/opera-mv3`. The
+  reading list can also be opened from Opera's sidebar.
 
 ## How it works
 
-| Piece                       | Role                                                                                                                   |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `lib/model.ts`              | The library: sites, works, sagas, tags. A work has one _source_ per site, each with its own chapter numbers.           |
-| `lib/commands.ts`           | Every change of the library is a command: a pure function, with a patch to undo it.                                    |
-| `lib/lists.ts`              | The reading lists: one library each, in its own storage item. `lib/move.ts` moves works between them.                  |
-| `lib/engine/`               | Background. `store.ts` is the single writer (one transaction at a time); `pages.ts` and `questions.ts` decide, purely. |
-| `lib/page/`                 | Reads a page without knowing the site: address, titles, chapters, reading area, position.                              |
-| `entrypoints/page.content/` | Injected at runtime into the followed sites only. Reads the page, follows the scrolling, displays the frames.          |
-| `entrypoints/toast/`        | Questions and messages about the page (follow this site? this work?), in a frame.                                      |
-| `entrypoints/panel/`        | The library, in a frame. Docked: the browser's side panel in Chrome, a narrowed page in Firefox.                       |
-| `entrypoints/options/`      | Library as a table or as cards (filters, tags, sections per saga or author) and settings (sites, ignored works, export and import).          |
-| `entrypoints/grant/`        | Small window that asks for the permission of a site, in Firefox: a frame in a page cannot.                             |
+| Piece                       | Role                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/model.ts`              | The library: sites, works, sagas, tags. A work has one _source_ per site, each with its own chapter numbers.                        |
+| `lib/commands.ts`           | Every change of the library is a command: a pure function, with a patch to undo it.                                                 |
+| `lib/lists.ts`              | The reading lists: one library each, in its own storage item. `lib/move.ts` moves works between them.                               |
+| `lib/engine/`               | Background. `store.ts` is the single writer (one transaction at a time); `pages.ts` and `questions.ts` decide, purely.              |
+| `lib/page/`                 | Reads a page without knowing the site: address, titles, chapters, reading area, position.                                           |
+| `entrypoints/page.content/` | Injected at runtime into the followed sites only. Reads the page, follows the scrolling, displays the frames.                       |
+| `entrypoints/toast/`        | Questions and messages about the page (follow this site? this work?), in a frame.                                                   |
+| `entrypoints/panel/`        | The library, in a frame. Docked: the browser's side panel in Chrome, a narrowed page in Firefox and Opera.                          |
+| `entrypoints/options/`      | Library as a table or as cards (filters, tags, sections per saga or author) and settings (sites, ignored works, export and import). |
+| `entrypoints/grant/`        | Small window that asks for the permission of a site, in Firefox: a frame in a page cannot.                                          |
 
 ### When a chapter counts as read
 
@@ -128,4 +132,6 @@ never read it, nor the library.
 - Sites are read without a dedicated adapter: when a title, a cover or the reading area is not
   found, the user points at it once and it is remembered for the site.
 - Readers that show one page at a time are resumed at the chapter, not at the page.
+- Opera: an extension cannot open the browser's sidebar. On a page where nothing can be displayed,
+  the icon opens the library in a tab.
 - New chapters are not looked for; there is no automatic synchronisation yet.

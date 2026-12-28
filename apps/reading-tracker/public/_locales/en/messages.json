@@ -1558,6 +1558,9 @@
   "optShortcutsChrome": {
     "message": "To change them, open chrome://extensions/shortcuts in a new tab."
   },
+  "optShortcutsOpera": {
+    "message": "To change them, open opera://settings in a new tab and search for “shortcuts”."
+  },
   "optShortcutsFirefox": {
     "message": "To change them, open about:addons, then the gear menu and “Manage Extension Shortcuts”."
   },

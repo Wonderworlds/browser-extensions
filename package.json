@@ -54,6 +54,8 @@
     "dev": "bun --filter @repo/template dev",
     "build": "bun --filter './apps/*' --filter @repo/template build",
     "zip": "bun --filter './apps/*' zip",
+    "clean": "bun scripts/clean.ts",
+    "fclean": "bun scripts/clean.ts --installs",
     "typecheck": "tsc --noEmit && bun --filter '*' typecheck",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

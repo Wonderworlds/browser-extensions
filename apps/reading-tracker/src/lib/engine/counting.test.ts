@@ -188,6 +188,7 @@ test("origins", () => {
   expect(isScriptable("https://a.test/x")).toBe(true);
   expect(isScriptable("https://chromewebstore.google.com/detail/x")).toBe(false);
   expect(isScriptable("https://addons.mozilla.org/fr/")).toBe(false);
+  expect(isScriptable("https://addons.opera.com/fr/extensions/")).toBe(false);
   expect(isScriptable("chrome://extensions")).toBe(false);
   expect(isScriptable(undefined)).toBe(false);
 });

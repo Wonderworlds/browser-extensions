@@ -1,4 +1,4 @@
-/** Test builds of the extension in .output: Chrome with the local sites allowed, Firefox zipped. */
+/** Test builds of the extension in .output: Chrome and Opera with the local sites allowed, Firefox zipped. */
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -11,9 +11,10 @@ const wxt = (args: string[], env: Record<string, string>) =>
     stderr: "inherit",
   }).exited;
 
-// One after the other: both builds generate the same types in .wxt.
+// One after the other: the builds generate the same types in .wxt.
 const failed =
   (await wxt([], { E2E: "1", OUT_DIR: ".output/e2e" })) ||
+  (await wxt(["-b", "opera"], { E2E: "1", OUT_DIR: ".output/e2e" })) ||
   (await wxt(["-b", "firefox"], { OUT_DIR: ".output/e2e" }));
 if (failed) {
   process.exit(1);

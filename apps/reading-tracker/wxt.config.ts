@@ -26,6 +26,9 @@ if (process.env["E2E"] === "1" && !process.env["OUT_DIR"]) {
   throw new Error("E2E=1 is for test builds only: run scripts/build-e2e.ts");
 }
 
+/** Opera has its own sidebar (`sidebar_action`) and no `chrome.sidePanel`. */
+const hasSidePanel = (browser: string) => browser !== "firefox" && browser !== "opera";
+
 // Each permission and host pattern is justified in README.md.
 export default defineExtensionConfig({
   // Test builds never replace the ones to install.
@@ -39,7 +42,7 @@ export default defineExtensionConfig({
       "scripting",
       "contextMenus",
       "unlimitedStorage",
-      ...(browser === "firefox" ? [] : ["sidePanel"]),
+      ...(hasSidePanel(browser) ? ["sidePanel"] : []),
     ],
     optional_permissions: ["tabs"],
     optional_host_permissions: HOSTS,
@@ -73,6 +76,16 @@ export default defineExtensionConfig({
             },
           },
         }
-      : { side_panel: { default_path: "panel.html" } }),
+      : {}),
+    ...(browser === "opera"
+      ? {
+          sidebar_action: {
+            default_panel: "panel.html",
+            default_title: "__MSG_extName__",
+            default_icon: { "16": "icon/16.png", "32": "icon/32.png", "48": "icon/48.png" },
+          },
+        }
+      : {}),
+    ...(hasSidePanel(browser) ? { side_panel: { default_path: "panel.html" } } : {}),
   }),
 });

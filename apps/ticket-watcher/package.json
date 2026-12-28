@@ -11,6 +11,8 @@
     "build:firefox": "wxt build -b firefox --mv2",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox --mv2",
+    "clean": "bun ../../scripts/clean.ts",
+    "fclean": "bun ../../scripts/clean.ts --installs",
     "typecheck": "wxt prepare && tsc --noEmit",
     "postinstall": "wxt prepare"
   },

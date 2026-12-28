@@ -9,6 +9,7 @@ import { isProtected, listsItem, MAIN_LIST, type ReadingList } from "@/lib/lists
 import type { Library } from "@/lib/model";
 import { settings } from "@/lib/storage";
 import type { TabState } from "@/lib/tab-state";
+import { DOCKS_IN_PAGE } from "@/lib/target";
 import { useTheme } from "@/lib/use-theme";
 import { AddView } from "./components/AddView";
 import { LibraryView } from "./components/LibraryView";
@@ -52,7 +53,7 @@ export function App({ framed = window.self !== window.top }: { framed?: boolean 
       tabId={tabId}
       framed={framed}
       // In Chrome the docked panel is the browser's own, never a frame.
-      docked={!framed || (Boolean(import.meta.env.FIREFOX) && docked)}
+      docked={!framed || (DOCKS_IN_PAGE && docked)}
     />
   );
 }

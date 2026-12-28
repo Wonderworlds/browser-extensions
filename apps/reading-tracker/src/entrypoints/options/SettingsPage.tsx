@@ -14,6 +14,7 @@ import { browser } from "wxt/browser";
 import { t } from "@/lib/i18n";
 import type { Library } from "@/lib/model";
 import { type Settings, settings } from "@/lib/storage";
+import { BROWSER_NAME } from "@/lib/target";
 import { attempt, runCommand } from "./actions";
 import { DataSection } from "./DataSection";
 import { PROPOSALS_URL, proposeUrl } from "./feedback";
@@ -246,9 +247,7 @@ function ShortcutsSection() {
           </Line>
         ))}
       </Box>
-      <p className="text-muted-foreground text-sm">
-        {import.meta.env.FIREFOX ? t("optShortcutsFirefox") : t("optShortcutsChrome")}
-      </p>
+      <p className="text-muted-foreground text-sm">{t(`optShortcuts${BROWSER_NAME}`)}</p>
     </Section>
   );
 }
@@ -256,7 +255,7 @@ function ShortcutsSection() {
 function FeedbackSection() {
   const { version } = browser.runtime.getManifest();
   const links = [
-    [proposeUrl(version, import.meta.env.FIREFOX ? "Firefox" : "Chrome"), t("optPropose")],
+    [proposeUrl(version, BROWSER_NAME), t("optPropose")],
     [PROPOSALS_URL, t("optProposals")],
   ] as const;
   return (

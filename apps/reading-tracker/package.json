@@ -7,10 +7,15 @@
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
+    "dev:opera": "wxt -b opera",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
+    "build:opera": "wxt build -b opera",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
+    "zip:opera": "wxt zip -b opera",
+    "clean": "bun ../../scripts/clean.ts",
+    "fclean": "bun ../../scripts/clean.ts --installs",
     "typecheck": "wxt prepare && tsc --noEmit",
     "postinstall": "wxt prepare",
     "e2e": "bun scripts/build-e2e.ts && bun e2e/run.ts"

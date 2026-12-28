@@ -10,6 +10,7 @@ Monorepo of Chrome (MV3) extensions built with Bun, WXT, React 19, Tailwind v4 a
 - New extension: `bun run new <kebab-name> [--display-name "..."]`
 - Dev: `bun --filter @apps/<name> dev` (template: `bun run dev`)
 - Build / zip: `bun --filter @apps/<name> build` / `zip`
+- Clean: `bun --filter @apps/<name> clean` (builds, zips, caches) / `fclean` (+ `node_modules`, then `bun install`); `bun run clean` / `fclean` for the whole repository. Signing keys (`.pem`) are kept.
 - Storybook: `bun run storybook`
 - Checks: `bun run check` (Biome lint, `tsc` 7.1 typecheck, `bun test`)
 

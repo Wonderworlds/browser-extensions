@@ -34,4 +34,4 @@ body:
     id: browser
     attributes:
       label: "Navigateur / Browser"
-      placeholder: "Chrome, Firefox"
+      placeholder: "Chrome, Firefox, Opera"
